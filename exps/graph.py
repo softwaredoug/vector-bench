@@ -9,7 +9,7 @@ import sys
 
 
 DEFAULT_M = 16   # Max connections
-DEFAULT_EF_CONSTRUCTION = 4  # Size of the dynamic list for the nearest neighbors during construction
+DEFAULT_EF_CONSTRUCTION = 12  # Size of the dynamic list for the nearest neighbors during construction
 DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors during searching
 
 
@@ -31,6 +31,7 @@ def beam_search(query: np.ndarray,
 
     while adding:
         adding = False
+        scored_ef_neighbors = []
         for _, idx in exploration_frontier.items():
             adjacent_to_idx = adjacencies[idx]
             adjacent_vects = vectors[adjacent_to_idx]
@@ -39,11 +40,12 @@ def beam_search(query: np.ndarray,
             for idx, sim in zip(adjacent_to_idx, sims):
                 if idx in visited:
                     continue
-
-                exploration_frontier.pushpop((sim, idx))
-                print(f"Frontier now len: {len(exploration_frontier)}")
                 visited.add(idx)
-                adding = True
+                scored_ef_neighbors.append((np.float32(sim), idx))
+
+        for sim, idx in scored_ef_neighbors:
+            adding = True
+            exploration_frontier.pushpop((sim, idx))
 
     return exploration_frontier.sorted
 
@@ -106,6 +108,8 @@ class GraphIndex:
         for rank, (score, idx) in enumerate(top_nodes):
             doc_id = self.doc_ids[idx]
             results.append((rank, doc_id, score))
+            if len(results) >= top_k:
+                break
         return results
 
 
