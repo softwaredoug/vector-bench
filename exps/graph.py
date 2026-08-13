@@ -16,15 +16,22 @@ DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors dur
 def beam_search(query: np.ndarray,
                 vectors: np.ndarray,
                 adjacencies: list[list[int]],
-                ef: int = DEFAULT_EF_CONSTRUCTION,
-                num_brute_force: int = 100) -> MaxHeap:
+                ef,
+                start_indices: list[int] | np.ndarray) -> MaxHeap:
 
     # Seed with num_brute_force
-    sims = vectors[:num_brute_force] @ query
-    seed_idxs = np.argsort(sims)[-ef:]  # Get the indices of the top ef similarities
+    if isinstance(start_indices, list):
+        start_indices = np.array(start_indices)
+    # Seed with num_brute_force
+    start_indices = start_indices[start_indices < len(vectors)]  # Filter out indices that are out of bounds
+    sims = vectors[start_indices] @ query
+    seed_idxs = start_indices[np.argsort(sims)[-ef:]]  # Get the indices of the top ef similarities
+    sims = np.sort(sims)[-ef:]  # Get the top ef similarities
 
-    exploration_frontier = MaxHeap(heap=[(np.float32(sims[idx]), idx) for idx in seed_idxs],
-                                   max_size=ef)
+    exploration_frontier = MaxHeap(
+        heap=[(np.float32(sim), idx) for sim, idx in zip(sims, seed_idxs)],
+        max_size=ef,
+    )
     visited = set(seed_idxs)
 
     adding = True
@@ -70,6 +77,8 @@ class GraphIndex:
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
         adjacencies = []
 
+        start_indices = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500]
+
         for doc_id, vector in tqdm(
             zip(doc_ids, vectors), file=sys.stdout, total=rows, desc="Indexing", unit="doc"
         ):
@@ -81,6 +90,7 @@ class GraphIndex:
 
             curr_adjacents = beam_search(vector, all_vectors[:len(all_doc_ids)],
                                          adjacencies,
+                                         start_indices=start_indices,
                                          ef=DEFAULT_EF_CONSTRUCTION + 1)
             # Connect all adjacent nodes to the new node and vice versa
             for _, idx in curr_adjacents:
@@ -103,7 +113,9 @@ class GraphIndex:
         if top_k is None or top_k <= 0:
             top_k = MAX_TOP_K
 
+        start_indices = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500]
         top_nodes = beam_search(query_vector,
+                                start_indices=start_indices,
                                 vectors=self.vectors,
                                 adjacencies=self.adjacencies, ef=DEFAULT_EF_SEARCH)
         results = []

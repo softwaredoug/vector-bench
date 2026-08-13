@@ -1,15 +1,15 @@
 import numpy as np
 from tqdm import tqdm
-from typing import Optional
 import h5py
 
 from dataclasses import dataclass
 from .serve import MAX_TOP_K, serve
 from .utils.heap import MaxHeap
 import sys
+import random
 
 
-DEFAULT_M = 32   # Max connections
+DEFAULT_M = 16   # Max connections
 DEFAULT_EF_CONSTRUCTION = 12  # Size of the dynamic list for the nearest neighbors during construction
 DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors during searching
 
@@ -17,19 +17,26 @@ DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors dur
 def beam_search(query: np.ndarray,
                 vectors: np.ndarray,
                 adjacencies: list[list[int]],
-                ef: int = DEFAULT_EF_CONSTRUCTION,
-                exploration_frontier: Optional[MaxHeap] = None,
-                num_brute_force: int = 100) -> MaxHeap:
+                ef,
+                start_indices: list[int] | np.ndarray) -> MaxHeap:
 
+    if isinstance(start_indices, list):
+        start_indices = np.array(start_indices)
+    start_indices = start_indices[start_indices < len(vectors)]  # Filter out indices that are out of bounds
     # Seed with num_brute_force
-    sims = vectors[:num_brute_force] @ query
-    seed_idxs = np.argsort(sims)[-ef:]  # Get the indices of the top ef similarities
+    sims = vectors[start_indices] @ query
+    seed_idxs = start_indices[np.argsort(sims)[-ef:]]  # Get the indices of the top ef similarities
+    sims = np.sort(sims)[-ef:]  # Get the top ef similarities
 
-    exploration_frontier = MaxHeap(heap=[(np.float32(sims[idx]), idx) for idx in seed_idxs],
-                                   max_size=ef)
+    exploration_frontier = MaxHeap(
+        heap=[(np.float32(sim), idx) for sim, idx in zip(sims, seed_idxs)],
+        max_size=ef,
+    )
     visited = set(seed_idxs)
 
     adding = True
+
+    visited = set()
 
     while adding:
         adding = False
@@ -117,6 +124,8 @@ class GraphTrimmedIndex:
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
         adjacencies_l0 = []
 
+        start_indices = [random.randint(0, rows - 1) for _ in range(10)]
+
         for doc_id, vector in tqdm(
             zip(doc_ids, vectors), file=sys.stdout, total=rows, desc="Indexing", unit="doc"
         ):
@@ -129,6 +138,7 @@ class GraphTrimmedIndex:
             # Connect l0 per graph
             curr_adjacents = beam_search(vector, all_vectors[:len(all_doc_ids)],
                                          adjacencies_l0,
+                                         start_indices=start_indices,
                                          ef=DEFAULT_EF_CONSTRUCTION + 1)
             connect(curr_adjacents,
                     curr_idx,
@@ -149,9 +159,11 @@ class GraphTrimmedIndex:
         if top_k is None or top_k <= 0:
             top_k = MAX_TOP_K
 
+        start_indices = [random.randint(0, len(self.doc_ids)) for _ in range(50)]
         # Now search fully connected seeded with our graph
         top_nodes = beam_search(query_vector,
                                 vectors=self.vectors,
+                                start_indices=start_indices,
                                 adjacencies=self.adjacencies_l0,
                                 ef=DEFAULT_EF_SEARCH)
         results = []

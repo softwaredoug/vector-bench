@@ -2,8 +2,6 @@ from exps.graph import beam_search
 from exps.hnsw import greedy_search
 from exps.utils.sim import norm
 
-from collections import defaultdict
-
 import math
 
 import numpy as np
@@ -33,7 +31,8 @@ def test_beam_search_base():
     # Perform beam search with a query vector
     query_vector = np.array([0.5, 0.5])
     ef = 2
-    results = beam_search(query_vector, vectors, adjacencies, ef).sorted
+    start_indices = [0]
+    results = beam_search(query_vector, vectors, adjacencies, ef, start_indices).sorted
 
     assert_sim_order(query_vector, results, vectors)
 
@@ -53,8 +52,9 @@ def test_beam_search_long_chain():
 
     # Perform beam search with a query vector
     query_vector = np.array([0.5, 0.5])
+    start_indices = [0]
     ef = 5
-    results = beam_search(query_vector, vectors, adjacencies, ef).sorted
+    results = beam_search(query_vector, vectors, adjacencies, ef, start_indices).sorted
     assert len(results) == 5
     assert_sim_order(query_vector, results, vectors)
 
@@ -63,9 +63,11 @@ def test_greedy_search():
     # Create a simple graph with 3 nodes
     vectors = norm([[1.0, 0.0], [1.0, 1.0], [-1.0, 0.0]])
     adjacencies = [[1], [0, 2], [1]]
-    adjacencies = defaultdict(list, {i: adj for i, adj in enumerate(adjacencies)})
 
     # Perform greedy search with a query vector
     query_vector = norm(np.array([0.5, 0.5]))
-    _, result_idx = greedy_search(query_vector, vectors, adjacencies)
+    _, result_idx = greedy_search(query_vector,
+                                  start_idx=0,
+                                  vectors=vectors,
+                                  adjacencies=adjacencies)
     assert result_idx == 1
