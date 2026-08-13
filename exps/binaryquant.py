@@ -10,9 +10,6 @@ from tqdm import tqdm
 from .serve import MAX_TOP_K, serve
 
 
-NUM_SAMPLES = 10000
-
-
 def random_projection_matrix(dims: int, num_projections: int) -> np.ndarray:
     """Generate one random projection vector for each output dimension."""
     return np.random.randn(dims, num_projections).astype(np.float32)

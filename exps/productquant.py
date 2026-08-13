@@ -12,7 +12,7 @@ from sklearn.cluster import KMeans
 
 # The benchmark provides full-size embeddings, but this demo intentionally
 # uses only a small prefix so the search implementation stays straightforward.
-DEFAULT_DIMENSIONS = 384 // 8  # 24
+DEFAULT_DIMENSIONS = 384 // 2
 
 # Number of centroids in subvector space of
 # each codebook

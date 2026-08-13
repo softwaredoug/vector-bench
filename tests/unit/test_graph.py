@@ -1,5 +1,8 @@
 from exps.graph import beam_search
+from exps.hnsw import greedy_search
 from exps.utils.sim import norm
+
+from collections import defaultdict
 
 import math
 
@@ -54,3 +57,15 @@ def test_beam_search_long_chain():
     results = beam_search(query_vector, vectors, adjacencies, ef).sorted
     assert len(results) == 5
     assert_sim_order(query_vector, results, vectors)
+
+
+def test_greedy_search():
+    # Create a simple graph with 3 nodes
+    vectors = norm([[1.0, 0.0], [1.0, 1.0], [-1.0, 0.0]])
+    adjacencies = [[1], [0, 2], [1]]
+    adjacencies = defaultdict(list, {i: adj for i, adj in enumerate(adjacencies)})
+
+    # Perform greedy search with a query vector
+    query_vector = norm(np.array([0.5, 0.5]))
+    _, result_idx = greedy_search(query_vector, vectors, adjacencies)
+    assert result_idx == 1

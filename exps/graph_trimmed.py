@@ -9,7 +9,7 @@ from .utils.heap import MaxHeap
 import sys
 
 
-DEFAULT_M = 16   # Max connections
+DEFAULT_M = 32   # Max connections
 DEFAULT_EF_CONSTRUCTION = 12  # Size of the dynamic list for the nearest neighbors during construction
 DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors during searching
 
@@ -52,27 +52,50 @@ def beam_search(query: np.ndarray,
     return exploration_frontier
 
 
-def trim_adjacency(adjacency: list[int], m: int) -> list[int]:
+def trim_adjacency(query_vector,
+                   vectors, adjacency: list[int], m: int) -> list[int]:
     """Trim adjacency list to max m connections."""
-    if len(adjacency) > m:
-        return adjacency[:m]
+    if len(adjacency) <= m:
+        return adjacency
+    # Naive trim by truncation
+    # if len(adjacency) > m:
+    #     return adjacency[:m]
+
+    sims = vectors[adjacency] @ query_vector  # Compute similarities
+    max_sim = np.max(sims)
+    sims_to_one = sims / max_sim  # Scale sims to [0, 1]
+
+    # self sim within vectors
+    self_sim = (vectors[adjacency] @ vectors[adjacency].T)
+    total_self_sim = np.sum(self_sim, axis=1)
+    max_total_self_sim = np.max(total_self_sim)
+
+    scaled_sims = sims_to_one * max_total_self_sim  # Scale sims by max total self similarity
+    combined_scores = (50 * scaled_sims) + (0 * total_self_sim)
+
+    argsorted = np.argsort(combined_scores)[-m:]  # Get indices of top m similarities
+    adjacency = [adjacency[i] for i in argsorted]
+
+    # Trim least similar to query
     return adjacency
 
 
 def connect(closest: MaxHeap,
             curr_idx: int,
             m: int,
+            vectors: np.ndarray,
             adjacency: list[list[int]]):
     """Connect top k closest nodes to each other in the adjacency list."""
+    query_vector = vectors[curr_idx]
     for _, idx in closest.sorted:
         if idx == curr_idx:
             continue
         if idx < len(adjacency):
             adjacency[idx].append(curr_idx)
-            adjacency[idx] = trim_adjacency(adjacency[idx], m)
+            adjacency[idx] = trim_adjacency(query_vector, vectors, adjacency[idx], m)
             adjacency[curr_idx].append(idx)
 
-    adjacency[curr_idx] = trim_adjacency(adjacency[curr_idx], m)
+    adjacency[curr_idx] = trim_adjacency(query_vector, vectors, adjacency[curr_idx], m)
     return adjacency
 
 
@@ -109,6 +132,7 @@ class GraphTrimmedIndex:
                                          ef=DEFAULT_EF_CONSTRUCTION + 1)
             connect(curr_adjacents,
                     curr_idx,
+                    vectors=all_vectors[:len(all_doc_ids)],
                     adjacency=adjacencies_l0,
                     m=DEFAULT_M)
 
