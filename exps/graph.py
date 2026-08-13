@@ -17,17 +17,19 @@ def beam_search(query: np.ndarray,
                 vectors: np.ndarray,
                 adjacencies: list[list[int]],
                 ef: int = DEFAULT_EF_CONSTRUCTION,
-                num_brute_force: int = 100) -> list[tuple[np.float32, int]]:
+                num_brute_force: int = 100) -> MaxHeap:
 
     # Seed with num_brute_force
     sims = vectors[:num_brute_force] @ query
     seed_idxs = np.argsort(sims)[-ef:]  # Get the indices of the top ef similarities
 
-    exploration_frontier: MaxHeap = MaxHeap(heap=[(np.float32(sims[idx]), idx) for idx in seed_idxs],
-                                            max_size=ef)
+    exploration_frontier = MaxHeap(heap=[(np.float32(sims[idx]), idx) for idx in seed_idxs],
+                                   max_size=ef)
     visited = set(seed_idxs)
 
     adding = True
+
+    visited = set()
 
     while adding:
         adding = False
@@ -47,7 +49,7 @@ def beam_search(query: np.ndarray,
             adding = True
             exploration_frontier.pushpop((sim, idx))
 
-    return exploration_frontier.sorted
+    return exploration_frontier
 
 
 @dataclass
@@ -105,7 +107,7 @@ class GraphIndex:
                                 vectors=self.vectors,
                                 adjacencies=self.adjacencies, ef=DEFAULT_EF_SEARCH)
         results = []
-        for rank, (score, idx) in enumerate(top_nodes):
+        for rank, (score, idx) in enumerate(top_nodes.sorted):
             doc_id = self.doc_ids[idx]
             results.append((rank, doc_id, score))
             if len(results) >= top_k:

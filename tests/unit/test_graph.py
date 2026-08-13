@@ -30,7 +30,7 @@ def test_beam_search_base():
     # Perform beam search with a query vector
     query_vector = np.array([0.5, 0.5])
     ef = 2
-    results = beam_search(query_vector, vectors, adjacencies, ef)
+    results = beam_search(query_vector, vectors, adjacencies, ef).sorted
 
     assert_sim_order(query_vector, results, vectors)
 
@@ -51,6 +51,6 @@ def test_beam_search_long_chain():
     # Perform beam search with a query vector
     query_vector = np.array([0.5, 0.5])
     ef = 5
-    results = beam_search(query_vector, vectors, adjacencies, ef)
+    results = beam_search(query_vector, vectors, adjacencies, ef).sorted
     assert len(results) == 5
     assert_sim_order(query_vector, results, vectors)
