@@ -68,18 +68,7 @@ def trim_adjacency(query_vector,
     #     return adjacency[:m]
 
     sims = vectors[adjacency] @ query_vector  # Compute similarities
-    max_sim = np.max(sims)
-    sims_to_one = sims / max_sim  # Scale sims to [0, 1]
-
-    # self sim within vectors
-    self_sim = (vectors[adjacency] @ vectors[adjacency].T)
-    total_self_sim = np.sum(self_sim, axis=1)
-    max_total_self_sim = np.max(total_self_sim)
-
-    scaled_sims = sims_to_one * max_total_self_sim  # Scale sims by max total self similarity
-    combined_scores = (50 * scaled_sims) + (0 * total_self_sim)
-
-    argsorted = np.argsort(combined_scores)[-m:]  # Get indices of top m similarities
+    argsorted = np.argsort(sims)[-m:]  # Get indices of top m similarities
     adjacency = [adjacency[i] for i in argsorted]
 
     # Trim least similar to query
