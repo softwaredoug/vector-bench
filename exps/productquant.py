@@ -116,7 +116,7 @@ class ProductQuantIndex:
             raise ValueError(
                 f"Query vector must contain at least {self.dimensions} dimensions"
             )
-        query_to_subvectors = query_vector.reshape(self.dimensions, -1)
+        query_as_subvectors = query_vector.reshape(self.dimensions, -1)
         all_centroids = []
         for dim in range(self.dimensions):
             kmeans = self.trained_kmeans[dim]
@@ -128,15 +128,22 @@ class ProductQuantIndex:
         all_centroids = np.array(all_centroids)
 
         # Now dot product each 96-dimensional subvector with its corresponding 256 centroids
-        lookup = np.einsum(
-            "md,mkd->mk",
-            query_to_subvectors,
-            all_centroids,
-        )
+        # lookup = np.einsum(
+        #     "md,mkd->mk",
+        #     query_as_subvectors,
+        #     all_centroids,
+        #  )
+        # Above is a fancy way of doing:
+        lookup = np.empty((self.dimensions, NUM_CENTROIDS), dtype=np.float32)
+        for dim in range(self.dimensions):
+            subvector = query_as_subvectors[dim]
+            centroids = all_centroids[dim]
+            dot_products = subvector @ centroids.T
+            lookup[dim] = dot_products  # Now holds a list of Dot product to every k-means centroid
 
-        # I have the closest centroid to each
         dim_keys = np.arange(self.dimensions)[None, :],
 
+        # Get distance to each document via the document centroid
         # Lookup closest centroid vector for each subvector of each document, and sum the scores across all dimensions
         scores = lookup[
             dim_keys,

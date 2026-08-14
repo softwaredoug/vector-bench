@@ -31,10 +31,7 @@ def beam_search(query: np.ndarray,
     exploration_frontier = MaxHeap(heap=[(np.float32(sim), idx) for sim, idx in zip(sims, seed_idxs)],
                                    max_size=ef)
     visited = set(seed_idxs)
-
     adding = True
-
-    visited = set()
 
     while adding:
         adding = False
@@ -210,8 +207,7 @@ class HNSWIndex:
         _, best_probe_idx = greedy_search(query_vector, 0,
                                           self.vectors[self.probes],
                                           self.probe_adjacencies)
-        start_indices = [2000]
-        # start_indices = [self.probes[best_probe_idx]]  # Start search from the best probe
+        start_indices = [self.probes[best_probe_idx]]  # Start search from the best probe
 
         # Random probe
         # start_indices = [random.choice(self.probes)]  # Start search from a random probe

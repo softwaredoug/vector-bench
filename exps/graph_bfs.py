@@ -33,10 +33,7 @@ def beam_search(query: np.ndarray,
         max_size=ef,
     )
     visited = set(seed_idxs)
-
     adding = True
-
-    visited = set()
 
     while adding:
         adding = False
