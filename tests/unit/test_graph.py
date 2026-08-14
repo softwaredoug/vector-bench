@@ -1,4 +1,4 @@
-from exps.graph import beam_search
+from exps.graph_bfs import beam_search
 from exps.hnsw import greedy_search
 from exps.utils.sim import norm
 

@@ -77,7 +77,7 @@ class GraphIndex:
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
         adjacencies = []
 
-        start_indices = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500]
+        start_indices = [0]
 
         for doc_id, vector in tqdm(
             zip(doc_ids, vectors), file=sys.stdout, total=rows, desc="Indexing", unit="doc"
@@ -113,7 +113,7 @@ class GraphIndex:
         if top_k is None or top_k <= 0:
             top_k = MAX_TOP_K
 
-        start_indices = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500]
+        start_indices = [42]
         top_nodes = beam_search(query_vector,
                                 start_indices=start_indices,
                                 vectors=self.vectors,
