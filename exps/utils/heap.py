@@ -30,6 +30,12 @@ class MaxHeap:
             popped = heapq.heappushpop(self.heap, item)
             return popped
 
+    def min(self) -> tuple[Number, Any] | None:
+        """Return the smallest item in the heap, or None if the heap is empty."""
+        if not self.heap:
+            return None
+        return self.heap[0]
+
     @property
     def sorted(self) -> list[tuple[Number, Any]]:
         """Return the items in the heap sorted by score in descending order."""

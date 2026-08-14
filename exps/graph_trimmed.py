@@ -6,11 +6,10 @@ from dataclasses import dataclass
 from .serve import MAX_TOP_K, serve
 from .utils.heap import MaxHeap
 import sys
-import random
 
 
 DEFAULT_M = 16   # Max connections
-DEFAULT_EF_CONSTRUCTION = 12  # Size of the dynamic list for the nearest neighbors during construction
+DEFAULT_EF_CONSTRUCTION = 16  # Size of the dynamic list for the nearest neighbors during construction
 DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors during searching
 
 
@@ -99,7 +98,7 @@ def connect(closest: MaxHeap,
             continue
         if idx < len(adjacency):
             adjacency[idx].append(curr_idx)
-            adjacency[idx] = trim_adjacency(query_vector, vectors, adjacency[idx], m)
+            adjacency[idx] = trim_adjacency(vectors[idx], vectors, adjacency[idx], m)
             adjacency[curr_idx].append(idx)
 
     adjacency[curr_idx] = trim_adjacency(query_vector, vectors, adjacency[curr_idx], m)
@@ -124,7 +123,7 @@ class GraphTrimmedIndex:
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
         adjacencies_l0 = []
 
-        start_indices = [random.randint(0, rows - 1) for _ in range(10)]
+        start_indices = [0]
 
         for doc_id, vector in tqdm(
             zip(doc_ids, vectors), file=sys.stdout, total=rows, desc="Indexing", unit="doc"
@@ -159,7 +158,8 @@ class GraphTrimmedIndex:
         if top_k is None or top_k <= 0:
             top_k = MAX_TOP_K
 
-        start_indices = [random.randint(0, len(self.doc_ids)) for _ in range(50)]
+        # start_indices = [random.randint(0, len(self.doc_ids)) for _ in range(50)]
+        start_indices = [42]
         # Now search fully connected seeded with our graph
         top_nodes = beam_search(query_vector,
                                 vectors=self.vectors,

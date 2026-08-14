@@ -9,8 +9,8 @@ import sys
 import random
 
 
-DEFAULT_M = 16   # Max connections
-DEFAULT_EF_CONSTRUCTION = 12  # Size of the dynamic list for the nearest neighbors during construction
+DEFAULT_M = 64   # Max connections
+DEFAULT_EF_CONSTRUCTION = 64  # Size of the dynamic list for the nearest neighbors during construction
 DEFAULT_EF_SEARCH = 64  # Size of the dynamic list for the nearest neighbors during searching
 
 
@@ -26,6 +26,7 @@ def beam_search(query: np.ndarray,
     # Seed with num_brute_force
     sims = vectors[start_indices] @ query
     seed_idxs = start_indices[np.argsort(sims)[-ef:]]  # Get the indices of the top ef similarities
+    sims = np.sort(sims)[-ef:]  # Get the top ef similarities
 
     exploration_frontier = MaxHeap(heap=[(np.float32(sim), idx) for sim, idx in zip(sims, seed_idxs)],
                                    max_size=ef)
@@ -48,6 +49,7 @@ def beam_search(query: np.ndarray,
                     continue
                 visited.add(idx)
                 scored_ef_neighbors.append((np.float32(sim), idx))
+                # print(f"Beam search: adding neighbor index {idx} with sim {sim}")
 
         for sim, idx in scored_ef_neighbors:
             adding = True
@@ -63,9 +65,8 @@ def greedy_search(query: np.ndarray,
     """ Pick closest each iteration and keep going. """
     curr_idx = start_idx
     curr_neighbors = adjacencies[curr_idx]
-    closest_sim = -np.inf
-    best_sim = -np.inf
-    best_index = -1
+    closest_sim = best_sim = vectors[curr_idx] @ query
+    best_index = start_idx
 
     while True:
         sim_to_start = vectors[curr_neighbors] @ query
@@ -91,18 +92,7 @@ def trim_adjacency(query_vector,
     #     return adjacency[:m]
 
     sims = vectors[adjacency] @ query_vector  # Compute similarities
-    max_sim = np.max(sims)
-    sims_to_one = sims / max_sim  # Scale sims to [0, 1]
-
-    # self sim within vectors
-    self_sim = (vectors[adjacency] @ vectors[adjacency].T)
-    total_self_sim = np.sum(self_sim, axis=1)
-    max_total_self_sim = np.max(total_self_sim)
-
-    scaled_sims = sims_to_one * max_total_self_sim  # Scale sims by max total self similarity
-    combined_scores = (50 * scaled_sims) + (0 * total_self_sim)
-
-    argsorted = np.argsort(combined_scores)[-m:]  # Get indices of top m similarities
+    argsorted = np.argsort(sims)[-m:]  # Get indices of top m similarities
     adjacency = [adjacency[i] for i in argsorted]
 
     # Trim least similar to query
@@ -121,7 +111,7 @@ def connect(closest: MaxHeap,
             continue
         if idx < len(adjacency):
             adjacency[idx].append(curr_idx)
-            adjacency[idx] = trim_adjacency(query_vector, vectors, adjacency[idx], m)
+            adjacency[idx] = trim_adjacency(vectors[idx], vectors, adjacency[idx], m)
             adjacency[curr_idx].append(idx)
 
     adjacency[curr_idx] = trim_adjacency(query_vector, vectors, adjacency[curr_idx], m)
@@ -170,7 +160,7 @@ class HNSWIndex:
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
         adjacencies_l0 = []
 
-        start_indices = [random.randint(0, rows - 1) for _ in range(10)]
+        start_indices = [0]
 
         # Initialize to have two probes to start with
         probes = [0, 1]
@@ -195,7 +185,7 @@ class HNSWIndex:
                     vectors=all_vectors[:len(all_doc_ids)],
                     adjacency=adjacencies_l0,
                     m=DEFAULT_M)
-            if random.random() < 0.1:
+            if random.random() < 0.1 and curr_idx not in probes:  # Randomly add to probes with a 10% chance
                 probes, probe_adjacencies = add_to_probes(probes, probe_adjacencies,
                                                           vectors=all_vectors[:len(all_doc_ids)],
                                                           vector=vector,
@@ -216,7 +206,16 @@ class HNSWIndex:
         if top_k is None or top_k <= 0:
             top_k = MAX_TOP_K
 
-        start_indices = [random.randint(0, len(self.doc_ids)) for _ in range(50)]
+        # Greedy search probe space to find where to search fully-connected
+        _, best_probe_idx = greedy_search(query_vector, 0,
+                                          self.vectors[self.probes],
+                                          self.probe_adjacencies)
+        start_indices = [2000]
+        # start_indices = [self.probes[best_probe_idx]]  # Start search from the best probe
+
+        # Random probe
+        # start_indices = [random.choice(self.probes)]  # Start search from a random probe
+
         # Now search fully connected seeded with our graph
         top_nodes = beam_search(query_vector,
                                 vectors=self.vectors,

@@ -14,9 +14,8 @@ def greedy_search(query: np.ndarray,
     """ Pick closest each iteration and keep going. """
     curr_idx = start_idx
     curr_neighbors = adjacencies[curr_idx]
-    closest_sim = -np.inf
-    best_sim = -np.inf
-    best_index = -1
+    best_sim = vectors[curr_idx] @ query
+    best_index = start_idx
 
     while True:
         sim_to_start = vectors[curr_neighbors] @ query
