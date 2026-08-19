@@ -170,6 +170,37 @@ With final line average:
 
 ,average_latency,average_recall@N
 
+### Concurrent queries
+
+An argument 
+
+--query-tick specifies how often to update queries in milliseconds. If omitted, or -1, queries are sent sequentially. If specified, we send --query-count every --query-tick ms. query-tick must be an integer.
+--query-count specifies how many queries to send every --query-tick ms. It defaults to 1 if not specified. query-count must be an integer.
+
+All concurrency (queries, and updates) should be done in a single asyncio event loop. Not with threads. We isssue them non-blocking.
+
+### Benchmarking concurrent vector updates
+
+It's useful to also benchmark concurrent writes.
+
+If --update-tick is specified, we perform a single update every --update-tick ms. If omitted no updates perfromed. update-tick must be an integer.
+If --update-count is specified, we update --update-count vectors every update-tick. It defaults to 1 if not specified. update-count must be an integer.
+If --update-procedure is specified, it gives how vectors should be updated. The supported options are currently "random" - create a random, normalized vector. And "tweak" - tweak the existing vector by adding a small number to a single dimension and normalizing.
+
+It's possible the student application being benchmarked does not support updates. It may throw something like NotImplementedError or return an error HTTP status code. In that case, vector-bench should fail and less the user.
+
+#### Updates mutate ground truth
+
+An update can mutate a query's ground truth. 
+
+We never overwrite the ground truth on disk. But we will mutate the ground truth in memory.
+
+Ground truth does not need to be perfectly syncronized. We accept that introduces some error. 
+
+Ground truth is only checked+updated after succesful update comes back from student application.
+
+We update ground truth by dot-producting a vector to the query vector. We track also the similarity of the vector to the Nth ground truth vector for that query. If the similarity is greater than the Nth ground truth vector, we insert the updated vector into the ground truth and remove the Nth.
+
 ### Terminating and cleanup
 
 Once the search is complete, we terminate the student command line tool and cleanup any temporary files.
