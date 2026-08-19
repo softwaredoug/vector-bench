@@ -74,8 +74,6 @@ async def _run_queries(
 
     if query_tick < 0:
         results = []
-        total_recall = 0.0
-        total_latency = 0.0
         for query_id, query_vector in queries:
             query_id, latency, recall = await _query(
                 port,
@@ -85,17 +83,7 @@ async def _run_queries(
                 top_k,
             )
             results.append((query_id, latency, recall))
-            total_recall += recall
-            total_latency += latency
-            num_queries_run = len(results)
-            elapsed = perf_counter() - benchmark_started
-            print(
-                f"{num_queries_run} -- Query {query_id}: "
-                f"latency={latency:.6f}s ({total_latency / num_queries_run:.6f}s), "
-                f"qps={num_queries_run / elapsed if elapsed else 0.0:.2f}, "
-                f"recall={recall:.4f} ({total_recall / num_queries_run:.4f})",
-                file=sys.stderr,
-            )
+            _log_result(query_id, latency, recall, results, benchmark_started)
         return results
 
     while True:
@@ -122,23 +110,32 @@ async def _run_queries(
         await asyncio.sleep(query_tick / 1000)
 
     results = []
-    total_recall = 0.0
-    total_latency = 0.0
     for task in asyncio.as_completed(tasks):
         query_id, latency, recall = await task
         results.append((query_id, latency, recall))
-        total_recall += recall
-        total_latency += latency
-        num_queries_run = len(results)
-        elapsed = perf_counter() - benchmark_started
-        print(
-            f"{num_queries_run} -- Query {query_id}: "
-            f"latency={latency:.6f}s ({total_latency / num_queries_run:.6f}s), "
-            f"qps={num_queries_run / elapsed if elapsed else 0.0:.2f}, "
-            f"recall={recall:.4f} ({total_recall / num_queries_run:.4f})",
-            file=sys.stderr,
-        )
+        _log_result(query_id, latency, recall, results, benchmark_started)
     return results
+
+
+def _log_result(
+    query_id: str,
+    latency: float,
+    recall: float,
+    results: list[tuple[str, float, float]],
+    benchmark_started: float,
+) -> None:
+    """Log the same rolling metrics for sequential and async queries."""
+    num_queries_run = len(results)
+    total_latency = sum(result[1] for result in results)
+    total_recall = sum(result[2] for result in results)
+    elapsed = perf_counter() - benchmark_started
+    print(
+        f"{num_queries_run} -- Query {query_id}: "
+        f"latency={latency:.6f}s ({total_latency / num_queries_run:.6f}s), "
+        f"qps={num_queries_run / elapsed if elapsed else 0.0:.2f}, "
+        f"recall={recall:.4f} ({total_recall / num_queries_run:.4f})",
+        file=sys.stderr,
+    )
 
 
 async def _query(

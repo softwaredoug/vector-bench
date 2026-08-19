@@ -37,6 +37,30 @@ def test_search_prints_query_and_average_metrics(mock_post_query):
     assert mock_post_query.call_args.kwargs["top_k"] == 2
 
 
+@patch(
+    "vector_bench.search._post_query",
+    new_callable=AsyncMock,
+    return_value=["doc-a"],
+)
+def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
+    search(
+        SimpleNamespace(port=1234),
+        ["q1", "q2"],
+        np.array([[1, 2], [3, 4]], dtype=np.float32),
+        {"q1": ["doc-a"], "q2": ["doc-a"]},
+        top_k=1,
+        query_tick=1,
+        query_count=2,
+    )
+
+    logs = [line for line in capsys.readouterr().err.splitlines() if "Query " in line]
+    assert len(logs) == 2
+    assert all("latency=" in line for line in logs)
+    assert all("qps=" in line for line in logs)
+    assert all("recall=" in line for line in logs)
+    assert mock_post_query.call_count == 2
+
+
 def test_search_rejects_mismatched_query_ids_and_vectors():
     output = StringIO()
 

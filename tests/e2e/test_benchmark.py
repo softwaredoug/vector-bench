@@ -82,7 +82,7 @@ def test_benchmark_main_replays_prepared_files(tmp_path, monkeypatch, capsys):
     assert len(metrics) == 11
     assert metrics[-1].startswith(",")
     assert all(len(row.split(",")) == 3 for row in metrics)
-    query_logs = [line for line in captured.err.splitlines() if "Query " in line]
+    query_logs = [line for line in captured.err.splitlines() if "latency=" in line]
     assert len(query_logs) == 10
     assert all("qps=" in line for line in query_logs)
 
