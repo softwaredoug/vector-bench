@@ -10,7 +10,7 @@ import numpy as np
 
 from .runner import launch_student
 from .search import search
-from .storage import read_queries
+from .storage import read_index, read_queries
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -19,20 +19,34 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--index", type=Path, required=True)
     parser.add_argument("--queries", type=Path, required=True)
     parser.add_argument("--top-k", type=int, default=50)
-    parser.add_argument("--query-tick", type=int, default=-1)
-    parser.add_argument("--query-count", type=int, default=1)
+    parser.add_argument("--query-tick", type=int)
+    parser.add_argument("--query-count", type=int)
+    parser.add_argument("--update-tick", type=int)
+    parser.add_argument("--update-count", type=int, default=1)
+    parser.add_argument("--update-procedure", choices=("random", "tweak"))
     parser.add_argument("student_command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     if args.student_command and args.student_command[0] == "--":
         args.student_command = args.student_command[1:]
     if not args.student_command:
         parser.error("a student command is required after --")
-    if args.query_tick < -1:
-        parser.error("--query-tick must be -1 or greater")
-    if args.query_count <= 0:
+    if args.query_tick is not None and args.query_tick < 0:
+        parser.error("--query-tick must be zero or greater")
+    if args.query_count is not None and args.query_count <= 0:
         parser.error("--query-count must be greater than zero")
+    if args.update_tick is not None and args.update_tick < 0:
+        parser.error("--update-tick must be zero or greater")
+    if args.update_count <= 0:
+        parser.error("--update-count must be greater than zero")
+    if args.update_procedure and args.update_tick is None:
+        parser.error("--update-procedure requires --update-tick")
+    if args.update_tick is not None and args.query_tick is None:
+        parser.error("--update-tick requires --query-tick")
+    if args.update_tick is not None and args.update_procedure is None:
+        parser.error("--update-tick requires --update-procedure")
 
     query_ids, query_vectors, ground_truth = load_queries(args.queries)
+    doc_ids, doc_vectors = (read_index(args.index) if args.update_tick is not None else (None, None))
     with launch_student(args.student_command, args.index) as student:
         search(
             student,
@@ -40,8 +54,13 @@ def main(argv: Sequence[str] | None = None) -> None:
             query_vectors,
             ground_truth,
             top_k=args.top_k,
-            query_tick=args.query_tick,
-            query_count=args.query_count,
+            query_tick=-1 if args.query_tick is None else args.query_tick,
+            query_count=1 if args.query_count is None else args.query_count,
+            doc_ids=doc_ids,
+            doc_vectors=doc_vectors,
+            update_tick=args.update_tick,
+            update_count=args.update_count,
+            update_procedure=args.update_procedure,
         )
 
 

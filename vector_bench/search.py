@@ -25,6 +25,11 @@ def search(
     output: TextIO | None = None,
     query_tick: int = -1,
     query_count: int = 1,
+    doc_ids: Sequence[str] | None = None,
+    doc_vectors: np.ndarray | None = None,
+    update_tick: int | None = None,
+    update_count: int = 1,
+    update_procedure: str | None = None,
 ) -> None:
     """Run all judged queries and print per-query and average metrics."""
     if top_k <= 0:
@@ -33,6 +38,16 @@ def search(
         raise ValueError("query_tick must be -1 or greater")
     if query_count <= 0:
         raise ValueError("query_count must be greater than zero")
+    if update_tick is not None and update_tick < 0:
+        raise ValueError("update_tick must be zero or greater")
+    if update_tick is not None and query_tick < 0:
+        raise ValueError("update_tick requires scheduled queries")
+    if update_count <= 0:
+        raise ValueError("update_count must be greater than zero")
+    if update_tick is not None and (not doc_ids or doc_vectors is None):
+        raise ValueError("Document IDs and vectors are required for updates")
+    if update_tick is not None and update_procedure not in {"random", "tweak"}:
+        raise ValueError("update_procedure must be random or tweak")
     top_k = min(top_k, MAX_TOP_K)
     if len(query_ids) != len(query_vectors):
         raise ValueError("Query IDs and vectors must have the same length")
@@ -46,6 +61,11 @@ def search(
             top_k,
             query_tick,
             query_count,
+            doc_ids,
+            doc_vectors,
+            update_tick,
+            update_count,
+            update_procedure,
         )
     )
 
@@ -66,14 +86,29 @@ async def _run_queries(
     top_k: int,
     query_tick: int,
     query_count: int,
+    doc_ids: Sequence[str] | None,
+    doc_vectors: np.ndarray | None,
+    update_tick: int | None,
+    update_count: int,
+    update_procedure: str | None,
 ) -> list[tuple[str, float, float]]:
-    """Schedule query batches on one event loop and collect completions."""
+    """Schedule queries and updates from one timer/completion event loop."""
+    loop = asyncio.get_running_loop()
     benchmark_started = perf_counter()
-    tasks = []
     queries = iter(zip(query_ids, query_vectors))
+    query_exhausted = False
+    results: list[tuple[str, float, float]] = []
+    in_flight = {}
+    next_query_due = loop.time()
+    next_update_due = loop.time()
+    rng = np.random.default_rng()
+    vectors_by_doc_id = (
+        dict(zip(doc_ids, np.asarray(doc_vectors))) if doc_ids and doc_vectors is not None else {}
+    )
+    query_tick_seconds = query_tick / 1000
+    update_tick_seconds = update_tick / 1000 if update_tick is not None else None
 
     if query_tick < 0:
-        results = []
         for query_id, query_vector in queries:
             query_id, latency, recall = await _query(
                 port,
@@ -87,14 +122,15 @@ async def _run_queries(
         return results
 
     while True:
-        batch = []
-        for _ in range(query_count if query_tick >= 0 else 1):
-            try:
-                query_id, query_vector = next(queries)
-            except StopIteration:
-                break
-            batch.append(
-                asyncio.create_task(
+        now = loop.time()
+        if not query_exhausted and now >= next_query_due:
+            for _ in range(query_count):
+                try:
+                    query_id, query_vector = next(queries)
+                except StopIteration:
+                    query_exhausted = True
+                    break
+                task = asyncio.create_task(
                     _query(
                         port,
                         query_id,
@@ -103,17 +139,54 @@ async def _run_queries(
                         top_k,
                     )
                 )
-            )
-        if not batch:
-            break
-        tasks.extend(batch)
-        await asyncio.sleep(query_tick / 1000)
+                in_flight[task] = "query"
+            next_query_due += query_tick_seconds
 
-    results = []
-    for task in asyncio.as_completed(tasks):
-        query_id, latency, recall = await task
-        results.append((query_id, latency, recall))
-        _log_result(query_id, latency, recall, results, benchmark_started)
+        query_pending = not query_exhausted or any(
+            kind == "query" for kind in in_flight.values()
+        )
+        if (
+            update_tick_seconds is not None
+            and query_pending
+            and now >= next_update_due
+        ):
+            assert doc_ids is not None
+            for _ in range(update_count):
+                doc_id, vector = _make_update(
+                    doc_ids, vectors_by_doc_id, update_procedure, rng
+                )
+                task = asyncio.create_task(_update(port, doc_id, vector))
+                in_flight[task] = "update"
+            next_update_due += update_tick_seconds
+
+        if not in_flight:
+            if query_exhausted:
+                break
+            await asyncio.sleep(max(0, next_query_due - loop.time()))
+            continue
+
+        deadlines = [next_query_due] if not query_exhausted else []
+        if update_tick_seconds is not None and query_pending:
+            deadlines.append(next_update_due)
+        timeout = max(0, min(deadlines) - loop.time()) if deadlines else None
+        done, _ = await asyncio.wait(
+            set(in_flight), timeout=timeout, return_when=asyncio.FIRST_COMPLETED
+        )
+        for task in done:
+            kind = in_flight.pop(task)
+            if kind == "query":
+                query_id, latency, recall = task.result()
+                results.append((query_id, latency, recall))
+                _log_result(query_id, latency, recall, results, benchmark_started)
+            else:
+                doc_id, vector, latency = task.result()
+                vectors_by_doc_id[doc_id] = vector
+                _update_ground_truth(
+                    query_ids, query_vectors, ground_truth, vectors_by_doc_id, doc_id, top_k
+                )
+                print(
+                    f"Update {doc_id}: latency={latency:.6f}s", file=sys.stderr
+                )
     return results
 
 
@@ -153,6 +226,63 @@ async def _query(
     return query_id, latency, recall
 
 
+def _make_update(
+    doc_ids: Sequence[str],
+    vectors_by_doc_id: dict[str, np.ndarray],
+    procedure: str | None,
+    rng: np.random.Generator,
+) -> tuple[str, np.ndarray]:
+    """Create one normalized vector update for a randomly selected document."""
+    doc_id = str(doc_ids[int(rng.integers(len(doc_ids)))])
+    current = vectors_by_doc_id[doc_id]
+    if procedure == "random":
+        vector = rng.normal(size=current.shape).astype(np.float32)
+    else:
+        vector = current.astype(np.float32, copy=True)
+        vector[int(rng.integers(len(vector)))] += 0.01
+    norm = np.linalg.norm(vector)
+    if norm:
+        vector /= norm
+    return doc_id, vector
+
+
+async def _update(
+    port: int, doc_id: str, vector: np.ndarray
+) -> tuple[str, np.ndarray, float]:
+    """Send one vector update and return it after a successful response."""
+    started = perf_counter()
+    await _post_update(port, doc_id, vector)
+    return doc_id, vector, perf_counter() - started
+
+
+def _update_ground_truth(
+    query_ids: Sequence[str],
+    query_vectors: np.ndarray,
+    ground_truth: dict[str, list[str]],
+    vectors_by_doc_id: dict[str, np.ndarray],
+    updated_doc_id: str,
+    top_k: int,
+) -> None:
+    """Apply a successful update to the in-memory judged rankings."""
+    updated_vector = vectors_by_doc_id[updated_doc_id]
+    for query_id, query_vector in zip(query_ids, query_vectors):
+        query_id = str(query_id)
+        ranked_ids = ground_truth.get(query_id, [])[:top_k]
+        if not ranked_ids:
+            continue
+        scores = {
+            doc_id: float(np.dot(query_vector, vectors_by_doc_id[doc_id]))
+            for doc_id in ranked_ids
+        }
+        updated_score = float(np.dot(query_vector, updated_vector))
+        if updated_doc_id not in scores and updated_score <= min(scores.values()):
+            continue
+        scores[updated_doc_id] = updated_score
+        ground_truth[query_id] = sorted(
+            scores, key=scores.__getitem__, reverse=True
+        )[:top_k]
+
+
 async def _post_query(
     port: int, query_id: str, query_vector: np.ndarray, top_k: int
 ) -> list[str]:
@@ -164,9 +294,24 @@ async def _post_query(
             "top_k": str(top_k),
         }
     ).encode()
+    response_body = await _post_form(port, "/query", body)
+    rows = csv.reader(response_body.decode().splitlines())
+    return [row[2] for row in rows if len(row) >= 3]
+
+
+async def _post_update(port: int, doc_id: str, vector: np.ndarray) -> None:
+    """POST one form-encoded vector update."""
+    body = urlencode(
+        {"doc_id": doc_id, "vector": ",".join(str(value) for value in vector)}
+    ).encode()
+    await _post_form(port, "/update", body)
+
+
+async def _post_form(port: int, path: str, body: bytes) -> bytes:
+    """POST a form body and return the successful response body."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     request = (
-        f"POST /query HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+        f"POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
         f"Content-Type: application/x-www-form-urlencoded\r\n"
         f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
     ).encode() + body
@@ -180,8 +325,7 @@ async def _post_query(
     headers, _, response_body = response.partition(b"\r\n\r\n")
     if not headers.startswith(b"HTTP/1.1 200") and not headers.startswith(b"HTTP/1.0 200"):
         raise RuntimeError(headers.split(b"\r\n", 1)[0].decode())
-    rows = csv.reader(response_body.decode().splitlines())
-    return [row[2] for row in rows if len(row) >= 3]
+    return response_body
 
 
 def _recall(retrieved_doc_ids: Sequence[str], expected_doc_ids: Sequence[str]) -> float:

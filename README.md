@@ -116,3 +116,16 @@ benchmark --index corpus.h5 --queries queries.h5 \
 
 `--query-tick -1` (the default) sends one query and waits for its response
 before sending the next. `--query-count` defaults to 1.
+
+Updates can be scheduled alongside queries:
+
+```
+benchmark --index corpus.h5 --queries queries.h5 \
+  --query-tick 20 --query-count 2 \
+  --update-tick 100 --update-count 1 --update-procedure tweak \
+  -- <student-cli>
+```
+
+Scheduled updates require `--query-tick`. Updates are sent as
+`POST /update` requests with `doc_id` and `vector` form fields. Supported
+procedures are `random` and `tweak`.

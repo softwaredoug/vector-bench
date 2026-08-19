@@ -1,6 +1,8 @@
 import sys
 import time
 
+import pytest
+
 from vector_bench.main import main as benchmark_main
 from vector_bench.prepare import main as prepare_main
 from vector_bench.runner import launch_student
@@ -155,3 +157,94 @@ server.serve_forever()
     capsys.readouterr()
 
     assert elapsed < 0.75
+
+
+def test_benchmark_requires_scheduled_queries_for_updates(tmp_path):
+    with pytest.raises(SystemExit):
+        benchmark_main(
+            [
+                "--index",
+                str(tmp_path / "index.h5"),
+                "--queries",
+                str(tmp_path / "queries.h5"),
+                "--update-tick",
+                "20",
+                "--",
+                sys.executable,
+                "-m",
+                "exps.naive",
+            ]
+        )
+
+
+def test_benchmark_runs_scheduled_updates_with_queries(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("VECTOR_BENCH_DATA_DIR", str(tmp_path / "cache"))
+    index_path = tmp_path / "index.h5"
+    queries_path = tmp_path / "queries.h5"
+    prepare_main(
+        [
+            "--dataset",
+            "dougs_blog_data",
+            "--top-k",
+            "1",
+            "--num-queries",
+            "2",
+            "--index-out",
+            str(index_path),
+            "--queries-out",
+            str(queries_path),
+        ]
+    )
+    capsys.readouterr()
+
+    student = """
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers["Content-Length"])
+        self.rfile.read(length)
+        self.send_response(200)
+        body = b"1,q,doc\\n" if self.path == "/query" else b"updated\\n"
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+arguments = __import__("sys").argv
+server = ThreadingHTTPServer(
+    ("127.0.0.1", int(arguments[arguments.index("--port") + 1])), Handler
+)
+print("READY", flush=True)
+server.serve_forever()
+"""
+    benchmark_main(
+        [
+            "--index",
+            str(index_path),
+            "--queries",
+            str(queries_path),
+            "--top-k",
+            "1",
+            "--query-tick",
+            "20",
+            "--query-count",
+            "1",
+            "--update-tick",
+            "20",
+            "--update-count",
+            "1",
+            "--update-procedure",
+            "random",
+            "--",
+            sys.executable,
+            "-c",
+            student,
+        ]
+    )
+
+    assert capsys.readouterr().out.splitlines()[-1].startswith(",")
