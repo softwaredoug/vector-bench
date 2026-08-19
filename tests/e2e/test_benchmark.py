@@ -1,4 +1,5 @@
 import sys
+import time
 
 from vector_bench.main import main as benchmark_main
 from vector_bench.prepare import main as prepare_main
@@ -64,7 +65,9 @@ def test_benchmark_main_replays_prepared_files(tmp_path, monkeypatch, capsys):
             str(queries_path),
             "--top-k",
             "5",
-            "--concurrency",
+            "--query-tick",
+            "2",
+            "--query-count",
             "2",
             "--",
             sys.executable,
@@ -82,3 +85,73 @@ def test_benchmark_main_replays_prepared_files(tmp_path, monkeypatch, capsys):
     query_logs = [line for line in captured.err.splitlines() if "Query " in line]
     assert len(query_logs) == 10
     assert all("qps=" in line for line in query_logs)
+
+
+def test_benchmark_sends_non_blocking_query_batches(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("VECTOR_BENCH_DATA_DIR", str(tmp_path / "cache"))
+    index_path = tmp_path / "index.h5"
+    queries_path = tmp_path / "queries.h5"
+    prepare_main(
+        [
+            "--dataset",
+            "dougs_blog_data",
+            "--top-k",
+            "1",
+            "--index-out",
+            str(index_path),
+            "--queries-out",
+            str(queries_path),
+        ]
+    )
+    capsys.readouterr()
+
+    student = """
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers["Content-Length"])
+        self.rfile.read(length)
+        time.sleep(0.1)
+        body = b"1,q,doc\\n"
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+arguments = __import__("sys").argv
+server = ThreadingHTTPServer(
+    ("127.0.0.1", int(arguments[arguments.index("--port") + 1])), Handler
+)
+print("READY", flush=True)
+server.serve_forever()
+"""
+    started = time.perf_counter()
+    benchmark_main(
+        [
+            "--index",
+            str(index_path),
+            "--queries",
+            str(queries_path),
+            "--top-k",
+            "1",
+            "--query-tick",
+            "1",
+            "--query-count",
+            "10",
+            "--",
+            sys.executable,
+            "-c",
+            student,
+        ]
+    )
+    elapsed = time.perf_counter() - started
+    capsys.readouterr()
+
+    assert elapsed < 0.75

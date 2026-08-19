@@ -1,6 +1,6 @@
 from io import StringIO
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import numpy as np
 import pytest
@@ -8,7 +8,11 @@ import pytest
 from vector_bench.search import search
 
 
-@patch("vector_bench.search._post_query", return_value=["doc-a", "doc-b"])
+@patch(
+    "vector_bench.search._post_query",
+    new_callable=AsyncMock,
+    return_value=["doc-a", "doc-b"],
+)
 def test_search_prints_query_and_average_metrics(mock_post_query):
     output = StringIO()
 

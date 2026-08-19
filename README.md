@@ -104,3 +104,15 @@ Benchmark CLI works as follows:
 ```
 benchmark --index corpus.h5 --queries queries.h5 -- <student-cli>
 ```
+
+Queries run sequentially by default. To send non-blocking batches from a
+single asyncio event loop, use `--query-tick` in milliseconds and
+`--query-count` per batch:
+
+```
+benchmark --index corpus.h5 --queries queries.h5 \
+  --query-tick 10 --query-count 4 -- <student-cli>
+```
+
+`--query-tick -1` (the default) sends one query and waits for its response
+before sending the next. `--query-count` defaults to 1.
