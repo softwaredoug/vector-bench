@@ -32,6 +32,13 @@ class Index(Protocol):
         ...
 
 
+class UpdatableIndex(Protocol):
+    """Optional interface for indexes that support vector updates."""
+
+    def update(self, doc_id: str, vector: np.ndarray) -> None:
+        ...
+
+
 @contextmanager
 def datasets(path: Path) -> Generator[tuple[h5py.Dataset, h5py.Dataset], None, None]:
     """Open the document IDs and vectors in an HDF5 index."""
@@ -109,27 +116,47 @@ def make_query_handler(index: Index):
     """Create an HTTP handler with access to the in-memory document index."""
 
     class QueryHandler(BaseHTTPRequestHandler):
-        """Handle the one POST endpoint required by the benchmark."""
+        """Handle query requests and optional vector updates."""
 
         def do_POST(self):  # noqa: N802 - required by BaseHTTPRequestHandler
-            if self.path != "/query":
-                self.send_error(404, "Only POST /query is supported")
+            if self.path not in {"/query", "/update"}:
+                self.send_error(404, "Only POST /query and POST /update are supported")
+                return
+            if self.path == "/update" and not callable(getattr(index, "update", None)):
+                self.send_error(501, "This index does not support updates")
                 return
 
+            doc_id = ""
+            query_id = ""
+            top_k = MAX_TOP_K
             try:
                 request_length = int(self.headers["Content-Length"])
                 request_body = self.rfile.read(request_length).decode()
                 fields = parse_qs(request_body)
-                query_id = fields["query_id"][0]
                 query_vector = np.asarray(
                     [float(value) for value in fields["vector"][0].split(",")],
                     dtype=np.float32,
                 )
-                top_k = min(int(fields.get("top_k", [MAX_TOP_K])[0]), MAX_TOP_K)
-                if top_k <= 0:
-                    raise ValueError("top_k must be greater than zero")
+                if self.path == "/query":
+                    query_id = fields["query_id"][0]
+                    top_k = min(int(fields.get("top_k", [MAX_TOP_K])[0]), MAX_TOP_K)
+                    if top_k <= 0:
+                        raise ValueError("top_k must be greater than zero")
+                else:
+                    doc_id = fields["doc_id"][0]
             except (KeyError, TypeError, ValueError) as error:
                 self.send_error(400, str(error))
+                return
+
+            if self.path == "/update":
+                try:
+                    cast(UpdatableIndex, index).update(doc_id, query_vector)
+                except NotImplementedError:
+                    self.send_error(501, "This index does not support updates")
+                    return
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
                 return
 
             output = StringIO()

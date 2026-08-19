@@ -4,6 +4,7 @@ import subprocess
 import sys
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 import h5py
 import pytest
 
@@ -168,3 +169,95 @@ def test_naive_search_test_mode_queries_corpus_until_interrupted(index_path):
         if process.poll() is None:
             process.terminate()
             process.wait(timeout=5)
+
+
+def test_naive_search_reports_updates_are_not_supported(index_path):
+    port = 18767
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "from exps.naive import main; main()",
+            "--index",
+            str(index_path),
+            "--port",
+            str(port),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        assert process.stdout is not None
+        assert any(
+            line.strip() == "READY"
+            for line in iter(process.stdout.readline, "")
+        )
+        request = Request(
+            f"http://127.0.0.1:{port}/update",
+            data=urlencode({"doc_id": "doc-a", "vector": "1,0"}).encode(),
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as error:
+            urlopen(request)
+        assert error.value.code == 501
+    finally:
+        process.terminate()
+        process.wait(timeout=5)
+
+
+def test_student_index_can_opt_into_updates(index_path, tmp_path):
+    port = 18768
+    marker = tmp_path / "update.txt"
+    student = """
+import os
+from exps.serve import serve
+
+class UpdatingIndex:
+    @staticmethod
+    def index(doc_ids, vectors):
+        return UpdatingIndex()
+
+    def query(self, query_vector, top_k=50):
+        return []
+
+    def update(self, doc_id, vector):
+        with open(os.environ["UPDATE_MARKER"], "w") as output:
+            output.write(doc_id + ":" + ",".join(str(value) for value in vector))
+
+serve(UpdatingIndex)
+"""
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            student,
+            "--index",
+            str(index_path),
+            "--port",
+            str(port),
+        ],
+        env={**os.environ, "UPDATE_MARKER": str(marker)},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        assert process.stdout is not None
+        assert any(
+            line.strip() == "READY"
+            for line in iter(process.stdout.readline, "")
+        )
+        request = Request(
+            f"http://127.0.0.1:{port}/update",
+            data=urlencode({"doc_id": "doc-a", "vector": "1,0"}).encode(),
+            method="POST",
+        )
+        with urlopen(request) as response:
+            assert response.status == 200
+        assert marker.read_text().startswith("doc-a:1.0,0.0")
+    finally:
+        process.terminate()
+        process.wait(timeout=5)
