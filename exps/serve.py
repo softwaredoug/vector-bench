@@ -36,7 +36,7 @@ class Index(Protocol):
 class UpdatableIndex(Protocol):
     """Optional interface for indexes that support vector updates."""
 
-    def update(self, doc_id: str, vector: np.ndarray) -> None:
+    def update(self, doc_ids: list[str], vectors: list[np.ndarray]) -> None:
         ...
 
 
@@ -105,7 +105,7 @@ def test_index(
                     update_norm = np.linalg.norm(update_vector)
                     if update_norm:
                         update_vector /= update_norm
-                    update(update_doc_id, update_vector)
+                    update([update_doc_id], [update_vector])
                     vectors_by_doc_id[update_doc_id] = update_vector
                     print(
                         f"update_doc_id={update_doc_id}",
@@ -154,30 +154,45 @@ def make_query_handler(index: Index):
                 return
 
             doc_id = ""
+            doc_ids: list[str] = []
+            vectors: list[np.ndarray] = []
             query_id = ""
+            query_vector = np.empty(0, dtype=np.float32)
             top_k = MAX_TOP_K
             try:
                 request_length = int(self.headers["Content-Length"])
                 request_body = self.rfile.read(request_length).decode()
                 fields = parse_qs(request_body)
-                query_vector = np.asarray(
-                    [float(value) for value in fields["vector"][0].split(",")],
-                    dtype=np.float32,
-                )
                 if self.path == "/query":
+                    query_vector = np.asarray(
+                        [float(value) for value in fields["vector"][0].split(",")],
+                        dtype=np.float32,
+                    )
                     query_id = fields["query_id"][0]
                     top_k = min(int(fields.get("top_k", [MAX_TOP_K])[0]), MAX_TOP_K)
                     if top_k <= 0:
                         raise ValueError("top_k must be greater than zero")
                 else:
-                    doc_id = fields["doc_id"][0]
+                    doc_ids = fields["doc_id"]
+                    vector_values = fields["vector"]
+                    if len(doc_ids) != len(vector_values):
+                        raise ValueError(
+                            "doc_id and vector must contain the same number of values"
+                        )
+                    vectors = [
+                        np.asarray(
+                            [float(value) for value in vector.split(",")],
+                            dtype=np.float32,
+                        )
+                        for vector in vector_values
+                    ]
             except (KeyError, TypeError, ValueError) as error:
                 self.send_error(400, str(error))
                 return
 
             if self.path == "/update":
                 try:
-                    cast(UpdatableIndex, index).update(doc_id, query_vector)
+                    cast(UpdatableIndex, index).update(doc_ids, vectors)
                 except NotImplementedError:
                     self.send_error(501, "This index does not support updates")
                     return

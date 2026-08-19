@@ -275,10 +275,12 @@ def test_naive_search_updates_vectors(index_path):
         request = Request(
             f"http://127.0.0.1:{port}/update",
             data=urlencode(
-                {
-                    "doc_id": "doc-c",
-                    "vector": ",".join(["10", "0"] + ["0"] * 18),
-                }
+                [
+                    ("doc_id", "doc-c"),
+                    ("doc_id", "doc-b"),
+                    ("vector", ",".join(["10", "0"] + ["0"] * 18)),
+                    ("vector", ",".join(["0", "10"] + ["0"] * 18)),
+                ]
             ).encode(),
             method="POST",
         )
@@ -318,9 +320,12 @@ class UpdatingIndex:
     def query(self, query_vector, top_k=50):
         return []
 
-    def update(self, doc_id, vector):
+    def update(self, doc_ids, vectors):
         with open(os.environ["UPDATE_MARKER"], "w") as output:
-            output.write(doc_id + ":" + ",".join(str(value) for value in vector))
+            output.write(";".join(
+                doc_id + ":" + ",".join(str(value) for value in vector)
+                for doc_id, vector in zip(doc_ids, vectors)
+            ))
 
 serve(UpdatingIndex)
 """
@@ -348,12 +353,19 @@ serve(UpdatingIndex)
         )
         request = Request(
             f"http://127.0.0.1:{port}/update",
-            data=urlencode({"doc_id": "doc-a", "vector": "1,0"}).encode(),
+            data=urlencode(
+                [
+                    ("doc_id", "doc-a"),
+                    ("doc_id", "doc-b"),
+                    ("vector", "1,0"),
+                    ("vector", "0,1"),
+                ]
+            ).encode(),
             method="POST",
         )
         with urlopen(request) as response:
             assert response.status == 200
-        assert marker.read_text().startswith("doc-a:1.0,0.0")
+        assert marker.read_text().startswith("doc-a:1.0,0.0;doc-b:0.0,1.0")
     finally:
         process.terminate()
         process.wait(timeout=5)

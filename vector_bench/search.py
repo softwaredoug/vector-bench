@@ -251,20 +251,20 @@ class SearchBenchmarkLoop:
     def _schedule_updates(self) -> None:
         """Schedule one update batch."""
         assert self.doc_ids is not None
-        for _ in range(self.update_count):
-            doc_id, vector = _make_update(
-                self.doc_ids,
-                self.vectors_by_doc_id,
-                self.update_procedure,
-                self.rng,
-            )
-            task = asyncio.create_task(_update(self.port, doc_id, vector))
-            self.in_flight[task] = (
-                "update",
-                self.query_number >= self.warmup_queries,
-                self.update_number + 1,
-            )
-            self.update_number += 1
+        doc_ids, vectors = _make_updates(
+            self.doc_ids,
+            self.vectors_by_doc_id,
+            self.update_procedure,
+            self.rng,
+            self.update_count,
+        )
+        task = asyncio.create_task(_update(self.port, doc_ids, vectors))
+        self.in_flight[task] = (
+            "update",
+            self.query_number >= self.warmup_queries,
+            self.update_number + 1,
+        )
+        self.update_number += 1
 
     def _query_pending(self) -> bool:
         """Return whether queries remain to be scheduled or completed."""
@@ -312,17 +312,18 @@ class SearchBenchmarkLoop:
                     )
                 continue
 
-            doc_id, vector, latency = task.result()
-            self.vectors_by_doc_id[doc_id] = vector
-            if self.update_procedure != "none":
-                _update_ground_truth(
-                    self.query_vectors_by_id,
-                    self.ground_truth,
-                    self.vectors_by_doc_id,
-                    self.ground_truth_thresholds,
-                    doc_id,
-                    self.top_k,
-                )
+            doc_ids, vectors, latency = task.result()
+            for doc_id, vector in zip(doc_ids, vectors):
+                self.vectors_by_doc_id[doc_id] = vector
+                if self.update_procedure != "none":
+                    _update_ground_truth(
+                        self.query_vectors_by_id,
+                        self.ground_truth,
+                        self.vectors_by_doc_id,
+                        self.ground_truth_thresholds,
+                        doc_id,
+                        self.top_k,
+                    )
             self.stats_update_latencies.append(latency)
             if measured:
                 self.update_latencies.append(latency)
@@ -521,12 +522,27 @@ def _make_update(
     return doc_id, vector
 
 
+def _make_updates(
+    doc_ids: Sequence[str],
+    vectors_by_doc_id: dict[str, np.ndarray],
+    procedure: str | None,
+    rng: np.random.Generator,
+    update_count: int,
+) -> tuple[list[str], list[np.ndarray]]:
+    """Create one batch of vector updates."""
+    updates = [
+        _make_update(doc_ids, vectors_by_doc_id, procedure, rng)
+        for _ in range(update_count)
+    ]
+    return [doc_id for doc_id, _ in updates], [vector for _, vector in updates]
+
+
 async def _update(
-    port: int, doc_id: str, vector: np.ndarray
-) -> tuple[str, np.ndarray, float]:
-    """Send one vector update and return it after a successful response."""
-    latency = await _post_update(port, doc_id, vector)
-    return doc_id, vector, latency
+    port: int, doc_ids: list[str], vectors: list[np.ndarray]
+) -> tuple[list[str], list[np.ndarray], float]:
+    """Send one batch of vector updates after a successful response."""
+    latency = await _post_update(port, doc_ids, vectors)
+    return doc_ids, vectors, latency
 
 
 def _ground_truth_thresholds(
@@ -601,11 +617,15 @@ async def _post_query(
     return [row[2] for row in rows if len(row) >= 3], latency
 
 
-async def _post_update(port: int, doc_id: str, vector: np.ndarray) -> float:
-    """POST one form-encoded vector update."""
-    body = urlencode(
-        {"doc_id": doc_id, "vector": ",".join(str(value) for value in vector)}
-    ).encode()
+async def _post_update(
+    port: int, doc_ids: list[str], vectors: list[np.ndarray]
+) -> float:
+    """POST one form-encoded vector update batch."""
+    fields = []
+    for doc_id, vector in zip(doc_ids, vectors):
+        fields.append(("doc_id", doc_id))
+        fields.append(("vector", ",".join(str(value) for value in vector)))
+    body = urlencode(fields).encode()
     _, latency = await _post_form(port, "/update", body)
     return latency
 
