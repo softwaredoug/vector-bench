@@ -114,6 +114,9 @@ benchmark --index corpus.h5 --queries queries.h5 \
   --query-tick 10 --query-count 4 -- <student-cli>
 ```
 
+`--skip-on-backpressure` defaults to 20. When more than that many total
+requests are outstanding, the next query or update tick is skipped.
+
 
 Use `--rounds N` to repeat the workload and `--warmup-rounds M` to run and
 ignore the first `M` rounds when reporting results. They default to one total

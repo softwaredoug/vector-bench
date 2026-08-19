@@ -24,6 +24,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--update-tick", type=int)
     parser.add_argument("--update-count", type=int, default=1)
     parser.add_argument("--update-procedure", choices=("none", "random", "tweak"))
+    parser.add_argument("--skip-on-backpressure", type=int, default=20)
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--warmup-rounds", type=int, default=0)
     parser.add_argument(
@@ -48,6 +49,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.error("--update-count must be greater than zero")
     if args.update_procedure and args.update_tick is None:
         parser.error("--update-procedure requires --update-tick")
+    if args.skip_on_backpressure < 0:
+        parser.error("--skip-on-backpressure must be zero or greater")
     if args.update_tick is not None and args.update_procedure is None:
         parser.error("--update-tick requires --update-procedure")
     if args.rounds <= 0:
@@ -71,6 +74,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             update_tick=args.update_tick,
             update_count=args.update_count,
             update_procedure=args.update_procedure,
+            skip_on_backpressure=args.skip_on_backpressure,
             rounds=args.rounds,
             warmup_rounds=args.warmup_rounds,
             verbose=args.verbose,

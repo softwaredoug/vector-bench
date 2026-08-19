@@ -241,6 +241,8 @@ server.serve_forever()
             "1",
             "--update-procedure",
             "random",
+            "--skip-on-backpressure",
+            "20",
             "--rounds",
             "2",
             "--warmup-rounds",

@@ -30,6 +30,7 @@ def search(
     update_tick: int | None = None,
     update_count: int = 1,
     update_procedure: str | None = None,
+    skip_on_backpressure: int = 20,
     rounds: int = 1,
     warmup_rounds: int = 0,
     verbose: str | None = None,
@@ -51,6 +52,8 @@ def search(
         raise ValueError("Document IDs and vectors are required for updates")
     if update_tick is not None and update_procedure not in {"none", "random", "tweak"}:
         raise ValueError("update_procedure must be none, random, or tweak")
+    if skip_on_backpressure < 0:
+        raise ValueError("skip_on_backpressure must be zero or greater")
     if rounds <= 0:
         raise ValueError("rounds must be greater than zero")
     if warmup_rounds < 0 or warmup_rounds >= rounds:
@@ -74,6 +77,7 @@ def search(
         update_tick,
         update_count,
         update_procedure,
+        skip_on_backpressure,
         warmup_rounds * len(query_ids),
         verbose,
     )
@@ -105,6 +109,7 @@ class SearchBenchmarkLoop:
         update_tick: int | None,
         update_count: int,
         update_procedure: str | None,
+        skip_on_backpressure: int,
         warmup_queries: int,
         verbose: str | None,
     ) -> None:
@@ -121,6 +126,7 @@ class SearchBenchmarkLoop:
         )
         self.update_count = update_count
         self.update_procedure = update_procedure
+        self.skip_on_backpressure = skip_on_backpressure
         self.warmup_queries = warmup_queries
         self.verbose = verbose
         self.queries = iter(zip(query_ids, query_vectors))
@@ -213,6 +219,9 @@ class SearchBenchmarkLoop:
     def _schedule_due_queries(self, now: float) -> None:
         """Schedule a query batch when its deadline has arrived."""
         if not self.query_exhausted and now >= self.next_query_due:
+            if len(self.in_flight) > self.skip_on_backpressure:
+                self.next_query_due += self.query_tick_seconds
+                return
             self._schedule_queries()
             self.next_query_due += self.query_tick_seconds
 
@@ -223,6 +232,9 @@ class SearchBenchmarkLoop:
             and query_pending
             and now >= self.next_update_due
         ):
+            if len(self.in_flight) > self.skip_on_backpressure:
+                self.next_update_due += self.update_tick_seconds
+                return
             self._schedule_updates()
             self.next_update_due += self.update_tick_seconds
 
@@ -330,8 +342,7 @@ class SearchBenchmarkLoop:
                     )
             self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
-            if measured:
-                self.stats_update_documents += len(doc_ids)
+            self.stats_update_documents += len(doc_ids)
             if measured:
                 self.update_latencies.append(latency)
             if self.verbose in {"updates", "all"}:
@@ -398,9 +409,14 @@ def _log_summary(
         if results
         else "N/A"
     )
-    update_latency = (
+    update_request_latency = (
         f"{sum(update_latencies) / len(update_latencies):.6f}s"
         if update_latencies
+        else "N/A"
+    )
+    update_document_latency = (
+        f"{sum(update_latencies) / update_documents:.6f}s"
+        if update_documents
         else "N/A"
     )
     qps = len(results) / elapsed if elapsed else 0.0
@@ -408,7 +424,8 @@ def _log_summary(
     print(
         f"Summary: queries={len(results)} avg_query_latency={query_latency} "
         f"qps={qps:.2f}, updates={update_documents} "
-        f"avg_update_latency={update_latency} ups={ups:.2f}, "
+        f"avg_update_req_latency={update_request_latency} "
+        f"avg_update_doc_latency={update_document_latency} ups={ups:.2f}, "
         f"pq={pending_queries} pu={pending_updates}"
         + (" (warmup)" if warmup else ""),
         file=sys.stderr,

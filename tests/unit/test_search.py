@@ -1,11 +1,17 @@
 from io import StringIO
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import numpy as np
 import pytest
 
-from vector_bench.search import _log_summary, _make_update, _update_ground_truth, search
+from vector_bench.search import (
+    SearchBenchmarkLoop,
+    _log_summary,
+    _make_update,
+    _update_ground_truth,
+    search,
+)
 
 
 @patch(
@@ -157,7 +163,31 @@ def test_summary_marks_warmup_statistics(capsys):
         warmup=True,
     )
 
-    assert capsys.readouterr().err.rstrip().endswith("(warmup)")
+    summary = capsys.readouterr().err.rstrip()
+    assert "avg_update_req_latency=0.050000s" in summary
+    assert "avg_update_doc_latency=0.005000s" in summary
+    assert summary.endswith("(warmup)")
+
+
+def test_scheduler_skips_query_and_update_ticks_under_backpressure():
+    loop = object.__new__(SearchBenchmarkLoop)
+    loop.query_exhausted = False
+    loop.next_query_due = 0.0
+    loop.query_tick_seconds = 0.2
+    loop.next_update_due = 0.0
+    loop.update_tick_seconds = 0.2
+    loop.skip_on_backpressure = 1
+    loop.in_flight = {object(): ("query", True, 1), object(): ("update", True, 1)}
+    loop._schedule_queries = Mock()
+    loop._schedule_updates = Mock()
+
+    loop._schedule_due_queries(1.0)
+    loop._schedule_due_updates(1.0, query_pending=True)
+
+    loop._schedule_queries.assert_not_called()
+    loop._schedule_updates.assert_not_called()
+    assert loop.next_query_due == 0.2
+    assert loop.next_update_due == 0.2
 
 
 def test_search_rejects_mismatched_query_ids_and_vectors():
