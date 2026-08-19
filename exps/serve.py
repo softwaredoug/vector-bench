@@ -15,6 +15,8 @@ import h5py
 import numpy as np
 
 MAX_TOP_K = 50
+TEST_UPDATE_INTERVAL = 20
+TEST_UPDATE_BATCH_SIZE = 20
 
 
 class Index(Protocol):
@@ -95,20 +97,25 @@ def test_index(
             while not stop_requested:
                 query_number += 1
 
-                if callable(update):
-                    update_index = random_generator.integers(len(vectors))
-                    update_doc_id = doc_ids[update_index]
-                    if isinstance(update_doc_id, bytes):
-                        update_doc_id = update_doc_id.decode()
-                    update_vector = random_generator.normal(size=vectors.shape[1])
-                    update_vector = update_vector.astype(np.float32)
-                    update_norm = np.linalg.norm(update_vector)
-                    if update_norm:
-                        update_vector /= update_norm
-                    update([update_doc_id], [update_vector])
-                    vectors_by_doc_id[update_doc_id] = update_vector
+                if callable(update) and query_number % TEST_UPDATE_INTERVAL == 0:
+                    update_doc_ids = []
+                    update_vectors = []
+                    for _ in range(TEST_UPDATE_BATCH_SIZE):
+                        update_index = random_generator.integers(len(vectors))
+                        update_doc_id = doc_ids[update_index]
+                        if isinstance(update_doc_id, bytes):
+                            update_doc_id = update_doc_id.decode()
+                        update_vector = random_generator.normal(size=vectors.shape[1])
+                        update_vector = update_vector.astype(np.float32)
+                        update_norm = np.linalg.norm(update_vector)
+                        if update_norm:
+                            update_vector /= update_norm
+                        update_doc_ids.append(update_doc_id)
+                        update_vectors.append(update_vector)
+                        vectors_by_doc_id[update_doc_id] = update_vector
+                    update(update_doc_ids, update_vectors)
                     print(
-                        f"update_doc_id={update_doc_id}",
+                        f"update_count={len(update_doc_ids)}",
                         flush=True,
                     )
 

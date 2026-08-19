@@ -194,7 +194,10 @@ def test_naive_search_test_mode_queries_corpus_until_interrupted(index_path):
             line = process.stdout.readline()
             assert line, process.stderr.read() if process.stderr else ""
             output.append(line)
-        while not any("query_doc_id=doc-" in line for line in output):
+        while not (
+            any("query_doc_id=doc-" in line for line in output)
+            and any("update_count=20" in line for line in output)
+        ):
             line = process.stdout.readline()
             assert line, process.stderr.read() if process.stderr else ""
             output.append(line)
@@ -203,7 +206,7 @@ def test_naive_search_test_mode_queries_corpus_until_interrupted(index_path):
 
         assert process.returncode == 0
         assert any("doc-a" in line or "doc-b" in line for line in output)
-        assert any("update_doc_id=doc-" in line for line in output)
+        assert any("update_count=20" in line for line in output)
         assert not any("doc-c" in line for line in output)
         assert any("query_doc_id=doc-" in line for line in output)
         assert any(
