@@ -151,6 +151,7 @@ def test_summary_marks_warmup_statistics(capsys):
     _log_summary(
         [("q1", 0.1, 1.0)],
         [0.05],
+        10,
         0.0,
         None,
         warmup=True,

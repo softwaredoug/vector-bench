@@ -3,6 +3,7 @@
 
 from dataclasses import dataclass
 import sys
+import tempfile
 from typing import Any
 
 import h5py
@@ -26,7 +27,8 @@ from org.apache.lucene.index import (  # noqa: E402
     VectorSimilarityFunction,
 )
 from org.apache.lucene.search import IndexSearcher, KnnFloatVectorQuery  # noqa: E402
-from org.apache.lucene.store import ByteBuffersDirectory  # noqa: E402
+from org.apache.lucene.store import MMapDirectory  # noqa: E402
+from java.nio.file import Paths  # noqa: E402
 
 from .serve import MAX_TOP_K, serve  # noqa: E402
 
@@ -39,6 +41,7 @@ class VectorIndex:
     reader: Any
     searcher: IndexSearcher
     stored_fields: Any
+    temporary_directory: Any
 
     @staticmethod
     def index(
@@ -46,10 +49,12 @@ class VectorIndex:
         vectors: h5py.Dataset,
     ) -> "VectorIndex":
         """Build a Lucene KNN vector index from the HDF5 corpus."""
-        directory = ByteBuffersDirectory()
+        temporary_directory = tempfile.TemporaryDirectory(prefix="pylucene-")
+        directory = MMapDirectory(Paths.get(temporary_directory.name))
         writer = IndexWriter(directory, IndexWriterConfig(WhitespaceAnalyzer()))
         try:
             total = len(doc_ids)
+            num_docs = 0
             for doc_id, vector in tqdm(zip(doc_ids, vectors), total=total, file=sys.stdout, desc="Indexing", unit="doc"):
                 if isinstance(doc_id, bytes):
                     doc_id = doc_id.decode()
@@ -63,8 +68,14 @@ class VectorIndex:
                     )
                 )
                 writer.addDocument(document)
+                num_docs += 1
+                if num_docs % 100000 == 0:
+                    writer.commit()
             writer.commit()
             reader = DirectoryReader.open(writer)
+        except Exception:
+            temporary_directory.cleanup()
+            raise
         finally:
             writer.close()
 
@@ -74,6 +85,7 @@ class VectorIndex:
             reader=reader,
             searcher=searcher,
             stored_fields=searcher.storedFields(),
+            temporary_directory=temporary_directory,
         )
 
     def query(
@@ -102,6 +114,7 @@ class VectorIndex:
         """Release Lucene resources."""
         self.reader.close()
         self.directory.close()
+        self.temporary_directory.cleanup()
 
 
 def main(argv=None) -> None:

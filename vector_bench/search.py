@@ -129,6 +129,8 @@ class SearchBenchmarkLoop:
         self.update_latencies: list[float] = []
         self.stats_results: list[tuple[str, float, float]] = []
         self.stats_update_latencies: list[float] = []
+        self.stats_update_documents = 0
+        self.update_documents_completed = 0
         self.warmup_pending = set()
         self.warmup_complete = warmup_queries == 0
         self.in_flight = {}
@@ -190,6 +192,7 @@ class SearchBenchmarkLoop:
                 _log_summary(
                     self.stats_results,
                     self.stats_update_latencies,
+                    self.stats_update_documents,
                     self.benchmark_started,
                     self.in_flight,
                     warmup=not self.warmup_complete,
@@ -200,6 +203,7 @@ class SearchBenchmarkLoop:
             _log_summary(
                 self.stats_results,
                 self.stats_update_latencies,
+                self.stats_update_documents,
                 self.benchmark_started,
                 self.in_flight,
                 warmup=not self.warmup_complete,
@@ -324,12 +328,15 @@ class SearchBenchmarkLoop:
                         doc_id,
                         self.top_k,
                     )
+            self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
+            if measured:
+                self.stats_update_documents += len(doc_ids)
             if measured:
                 self.update_latencies.append(latency)
             if self.verbose in {"updates", "all"}:
                 _log_update(
-                    operation_number,
+                    self.update_documents_completed,
                     latency,
                     self.stats_update_latencies,
                     self.benchmark_started,
@@ -348,6 +355,7 @@ class SearchBenchmarkLoop:
             self.warmup_complete = True
             self.stats_results.clear()
             self.stats_update_latencies.clear()
+            self.stats_update_documents = 0
 
 
 def _log_result(
@@ -377,6 +385,7 @@ def _log_result(
 def _log_summary(
     results: list[tuple[str, float, float]],
     update_latencies: list[float],
+    update_documents: int,
     benchmark_started: float,
     in_flight,
     warmup: bool = False,
@@ -395,10 +404,10 @@ def _log_summary(
         else "N/A"
     )
     qps = len(results) / elapsed if elapsed else 0.0
-    ups = len(update_latencies) / elapsed if elapsed else 0.0
+    ups = update_documents / elapsed if elapsed else 0.0
     print(
         f"Summary: queries={len(results)} avg_query_latency={query_latency} "
-        f"qps={qps:.2f}, updates={len(update_latencies)} "
+        f"qps={qps:.2f}, updates={update_documents} "
         f"avg_update_latency={update_latency} ups={ups:.2f}, "
         f"pq={pending_queries} pu={pending_updates}"
         + (" (warmup)" if warmup else ""),
@@ -423,7 +432,7 @@ def _pending_counts(in_flight) -> tuple[int, int]:
 
 
 def _log_update(
-    update_number: int,
+    update_documents: int,
     latency: float,
     latencies: list[float],
     benchmark_started: float,
@@ -433,7 +442,7 @@ def _log_update(
     """Log one update using the same operation format as queries."""
     _log_operation(
         "Update",
-        update_number,
+        update_documents,
         latency,
         latencies,
         benchmark_started,
