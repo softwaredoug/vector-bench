@@ -14,7 +14,8 @@ from .serve import MAX_TOP_K, serve
 class VectorIndex:
     """The in-memory document IDs and vectors used by the search server."""
 
-    doc_ids: list[str]
+    doc_ids_to_ords: dict[str, int]
+    ords_to_doc_ids: dict[int, str]
     doc_vectors: np.ndarray
 
     @staticmethod
@@ -27,18 +28,22 @@ class VectorIndex:
         rows, orig_dims = vectors.shape
 
         index = np.empty((rows, orig_dims), dtype=np.float32)
-        index_doc_ids = []
+        doc_ids_to_ords = {}
 
+        idx = 0
         for doc_id, vector in tqdm(
             zip(doc_ids, vectors), file=sys.stdout, total=rows, desc="Indexing", unit="doc"
         ):
-            index_doc_ids.append(
-                doc_id.decode() if isinstance(doc_id, bytes) else str(doc_id)
-            )
-            index[len(index_doc_ids) - 1] = vector.astype(np.float32)
+            doc_id = doc_id.decode("utf-8") if isinstance(doc_id, bytes) else doc_id
+            doc_ids_to_ords[doc_id] = idx
+
+            idx += 1
+            index[len(doc_ids_to_ords) - 1] = vector.astype(np.float32)
 
         return VectorIndex(
-            index_doc_ids,
+            doc_ids_to_ords,
+            ords_to_doc_ids={v: k
+                             for k, v in doc_ids_to_ords.items()},
             doc_vectors=index,
         )
 
@@ -61,7 +66,7 @@ class VectorIndex:
         return [
             (
                 rank,
-                self.doc_ids[int(document_index)],
+                self.ords_to_doc_ids[int(document_index)],
                 float(scores[int(document_index)]),
             )
             for rank, document_index in enumerate(ranked_indexes, start=1)
@@ -71,18 +76,23 @@ class VectorIndex:
         """Replace multiple stored document vectors."""
         if len(doc_ids) != len(vectors):
             raise ValueError("Document IDs and vectors must have the same length")
+        update_indices = []
+        expected_dims = self.doc_vectors.shape[1]
+
         for doc_id, vector in zip(doc_ids, vectors):
             try:
-                document_index = self.doc_ids.index(doc_id)
-            except ValueError as error:
-                raise ValueError(f"Unknown document ID: {doc_id}") from error
-
-            vector = np.asarray(vector, dtype=np.float32)
-            if vector.shape != (self.doc_vectors.shape[1],):
+                document_index = self.doc_ids_to_ords[doc_id.decode("utf-8") if isinstance(doc_id, bytes) else doc_id]
+                update_indices.append(document_index)
+            except KeyError as error:
+                raise KeyError(f"Unknown document ID: {doc_id}") from error
+            if vector.shape != (expected_dims,):
                 raise ValueError(
-                    f"Expected a vector with {self.doc_vectors.shape[1]} dimensions"
+                    f"Vector for document ID {doc_id} has incorrect shape: "
+                    f"expected {(expected_dims,)}, got {vector.shape}"
                 )
-            self.doc_vectors[document_index] = vector
+
+        # In place update
+        self.doc_vectors[update_indices] = vectors
 
 
 def main(argv=None) -> None:

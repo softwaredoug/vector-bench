@@ -25,7 +25,8 @@ def test_index_keeps_document_ids_and_all_dimensions(tmp_path):
 
     index = index_of(tmp_path, doc_ids, vectors)
 
-    assert index.doc_ids == ["doc-a"]
+    assert index.doc_ids_to_ords == {"doc-a": 0}
+    assert index.ords_to_doc_ids == {0: "doc-a"}
     assert index.doc_vectors.shape == (1, 22)
     assert index.doc_vectors[0, :2].tolist() == [1, 2]
     assert index.doc_vectors[0, -1] == 999
