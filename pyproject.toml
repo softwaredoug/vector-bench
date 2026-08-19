@@ -15,6 +15,7 @@ dependencies = [
 vector-bench = "vector_bench.main:main"
 prepare = "vector_bench.prepare:main"
 naive-vector-search = "exps.naive:main"
+pylucene-vector-search = "exps.pylucene:main"
 
 [dependency-groups]
 dev = [

@@ -1,0 +1,111 @@
+"""A PyLucene KNN vector search experiment."""
+# pyright: reportMissingImports=false
+
+from dataclasses import dataclass
+import sys
+from typing import Any
+
+import h5py
+import lucene
+import numpy as np
+
+lucene.initVM()
+
+from org.apache.lucene.analysis.core import WhitespaceAnalyzer  # noqa: E402
+from org.apache.lucene.document import (  # noqa: E402
+    Document,
+    Field,
+    KnnFloatVectorField,
+    StringField,
+)
+from org.apache.lucene.index import (  # noqa: E402
+    DirectoryReader,
+    IndexWriter,
+    IndexWriterConfig,
+    VectorSimilarityFunction,
+)
+from org.apache.lucene.search import IndexSearcher, KnnFloatVectorQuery  # noqa: E402
+from org.apache.lucene.store import ByteBuffersDirectory  # noqa: E402
+
+from .serve import MAX_TOP_K, serve  # noqa: E402
+
+
+@dataclass
+class VectorIndex:
+    """A static Lucene in-memory vector index."""
+
+    directory: Any
+    reader: Any
+    searcher: IndexSearcher
+    stored_fields: Any
+
+    @staticmethod
+    def index(
+        doc_ids: h5py.Dataset,
+        vectors: h5py.Dataset,
+    ) -> "VectorIndex":
+        """Build a Lucene KNN vector index from the HDF5 corpus."""
+        directory = ByteBuffersDirectory()
+        writer = IndexWriter(directory, IndexWriterConfig(WhitespaceAnalyzer()))
+        try:
+            for doc_id, vector in zip(doc_ids, vectors):
+                if isinstance(doc_id, bytes):
+                    doc_id = doc_id.decode()
+                document = Document()
+                document.add(StringField("doc_id", str(doc_id), Field.Store.YES))
+                document.add(
+                    KnnFloatVectorField(
+                        "vector",
+                        np.asarray(vector, dtype=np.float32).tolist(),
+                        VectorSimilarityFunction.DOT_PRODUCT,
+                    )
+                )
+                writer.addDocument(document)
+            writer.commit()
+            reader = DirectoryReader.open(writer)
+        finally:
+            writer.close()
+
+        searcher = IndexSearcher(reader)
+        return VectorIndex(
+            directory=directory,
+            reader=reader,
+            searcher=searcher,
+            stored_fields=searcher.storedFields(),
+        )
+
+    def query(
+        self, query_vector: np.ndarray, top_k: int | None = MAX_TOP_K
+    ) -> list[tuple[int, str, float]]:
+        """Return ranked document IDs and Lucene scores."""
+        getattr(lucene, "getVMEnv")().attachCurrentThread()
+        if top_k is None:
+            top_k = MAX_TOP_K
+        query = KnnFloatVectorQuery(
+            "vector",
+            np.asarray(query_vector, dtype=np.float32).tolist(),
+            top_k,
+        )
+        top_docs = self.searcher.search(query, top_k)
+        return [
+            (
+                rank,
+                self.stored_fields.document(score_doc.doc).get("doc_id"),
+                float(score_doc.score),
+            )
+            for rank, score_doc in enumerate(top_docs.scoreDocs, start=1)
+        ]
+
+    def close(self) -> None:
+        """Release Lucene resources."""
+        self.reader.close()
+        self.directory.close()
+
+
+def main(argv=None) -> None:
+    """Run the PyLucene index with the shared standalone server."""
+    serve(VectorIndex, argv)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
