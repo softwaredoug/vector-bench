@@ -4,7 +4,6 @@ import subprocess
 import sys
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
 import h5py
 import pytest
 
@@ -171,7 +170,7 @@ def test_naive_search_test_mode_queries_corpus_until_interrupted(index_path):
             process.wait(timeout=5)
 
 
-def test_naive_search_reports_updates_are_not_supported(index_path):
+def test_naive_search_updates_vectors(index_path):
     port = 18767
     process = subprocess.Popen(
         [
@@ -196,12 +195,30 @@ def test_naive_search_reports_updates_are_not_supported(index_path):
         )
         request = Request(
             f"http://127.0.0.1:{port}/update",
-            data=urlencode({"doc_id": "doc-a", "vector": "1,0"}).encode(),
+            data=urlencode(
+                {
+                    "doc_id": "doc-c",
+                    "vector": ",".join(["10", "0"] + ["0"] * 18),
+                }
+            ).encode(),
             method="POST",
         )
-        with pytest.raises(HTTPError) as error:
-            urlopen(request)
-        assert error.value.code == 501
+        with urlopen(request) as response:
+            assert response.status == 200
+
+        request = Request(
+            f"http://127.0.0.1:{port}/query",
+            data=urlencode(
+                {
+                    "query_id": "q1",
+                    "vector": ",".join(["1", "0"] + ["0"] * 18),
+                    "top_k": "1",
+                }
+            ).encode(),
+            method="POST",
+        )
+        with urlopen(request) as response:
+            assert response.read().decode().strip() == "1,q1,doc-c"
     finally:
         process.terminate()
         process.wait(timeout=5)

@@ -67,6 +67,20 @@ class VectorIndex:
             for rank, document_index in enumerate(ranked_indexes, start=1)
         ]
 
+    def update(self, doc_id: str, vector: np.ndarray) -> None:
+        """Replace one stored document vector."""
+        try:
+            document_index = self.doc_ids.index(doc_id)
+        except ValueError as error:
+            raise ValueError(f"Unknown document ID: {doc_id}") from error
+
+        vector = np.asarray(vector, dtype=np.float32)
+        if vector.shape != (self.doc_vectors.shape[1],):
+            raise ValueError(
+                f"Expected a vector with {self.doc_vectors.shape[1]} dimensions"
+            )
+        self.doc_vectors[document_index] = vector
+
 
 def main(argv=None) -> None:
     """Run the naive index with the shared standalone server."""
