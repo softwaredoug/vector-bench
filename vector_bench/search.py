@@ -30,6 +30,8 @@ def search(
     update_tick: int | None = None,
     update_count: int = 1,
     update_procedure: str | None = None,
+    rounds: int = 1,
+    warmup_rounds: int = 0,
 ) -> None:
     """Run all judged queries and print per-query and average metrics."""
     if top_k <= 0:
@@ -48,12 +50,16 @@ def search(
         raise ValueError("Document IDs and vectors are required for updates")
     if update_tick is not None and update_procedure not in {"random", "tweak"}:
         raise ValueError("update_procedure must be random or tweak")
+    if rounds <= 0:
+        raise ValueError("rounds must be greater than zero")
+    if warmup_rounds < 0 or warmup_rounds >= rounds:
+        raise ValueError("warmup_rounds must be between zero and rounds - 1")
     top_k = min(top_k, MAX_TOP_K)
     if len(query_ids) != len(query_vectors):
         raise ValueError("Query IDs and vectors must have the same length")
 
     results = asyncio.run(
-        _run_queries(
+        _run_rounds(
             student.port,
             query_ids,
             query_vectors,
@@ -66,6 +72,8 @@ def search(
             update_tick,
             update_count,
             update_procedure,
+            rounds,
+            warmup_rounds,
         )
     )
 
@@ -76,6 +84,45 @@ def search(
     average_latency = sum(result[1] for result in results) / len(results)
     average_recall = sum(result[2] for result in results) / len(results)
     print(f",{average_latency},{average_recall}", file=stream)
+
+
+async def _run_rounds(
+    port: int,
+    query_ids: Sequence[str],
+    query_vectors: np.ndarray,
+    ground_truth: dict[str, list[str]],
+    top_k: int,
+    query_tick: int,
+    query_count: int,
+    doc_ids: Sequence[str] | None,
+    doc_vectors: np.ndarray | None,
+    update_tick: int | None,
+    update_count: int,
+    update_procedure: str | None,
+    rounds: int,
+    warmup_rounds: int,
+) -> list[tuple[str, float, float]]:
+    """Run warmup and measured rounds on the same student process."""
+    measured_results = []
+    for round_number in range(rounds):
+        round_results = await _run_queries(
+            port,
+            query_ids,
+            query_vectors,
+            ground_truth,
+            top_k,
+            query_tick,
+            query_count,
+            doc_ids,
+            doc_vectors,
+            update_tick,
+            update_count,
+            update_procedure,
+            log_metrics=round_number >= warmup_rounds,
+        )
+        if round_number >= warmup_rounds:
+            measured_results.extend(round_results)
+    return measured_results
 
 
 async def _run_queries(
@@ -91,6 +138,7 @@ async def _run_queries(
     update_tick: int | None,
     update_count: int,
     update_procedure: str | None,
+    log_metrics: bool = True,
 ) -> list[tuple[str, float, float]]:
     """Schedule queries and updates from one timer/completion event loop."""
     loop = asyncio.get_running_loop()
@@ -118,7 +166,8 @@ async def _run_queries(
                 top_k,
             )
             results.append((query_id, latency, recall))
-            _log_result(query_id, latency, recall, results, benchmark_started)
+            if log_metrics:
+                _log_result(query_id, latency, recall, results, benchmark_started)
         return results
 
     while True:
@@ -177,16 +226,25 @@ async def _run_queries(
             if kind == "query":
                 query_id, latency, recall = task.result()
                 results.append((query_id, latency, recall))
-                _log_result(query_id, latency, recall, results, benchmark_started)
+                if log_metrics:
+                    _log_result(
+                        query_id,
+                        latency,
+                        recall,
+                        results,
+                        benchmark_started,
+                        in_flight,
+                    )
             else:
                 doc_id, vector, latency = task.result()
                 vectors_by_doc_id[doc_id] = vector
                 _update_ground_truth(
                     query_ids, query_vectors, ground_truth, vectors_by_doc_id, doc_id, top_k
                 )
-                print(
-                    f"Update {doc_id}: latency={latency:.6f}s", file=sys.stderr
-                )
+                if log_metrics:
+                    print(
+                        f"Update {doc_id}: latency={latency:.6f}s", file=sys.stderr
+                    )
     return results
 
 
@@ -196,17 +254,31 @@ def _log_result(
     recall: float,
     results: list[tuple[str, float, float]],
     benchmark_started: float,
+    in_flight=None,
 ) -> None:
     """Log the same rolling metrics for sequential and async queries."""
     num_queries_run = len(results)
     total_latency = sum(result[1] for result in results)
     total_recall = sum(result[2] for result in results)
     elapsed = perf_counter() - benchmark_started
+    pending_queries = 0
+    pending_updates = 0
+    if in_flight is not None:
+        pending_queries = sum(
+            kind == "query" and not task.done()
+            for task, kind in in_flight.items()
+        )
+        pending_updates = sum(
+            kind == "update" and not task.done()
+            for task, kind in in_flight.items()
+        )
     print(
         f"{num_queries_run} -- Query {query_id}: "
         f"latency={latency:.6f}s ({total_latency / num_queries_run:.6f}s), "
         f"qps={num_queries_run / elapsed if elapsed else 0.0:.2f}, "
-        f"recall={recall:.4f} ({total_recall / num_queries_run:.4f})",
+        f"recall={recall:.4f} ({total_recall / num_queries_run:.4f}), "
+        f"pending_queries={pending_queries}, "
+        f"pending_updates={pending_updates}",
         file=sys.stderr,
     )
 

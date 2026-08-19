@@ -24,6 +24,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--update-tick", type=int)
     parser.add_argument("--update-count", type=int, default=1)
     parser.add_argument("--update-procedure", choices=("random", "tweak"))
+    parser.add_argument("--rounds", type=int, default=1)
+    parser.add_argument("--warmup-rounds", type=int, default=0)
     parser.add_argument("student_command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     if args.student_command and args.student_command[0] == "--":
@@ -44,6 +46,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.error("--update-tick requires --query-tick")
     if args.update_tick is not None and args.update_procedure is None:
         parser.error("--update-tick requires --update-procedure")
+    if args.rounds <= 0:
+        parser.error("--rounds must be greater than zero")
+    if args.warmup_rounds < 0 or args.warmup_rounds >= args.rounds:
+        parser.error("--warmup-rounds must be between zero and rounds - 1")
 
     query_ids, query_vectors, ground_truth = load_queries(args.queries)
     doc_ids, doc_vectors = (read_index(args.index) if args.update_tick is not None else (None, None))
@@ -61,6 +67,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             update_tick=args.update_tick,
             update_count=args.update_count,
             update_procedure=args.update_procedure,
+            rounds=args.rounds,
+            warmup_rounds=args.warmup_rounds,
         )
 
 

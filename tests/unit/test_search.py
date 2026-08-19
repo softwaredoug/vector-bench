@@ -58,6 +58,8 @@ def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
     assert all("latency=" in line for line in logs)
     assert all("qps=" in line for line in logs)
     assert all("recall=" in line for line in logs)
+    assert all("pending_queries=0" in line for line in logs)
+    assert all("pending_updates=0" in line for line in logs)
     assert mock_post_query.call_count == 2
 
 

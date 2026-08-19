@@ -248,3 +248,53 @@ server.serve_forever()
     )
 
     assert capsys.readouterr().out.splitlines()[-1].startswith(",")
+
+
+def test_benchmark_repeats_rounds_and_ignores_warmups(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("VECTOR_BENCH_DATA_DIR", str(tmp_path / "cache"))
+    index_path = tmp_path / "index.h5"
+    queries_path = tmp_path / "queries.h5"
+    prepare_main(
+        [
+            "--dataset",
+            "dougs_blog_data",
+            "--top-k",
+            "1",
+            "--num-queries",
+            "2",
+            "--index-out",
+            str(index_path),
+            "--queries-out",
+            str(queries_path),
+        ]
+    )
+    capsys.readouterr()
+
+    benchmark_main(
+        [
+            "--index",
+            str(index_path),
+            "--queries",
+            str(queries_path),
+            "--top-k",
+            "1",
+            "--query-tick",
+            "1",
+            "--query-count",
+            "2",
+            "--rounds",
+            "2",
+            "--warmup-rounds",
+            "1",
+            "--",
+            sys.executable,
+            "-m",
+            "exps.naive",
+        ]
+    )
+
+    output = capsys.readouterr().out.splitlines()[-3:]
+    assert len(output) == 3
+    assert output[-1].startswith(",")
