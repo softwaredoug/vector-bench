@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 import numpy as np
 import pytest
 
-from vector_bench.search import _make_update, _update_ground_truth, search
+from vector_bench.search import _log_summary, _make_update, _update_ground_truth, search
 
 
 @patch(
@@ -66,11 +66,10 @@ def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
 
 
 @patch(
-    "vector_bench.search._run_queries",
-    new_callable=AsyncMock,
-    return_value=[("q1", 0.1, 1.0)],
+    "vector_bench.search.SearchBenchmarkLoop",
 )
-def test_search_streams_rounds_and_marks_warmup_queries(mock_run_queries):
+def test_search_streams_rounds_and_marks_warmup_queries(mock_loop):
+    mock_loop.return_value.run = AsyncMock(return_value=[("q1", 0.1, 1.0)])
     search(
         SimpleNamespace(port=1234),
         ["q1"],
@@ -82,7 +81,7 @@ def test_search_streams_rounds_and_marks_warmup_queries(mock_run_queries):
         verbose="query",
     )
 
-    call_args = mock_run_queries.call_args.args
+    call_args = mock_loop.call_args.args
     assert call_args[1] == ["q1", "q1", "q1"]
     np.testing.assert_array_equal(call_args[2], np.array([[1, 2], [1, 2], [1, 2]]))
     assert call_args[-2] == 2
@@ -108,8 +107,8 @@ def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, ca
 
     logs = [line for line in capsys.readouterr().err.splitlines() if "Query:" in line]
     assert len(logs) == 2
-    assert "latency=0.010000s (N/A)" in logs[0]
-    assert "recall=1.0000 (N/A)" in logs[0]
+    assert "latency=0.010000s (0.010000s)" in logs[0]
+    assert "recall=1.0000 (1.0000)" in logs[0]
     assert "(N/A)" not in logs[1]
 
 
@@ -146,6 +145,18 @@ def test_none_update_procedure_preserves_the_selected_vector():
 
     assert doc_id == "doc-a"
     np.testing.assert_array_equal(updated, vector)
+
+
+def test_summary_marks_warmup_statistics(capsys):
+    _log_summary(
+        [("q1", 0.1, 1.0)],
+        [0.05],
+        0.0,
+        None,
+        warmup=True,
+    )
+
+    assert capsys.readouterr().err.rstrip().endswith("(warmup)")
 
 
 def test_search_rejects_mismatched_query_ids_and_vectors():

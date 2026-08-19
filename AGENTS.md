@@ -174,8 +174,8 @@ With final line average:
 
 An argument 
 
---query-tick specifies how often to update queries in milliseconds. If omitted, or -1, queries are sent sequentially. If specified, we send --query-count every --query-tick ms. query-tick must be an integer.
---query-count specifies how many queries to send every --query-tick ms. It defaults to 1 if not specified. query-count must be an integer.
+--query-tick specifies how often to issue query batches in milliseconds. It defaults to 200. We send --query-count every --query-tick ms. query-tick must be a non-negative integer.
+--query-count specifies how many queries to send every --query-tick ms. It defaults to 1. query-count must be a positive integer.
 
 All concurrency (queries, and updates) should be done in a single asyncio event loop. Not with threads. We isssue them non-blocking.
 

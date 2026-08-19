@@ -215,6 +215,40 @@ def test_naive_search_test_mode_queries_corpus_until_interrupted(index_path):
             process.wait(timeout=5)
 
 
+def test_pylucene_test_mode_stops_on_interrupt(index_path):
+    pytest.importorskip("lucene")
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "from exps.pylucene import main; main()",
+            "--index",
+            str(index_path),
+            "--test",
+            "--index-size",
+            "2",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        assert process.stdout is not None
+        while True:
+            line = process.stdout.readline()
+            assert line, process.stderr.read() if process.stderr else ""
+            if "query_doc_id=doc-" in line:
+                break
+        process.send_signal(signal.SIGINT)
+        process.communicate(timeout=5)
+        assert process.returncode == 0
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=5)
+
+
 def test_naive_search_updates_vectors(index_path):
     port = 18767
     process = subprocess.Popen(

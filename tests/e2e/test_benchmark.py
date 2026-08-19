@@ -260,7 +260,7 @@ server.serve_forever()
     assert "pu=" in captured.err
     query_logs = [line for line in captured.err.splitlines() if "-- Query:" in line]
     assert len(query_logs) == 4
-    assert sum("recall=" in line and "(N/A)" in line for line in query_logs) == 2
+    assert all("(N/A)" not in line for line in query_logs)
 
 
 def test_benchmark_repeats_rounds_and_ignores_warmups(

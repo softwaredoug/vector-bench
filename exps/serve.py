@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import signal
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -82,10 +83,16 @@ def test_index(
         random_generator = np.random.default_rng()
         update = getattr(index, "update", None)
         query_number = 0
+        stop_requested = False
+
+        def request_stop(_signum, _frame):
+            nonlocal stop_requested
+            stop_requested = True
 
         print("TEST MODE: press Ctrl+C to stop", flush=True)
+        previous_sigint = signal.signal(signal.SIGINT, request_stop)
         try:
-            while True:
+            while not stop_requested:
                 query_number += 1
 
                 if callable(update):
@@ -127,7 +134,8 @@ def test_index(
                     f"results={scored_results}",
                     flush=True,
                 )
-        except KeyboardInterrupt:
+        finally:
+            signal.signal(signal.SIGINT, previous_sigint)
             print("Test mode stopped", flush=True)
 
 

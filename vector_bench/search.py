@@ -61,24 +61,23 @@ def search(
 
     repeated_query_ids = list(query_ids) * rounds
     repeated_query_vectors = np.tile(query_vectors, (rounds, 1))
-    results = asyncio.run(
-        _run_queries(
-            student.port,
-            repeated_query_ids,
-            repeated_query_vectors,
-            ground_truth,
-            top_k,
-            query_tick,
-            query_count,
-            doc_ids,
-            doc_vectors,
-            update_tick,
-            update_count,
-            update_procedure,
-            warmup_rounds * len(query_ids),
-            verbose,
-        )
+    loop = SearchBenchmarkLoop(
+        student.port,
+        repeated_query_ids,
+        repeated_query_vectors,
+        ground_truth,
+        top_k,
+        query_tick,
+        query_count,
+        doc_ids,
+        doc_vectors,
+        update_tick,
+        update_count,
+        update_procedure,
+        warmup_rounds * len(query_ids),
+        verbose,
     )
+    results = asyncio.run(loop.run())
 
     stream = output or sys.stdout
     for query_id, latency, recall in results:
@@ -89,212 +88,265 @@ def search(
     print(f",{average_latency},{average_recall}", file=stream)
 
 
-async def _run_queries(
-    port: int,
-    query_ids: Sequence[str],
-    query_vectors: np.ndarray,
-    ground_truth: dict[str, list[str]],
-    top_k: int,
-    query_tick: int,
-    query_count: int,
-    doc_ids: Sequence[str] | None,
-    doc_vectors: np.ndarray | None,
-    update_tick: int | None,
-    update_count: int,
-    update_procedure: str | None,
-    warmup_queries: int = 0,
-    verbose: str | None = None,
-) -> list[tuple[str, float, float]]:
-    """Schedule queries and updates from one timer/completion event loop."""
-    loop = asyncio.get_running_loop()
-    benchmark_started = perf_counter()
-    queries = iter(zip(query_ids, query_vectors))
-    query_exhausted = False
-    results: list[tuple[str, float, float]] = []
-    update_latencies: list[float] = []
-    in_flight = {}
-    next_query_due = loop.time()
-    next_update_due = loop.time()
-    query_number = 0
-    update_number = 0
-    next_summary_due = loop.time() + 5
-    rng = np.random.default_rng()
-    vectors_by_doc_id = (
-        dict(zip(doc_ids, np.asarray(doc_vectors))) if doc_ids and doc_vectors is not None else {}
-    )
-    query_vectors_by_id = {
-        str(query_id): query_vector
-        for query_id, query_vector in zip(query_ids, query_vectors)
-    }
-    ground_truth_thresholds = (
-        _ground_truth_thresholds(
-            query_vectors_by_id, ground_truth, vectors_by_doc_id, top_k
-        )
-        if update_tick is not None and update_procedure != "none"
-        else {}
-    )
-    query_tick_seconds = query_tick / 1000
-    update_tick_seconds = update_tick / 1000 if update_tick is not None else None
+class SearchBenchmarkLoop:
+    """Own and run the asynchronous query/update benchmark loop."""
 
-    while True:
-        now = loop.time()
-        if not query_exhausted and now >= next_query_due:
-            query_number, query_exhausted = _schedule_queries(
-                port,
-                queries,
-                query_count,
-                query_number,
-                warmup_queries,
+    def __init__(
+        self,
+        port: int,
+        query_ids: Sequence[str],
+        query_vectors: np.ndarray,
+        ground_truth: dict[str, list[str]],
+        top_k: int,
+        query_tick: int,
+        query_count: int,
+        doc_ids: Sequence[str] | None,
+        doc_vectors: np.ndarray | None,
+        update_tick: int | None,
+        update_count: int,
+        update_procedure: str | None,
+        warmup_queries: int,
+        verbose: str | None,
+    ) -> None:
+        self.port = port
+        self.query_ids = query_ids
+        self.query_vectors = query_vectors
+        self.ground_truth = ground_truth
+        self.top_k = top_k
+        self.query_tick_seconds = query_tick / 1000
+        self.query_count = query_count
+        self.doc_ids = doc_ids
+        self.update_tick_seconds = (
+            update_tick / 1000 if update_tick is not None else None
+        )
+        self.update_count = update_count
+        self.update_procedure = update_procedure
+        self.warmup_queries = warmup_queries
+        self.verbose = verbose
+        self.queries = iter(zip(query_ids, query_vectors))
+        self.query_exhausted = False
+        self.results: list[tuple[str, float, float]] = []
+        self.update_latencies: list[float] = []
+        self.stats_results: list[tuple[str, float, float]] = []
+        self.stats_update_latencies: list[float] = []
+        self.warmup_pending = set()
+        self.warmup_complete = warmup_queries == 0
+        self.in_flight = {}
+        self.query_number = 0
+        self.update_number = 0
+        self.next_query_due = 0.0
+        self.next_update_due = 0.0
+        self.next_summary_due = 0.0
+        self.benchmark_started = 0.0
+        self.rng = np.random.default_rng()
+        self.vectors_by_doc_id = (
+            dict(zip(doc_ids, np.asarray(doc_vectors)))
+            if doc_ids and doc_vectors is not None
+            else {}
+        )
+        self.query_vectors_by_id = {
+            str(query_id): query_vector
+            for query_id, query_vector in zip(query_ids, query_vectors)
+        }
+        self.ground_truth_thresholds = (
+            _ground_truth_thresholds(
+                self.query_vectors_by_id,
                 ground_truth,
+                self.vectors_by_doc_id,
                 top_k,
-                in_flight,
             )
-            next_query_due += query_tick_seconds
-
-        query_pending = not query_exhausted or any(
-            kind == "query" for kind, _, _ in in_flight.values()
+            if update_tick is not None and update_procedure != "none"
+            else {}
         )
+
+    async def run(self) -> list[tuple[str, float, float]]:
+        """Run the benchmark until every query and update has completed."""
+        loop = asyncio.get_running_loop()
+        self.benchmark_started = perf_counter()
+        self.next_query_due = loop.time()
+        self.next_update_due = loop.time()
+        self.next_summary_due = loop.time() + 5
+
+        while True:
+            now = loop.time()
+            self._schedule_due_queries(now)
+            query_pending = self._query_pending()
+            self._schedule_due_updates(now, query_pending)
+
+            if not self.in_flight:
+                if self.query_exhausted:
+                    break
+                await asyncio.sleep(self._sleep_duration(loop.time()))
+                continue
+
+            timeout = self._completion_timeout(loop.time(), query_pending)
+            done, _ = await asyncio.wait(
+                set(self.in_flight),
+                timeout=timeout,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            self._process_completed(done)
+            if self.verbose is None and loop.time() >= self.next_summary_due:
+                _log_summary(
+                    self.stats_results,
+                    self.stats_update_latencies,
+                    self.benchmark_started,
+                    self.in_flight,
+                    warmup=not self.warmup_complete,
+                )
+                self.next_summary_due += 5
+
+        if self.verbose is None:
+            _log_summary(
+                self.stats_results,
+                self.stats_update_latencies,
+                self.benchmark_started,
+                self.in_flight,
+                warmup=not self.warmup_complete,
+            )
+        return self.results
+
+    def _schedule_due_queries(self, now: float) -> None:
+        """Schedule a query batch when its deadline has arrived."""
+        if not self.query_exhausted and now >= self.next_query_due:
+            self._schedule_queries()
+            self.next_query_due += self.query_tick_seconds
+
+    def _schedule_due_updates(self, now: float, query_pending: bool) -> None:
+        """Schedule an update batch when its deadline and query work remain."""
         if (
-            update_tick_seconds is not None
+            self.update_tick_seconds is not None
             and query_pending
-            and now >= next_update_due
+            and now >= self.next_update_due
         ):
-            assert doc_ids is not None
-            update_number = _schedule_updates(
-                port,
-                doc_ids,
-                vectors_by_doc_id,
-                update_procedure,
-                rng,
-                update_count,
-                update_number,
-                query_number >= warmup_queries,
-                in_flight,
-            )
-            next_update_due += update_tick_seconds
+            self._schedule_updates()
+            self.next_update_due += self.update_tick_seconds
 
-        if not in_flight:
-            if query_exhausted:
+    def _schedule_queries(self) -> None:
+        """Schedule one query batch and update query exhaustion state."""
+        for _ in range(self.query_count):
+            try:
+                query_id, query_vector = next(self.queries)
+            except StopIteration:
+                self.query_exhausted = True
                 break
-            deadlines = [next_query_due]
-            if verbose is None:
-                deadlines.append(next_summary_due)
-            await asyncio.sleep(max(0, min(deadlines) - loop.time()))
-            continue
+            task = asyncio.create_task(
+                _query(
+                    self.port,
+                    query_id,
+                    query_vector,
+                    self.ground_truth.get(str(query_id), [])[: self.top_k],
+                    self.top_k,
+                )
+            )
+            self.in_flight[task] = (
+                "query",
+                self.query_number >= self.warmup_queries,
+                self.query_number + 1,
+            )
+            if self.query_number < self.warmup_queries:
+                self.warmup_pending.add(task)
+            self.query_number += 1
 
-        deadlines = [next_query_due] if not query_exhausted else []
-        if update_tick_seconds is not None and query_pending:
-            deadlines.append(next_update_due)
-        if verbose is None:
-            deadlines.append(next_summary_due)
-        timeout = max(0, min(deadlines) - loop.time()) if deadlines else None
-        done, _ = await asyncio.wait(
-            set(in_flight), timeout=timeout, return_when=asyncio.FIRST_COMPLETED
+    def _schedule_updates(self) -> None:
+        """Schedule one update batch."""
+        assert self.doc_ids is not None
+        for _ in range(self.update_count):
+            doc_id, vector = _make_update(
+                self.doc_ids,
+                self.vectors_by_doc_id,
+                self.update_procedure,
+                self.rng,
+            )
+            task = asyncio.create_task(_update(self.port, doc_id, vector))
+            self.in_flight[task] = (
+                "update",
+                self.query_number >= self.warmup_queries,
+                self.update_number + 1,
+            )
+            self.update_number += 1
+
+    def _query_pending(self) -> bool:
+        """Return whether queries remain to be scheduled or completed."""
+        return not self.query_exhausted or any(
+            kind == "query" for kind, _, _ in self.in_flight.values()
         )
+
+    def _sleep_duration(self, now: float) -> float:
+        """Return the time until the next scheduler or summary deadline."""
+        deadlines = [self.next_query_due]
+        if self.verbose is None:
+            deadlines.append(self.next_summary_due)
+        return max(0, min(deadlines) - now)
+
+    def _completion_timeout(self, now: float, query_pending: bool) -> float | None:
+        """Return the timeout until the next due operation or summary."""
+        deadlines = [] if self.query_exhausted else [self.next_query_due]
+        if self.update_tick_seconds is not None and query_pending:
+            deadlines.append(self.next_update_due)
+        if self.verbose is None:
+            deadlines.append(self.next_summary_due)
+        return max(0, min(deadlines) - now) if deadlines else None
+
+    def _process_completed(self, done) -> None:
+        """Process completed query and update tasks on the loop thread."""
         for task in done:
-            kind, measured, operation_number = in_flight.pop(task)
+            kind, measured, operation_number = self.in_flight.pop(task)
             if kind == "query":
                 query_id, latency, recall = task.result()
+                if not measured:
+                    self.warmup_pending.discard(task)
+                self.stats_results.append((query_id, latency, recall))
                 if measured:
-                    results.append((query_id, latency, recall))
-                if verbose in {"query", "all"}:
+                    self.results.append((query_id, latency, recall))
+                if self.verbose in {"query", "all"}:
                     _log_result(
                         query_id,
                         latency,
                         recall,
-                        results,
-                        benchmark_started,
-                        in_flight,
-                        measured=measured,
+                        self.stats_results,
+                        self.benchmark_started,
+                        self.in_flight,
+                        measured=True,
                         query_number=operation_number,
                     )
-            else:
-                doc_id, vector, latency = task.result()
-                vectors_by_doc_id[doc_id] = vector
-                if update_procedure != "none":
-                    _update_ground_truth(
-                        query_vectors_by_id,
-                        ground_truth,
-                        vectors_by_doc_id,
-                        ground_truth_thresholds,
-                        doc_id,
-                        top_k,
-                    )
-                if measured:
-                    update_latencies.append(latency)
-                if verbose in {"updates", "all"}:
-                    _log_update(
-                        operation_number,
-                        latency,
-                        update_latencies,
-                        benchmark_started,
-                        in_flight,
-                        measured,
-                    )
-        if verbose is None and loop.time() >= next_summary_due:
-            _log_summary(results, update_latencies, benchmark_started, in_flight)
-            next_summary_due += 5
-    if verbose is None:
-        _log_summary(results, update_latencies, benchmark_started, in_flight)
-    return results
+                continue
 
+            doc_id, vector, latency = task.result()
+            self.vectors_by_doc_id[doc_id] = vector
+            if self.update_procedure != "none":
+                _update_ground_truth(
+                    self.query_vectors_by_id,
+                    self.ground_truth,
+                    self.vectors_by_doc_id,
+                    self.ground_truth_thresholds,
+                    doc_id,
+                    self.top_k,
+                )
+            self.stats_update_latencies.append(latency)
+            if measured:
+                self.update_latencies.append(latency)
+            if self.verbose in {"updates", "all"}:
+                _log_update(
+                    operation_number,
+                    latency,
+                    self.stats_update_latencies,
+                    self.benchmark_started,
+                    self.in_flight,
+                    True,
+                )
+        self._maybe_finish_warmup()
 
-def _schedule_queries(
-    port: int,
-    queries,
-    query_count: int,
-    query_number: int,
-    warmup_queries: int,
-    ground_truth: dict[str, list[str]],
-    top_k: int,
-    in_flight,
-) -> tuple[int, bool]:
-    """Schedule one due query batch and return its counter/exhaustion state."""
-    query_exhausted = False
-    for _ in range(query_count):
-        try:
-            query_id, query_vector = next(queries)
-        except StopIteration:
-            query_exhausted = True
-            break
-        task = asyncio.create_task(
-            _query(
-                port,
-                query_id,
-                query_vector,
-                ground_truth.get(str(query_id), [])[:top_k],
-                top_k,
-            )
-        )
-        in_flight[task] = (
-            "query",
-            query_number >= warmup_queries,
-            query_number + 1,
-        )
-        query_number += 1
-    return query_number, query_exhausted
-
-
-def _schedule_updates(
-    port: int,
-    doc_ids: Sequence[str],
-    vectors_by_doc_id: dict[str, np.ndarray],
-    update_procedure: str | None,
-    rng: np.random.Generator,
-    update_count: int,
-    update_number: int,
-    measured: bool,
-    in_flight,
-) -> int:
-    """Schedule one due update batch and return its updated counter."""
-    for _ in range(update_count):
-        doc_id, vector = _make_update(
-            doc_ids, vectors_by_doc_id, update_procedure, rng
-        )
-        task = asyncio.create_task(_update(port, doc_id, vector))
-        in_flight[task] = ("update", measured, update_number + 1)
-        update_number += 1
-    return update_number
+    def _maybe_finish_warmup(self) -> None:
+        """Reset rolling statistics after every warmup query completes."""
+        if (
+            not self.warmup_complete
+            and self.query_number >= self.warmup_queries
+            and not self.warmup_pending
+        ):
+            self.warmup_complete = True
+            self.stats_results.clear()
+            self.stats_update_latencies.clear()
 
 
 def _log_result(
@@ -307,12 +359,8 @@ def _log_result(
     measured: bool = True,
     query_number: int | None = None,
 ) -> None:
-    if measured:
-        average_latency = sum(result[1] for result in results) / len(results)
-        average_recall = sum(result[2] for result in results) / len(results)
-    else:
-        average_latency = None
-        average_recall = None
+    average_latency = sum(result[1] for result in results) / len(results)
+    average_recall = sum(result[2] for result in results) / len(results)
     _log_operation(
         "Query",
         query_number if query_number is not None else len(results),
@@ -330,6 +378,7 @@ def _log_summary(
     update_latencies: list[float],
     benchmark_started: float,
     in_flight,
+    warmup: bool = False,
 ) -> None:
     """Print rolling query and update statistics when detail logs are off."""
     elapsed = perf_counter() - benchmark_started
@@ -350,7 +399,8 @@ def _log_summary(
         f"Summary: queries={len(results)} avg_query_latency={query_latency} "
         f"qps={qps:.2f}, updates={len(update_latencies)} "
         f"avg_update_latency={update_latency} ups={ups:.2f}, "
-        f"pq={pending_queries} pu={pending_updates}",
+        f"pq={pending_queries} pu={pending_updates}"
+        + (" (warmup)" if warmup else ""),
         file=sys.stderr,
     )
 
@@ -387,7 +437,7 @@ def _log_update(
         latencies,
         benchmark_started,
         in_flight,
-        average_latency=(sum(latencies) / len(latencies) if measured else None),
+        average_latency=sum(latencies) / len(latencies),
     )
 
 
