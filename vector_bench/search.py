@@ -23,7 +23,7 @@ def search(
     ground_truth: dict[str, list[str]],
     top_k: int,
     output: TextIO | None = None,
-    query_tick: int = -1,
+    query_tick: int = 200,
     query_count: int = 1,
     doc_ids: Sequence[str] | None = None,
     doc_vectors: np.ndarray | None = None,
@@ -37,8 +37,8 @@ def search(
     """Run all judged queries and print per-query and average metrics."""
     if top_k <= 0:
         raise ValueError("top_k must be greater than zero")
-    if query_tick < -1:
-        raise ValueError("query_tick must be -1 or greater")
+    if query_tick < 0:
+        raise ValueError("query_tick must be zero or greater")
     if query_count <= 0:
         raise ValueError("query_count must be greater than zero")
     if update_tick is not None and update_tick < 0:
@@ -136,61 +136,19 @@ async def _run_queries(
     query_tick_seconds = query_tick / 1000
     update_tick_seconds = update_tick / 1000 if update_tick is not None else None
 
-    if query_tick < 0:
-        for query_number, (query_id, query_vector) in enumerate(queries):
-            query_id, latency, recall = await _query(
-                port,
-                query_id,
-                query_vector,
-                ground_truth.get(str(query_id), [])[:top_k],
-                top_k,
-            )
-            measured = query_number >= warmup_queries
-            if measured:
-                results.append((query_id, latency, recall))
-            if verbose in {"query", "all"}:
-                _log_result(
-                    query_id,
-                    latency,
-                    recall,
-                    results,
-                    benchmark_started,
-                    measured=measured,
-                    query_number=query_number + 1,
-                )
-            elif loop.time() >= next_summary_due:
-                _log_summary(
-                    results, update_latencies, benchmark_started, None
-                )
-                next_summary_due += 5
-        if verbose is None:
-            _log_summary(results, update_latencies, benchmark_started, None)
-        return results
-
     while True:
         now = loop.time()
         if not query_exhausted and now >= next_query_due:
-            for _ in range(query_count):
-                try:
-                    query_id, query_vector = next(queries)
-                except StopIteration:
-                    query_exhausted = True
-                    break
-                task = asyncio.create_task(
-                    _query(
-                        port,
-                        query_id,
-                        query_vector,
-                        ground_truth.get(str(query_id), [])[:top_k],
-                        top_k,
-                    )
-                )
-                in_flight[task] = (
-                    "query",
-                    query_number >= warmup_queries,
-                    query_number + 1,
-                )
-                query_number += 1
+            query_number, query_exhausted = _schedule_queries(
+                port,
+                queries,
+                query_count,
+                query_number,
+                warmup_queries,
+                ground_truth,
+                top_k,
+                in_flight,
+            )
             next_query_due += query_tick_seconds
 
         query_pending = not query_exhausted or any(
@@ -202,17 +160,17 @@ async def _run_queries(
             and now >= next_update_due
         ):
             assert doc_ids is not None
-            for _ in range(update_count):
-                doc_id, vector = _make_update(
-                    doc_ids, vectors_by_doc_id, update_procedure, rng
-                )
-                task = asyncio.create_task(_update(port, doc_id, vector))
-                in_flight[task] = (
-                    "update",
-                    query_number >= warmup_queries,
-                    update_number + 1,
-                )
-                update_number += 1
+            update_number = _schedule_updates(
+                port,
+                doc_ids,
+                vectors_by_doc_id,
+                update_procedure,
+                rng,
+                update_count,
+                update_number,
+                query_number >= warmup_queries,
+                in_flight,
+            )
             next_update_due += update_tick_seconds
 
         if not in_flight:
@@ -279,6 +237,64 @@ async def _run_queries(
     if verbose is None:
         _log_summary(results, update_latencies, benchmark_started, in_flight)
     return results
+
+
+def _schedule_queries(
+    port: int,
+    queries,
+    query_count: int,
+    query_number: int,
+    warmup_queries: int,
+    ground_truth: dict[str, list[str]],
+    top_k: int,
+    in_flight,
+) -> tuple[int, bool]:
+    """Schedule one due query batch and return its counter/exhaustion state."""
+    query_exhausted = False
+    for _ in range(query_count):
+        try:
+            query_id, query_vector = next(queries)
+        except StopIteration:
+            query_exhausted = True
+            break
+        task = asyncio.create_task(
+            _query(
+                port,
+                query_id,
+                query_vector,
+                ground_truth.get(str(query_id), [])[:top_k],
+                top_k,
+            )
+        )
+        in_flight[task] = (
+            "query",
+            query_number >= warmup_queries,
+            query_number + 1,
+        )
+        query_number += 1
+    return query_number, query_exhausted
+
+
+def _schedule_updates(
+    port: int,
+    doc_ids: Sequence[str],
+    vectors_by_doc_id: dict[str, np.ndarray],
+    update_procedure: str | None,
+    rng: np.random.Generator,
+    update_count: int,
+    update_number: int,
+    measured: bool,
+    in_flight,
+) -> int:
+    """Schedule one due update batch and return its updated counter."""
+    for _ in range(update_count):
+        doc_id, vector = _make_update(
+            doc_ids, vectors_by_doc_id, update_procedure, rng
+        )
+        task = asyncio.create_task(_update(port, doc_id, vector))
+        in_flight[task] = ("update", measured, update_number + 1)
+        update_number += 1
+    return update_number
 
 
 def _log_result(
