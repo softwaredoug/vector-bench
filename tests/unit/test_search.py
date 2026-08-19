@@ -5,13 +5,13 @@ from unittest.mock import AsyncMock, patch
 import numpy as np
 import pytest
 
-from vector_bench.search import search
+from vector_bench.search import _make_update, _update_ground_truth, search
 
 
 @patch(
     "vector_bench.search._post_query",
     new_callable=AsyncMock,
-    return_value=["doc-a", "doc-b"],
+    return_value=(["doc-a", "doc-b"], 0.01),
 )
 def test_search_prints_query_and_average_metrics(mock_post_query):
     output = StringIO()
@@ -40,7 +40,7 @@ def test_search_prints_query_and_average_metrics(mock_post_query):
 @patch(
     "vector_bench.search._post_query",
     new_callable=AsyncMock,
-    return_value=["doc-a"],
+    return_value=(["doc-a"], 0.01),
 )
 def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
     search(
@@ -88,7 +88,7 @@ def test_search_streams_rounds_and_marks_warmup_queries(mock_run_queries):
 @patch(
     "vector_bench.search._post_query",
     new_callable=AsyncMock,
-    return_value=["doc-a"],
+    return_value=(["doc-a"], 0.01),
 )
 def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, capsys):
     search(
@@ -105,6 +105,41 @@ def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, ca
     assert len(logs) == 2
     assert "(warmup)" in logs[0]
     assert "(warmup)" not in logs[1]
+
+
+def test_update_ground_truth_skips_vectors_below_cached_threshold():
+    query_vectors = {"q1": np.array([1, 0], dtype=np.float32)}
+    ground_truth = {"q1": ["doc-a"]}
+    vectors = {
+        "doc-a": np.array([1, 0], dtype=np.float32),
+        "doc-b": np.array([0, 1], dtype=np.float32),
+    }
+    thresholds = {"q1": 1.0}
+
+    _update_ground_truth(
+        query_vectors,
+        ground_truth,
+        vectors,
+        thresholds,
+        "doc-b",
+        top_k=1,
+    )
+
+    assert ground_truth == {"q1": ["doc-a"]}
+    assert thresholds == {"q1": 1.0}
+
+
+def test_none_update_procedure_preserves_the_selected_vector():
+    vector = np.array([1, 2], dtype=np.float32)
+    doc_id, updated = _make_update(
+        ["doc-a"],
+        {"doc-a": vector},
+        "none",
+        np.random.default_rng(1),
+    )
+
+    assert doc_id == "doc-a"
+    np.testing.assert_array_equal(updated, vector)
 
 
 def test_search_rejects_mismatched_query_ids_and_vectors():

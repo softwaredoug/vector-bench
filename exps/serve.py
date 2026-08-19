@@ -80,17 +80,36 @@ def test_index(
             for doc_id, vector in zip(doc_ids, vectors)
         }
         random_generator = np.random.default_rng()
+        update = getattr(index, "update", None)
         query_number = 0
 
         print("TEST MODE: press Ctrl+C to stop", flush=True)
         try:
             while True:
                 query_number += 1
+
+                if callable(update):
+                    update_index = random_generator.integers(len(vectors))
+                    update_doc_id = doc_ids[update_index]
+                    if isinstance(update_doc_id, bytes):
+                        update_doc_id = update_doc_id.decode()
+                    update_vector = random_generator.normal(size=vectors.shape[1])
+                    update_vector = update_vector.astype(np.float32)
+                    update_norm = np.linalg.norm(update_vector)
+                    if update_norm:
+                        update_vector /= update_norm
+                    update(update_doc_id, update_vector)
+                    vectors_by_doc_id[update_doc_id] = update_vector
+                    print(
+                        f"update_doc_id={update_doc_id}",
+                        flush=True,
+                    )
+
                 vector_index = random_generator.integers(len(vectors))
-                vector = vectors[vector_index]
                 query_doc_id = doc_ids[vector_index]
                 if isinstance(query_doc_id, bytes):
                     query_doc_id = query_doc_id.decode()
+                vector = vectors_by_doc_id[query_doc_id]
                 results = index.query(vector, top_k=MAX_TOP_K)
                 scored_results = []
                 query_norm = np.linalg.norm(vector)

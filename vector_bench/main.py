@@ -23,7 +23,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--query-count", type=int)
     parser.add_argument("--update-tick", type=int)
     parser.add_argument("--update-count", type=int, default=1)
-    parser.add_argument("--update-procedure", choices=("random", "tweak"))
+    parser.add_argument("--update-procedure", choices=("none", "random", "tweak"))
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--warmup-rounds", type=int, default=0)
     parser.add_argument("student_command", nargs=argparse.REMAINDER)

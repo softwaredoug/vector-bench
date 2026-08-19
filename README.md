@@ -132,4 +132,5 @@ benchmark --index corpus.h5 --queries queries.h5 \
 
 Scheduled updates require `--query-tick`. Updates are sent as
 `POST /update` requests with `doc_id` and `vector` form fields. Supported
-procedures are `random` and `tweak`.
+procedures are `none`, `random`, and `tweak`. `none` sends the existing
+document vector without changing in-memory ground truth.

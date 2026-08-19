@@ -48,8 +48,8 @@ def search(
         raise ValueError("update_count must be greater than zero")
     if update_tick is not None and (not doc_ids or doc_vectors is None):
         raise ValueError("Document IDs and vectors are required for updates")
-    if update_tick is not None and update_procedure not in {"random", "tweak"}:
-        raise ValueError("update_procedure must be random or tweak")
+    if update_tick is not None and update_procedure not in {"none", "random", "tweak"}:
+        raise ValueError("update_procedure must be none, random, or tweak")
     if rounds <= 0:
         raise ValueError("rounds must be greater than zero")
     if warmup_rounds < 0 or warmup_rounds >= rounds:
@@ -115,6 +115,17 @@ async def _run_queries(
     rng = np.random.default_rng()
     vectors_by_doc_id = (
         dict(zip(doc_ids, np.asarray(doc_vectors))) if doc_ids and doc_vectors is not None else {}
+    )
+    query_vectors_by_id = {
+        str(query_id): query_vector
+        for query_id, query_vector in zip(query_ids, query_vectors)
+    }
+    ground_truth_thresholds = (
+        _ground_truth_thresholds(
+            query_vectors_by_id, ground_truth, vectors_by_doc_id, top_k
+        )
+        if update_tick is not None and update_procedure != "none"
+        else {}
     )
     query_tick_seconds = query_tick / 1000
     update_tick_seconds = update_tick / 1000 if update_tick is not None else None
@@ -217,9 +228,15 @@ async def _run_queries(
             else:
                 doc_id, vector, latency = task.result()
                 vectors_by_doc_id[doc_id] = vector
-                _update_ground_truth(
-                    query_ids, query_vectors, ground_truth, vectors_by_doc_id, doc_id, top_k
-                )
+                if update_procedure != "none":
+                    _update_ground_truth(
+                        query_vectors_by_id,
+                        ground_truth,
+                        vectors_by_doc_id,
+                        ground_truth_thresholds,
+                        doc_id,
+                        top_k,
+                    )
                 pending_queries = sum(
                     kind == "query" and not pending_task.done()
                     for pending_task, (kind, _, _) in in_flight.items()
@@ -295,9 +312,9 @@ async def _query(
     top_k: int,
 ) -> tuple[str, float, float]:
     """Run one query and calculate its latency and recall."""
-    started = perf_counter()
-    retrieved_doc_ids = await _post_query(port, query_id, query_vector, top_k=top_k)
-    latency = perf_counter() - started
+    retrieved_doc_ids, latency = await _post_query(
+        port, query_id, query_vector, top_k=top_k
+    )
     recall = _recall(retrieved_doc_ids[:top_k], expected_doc_ids)
     return query_id, latency, recall
 
@@ -311,14 +328,17 @@ def _make_update(
     """Create one normalized vector update for a randomly selected document."""
     doc_id = str(doc_ids[int(rng.integers(len(doc_ids)))])
     current = vectors_by_doc_id[doc_id]
-    if procedure == "random":
+    if procedure == "none":
+        vector = current.astype(np.float32, copy=True)
+    elif procedure == "random":
         vector = rng.normal(size=current.shape).astype(np.float32)
     else:
         vector = current.astype(np.float32, copy=True)
         vector[int(rng.integers(len(vector)))] += 0.01
-    norm = np.linalg.norm(vector)
-    if norm:
-        vector /= norm
+    if procedure != "none":
+        norm = np.linalg.norm(vector)
+        if norm:
+            vector /= norm
     return doc_id, vector
 
 
@@ -326,42 +346,68 @@ async def _update(
     port: int, doc_id: str, vector: np.ndarray
 ) -> tuple[str, np.ndarray, float]:
     """Send one vector update and return it after a successful response."""
-    started = perf_counter()
-    await _post_update(port, doc_id, vector)
-    return doc_id, vector, perf_counter() - started
+    latency = await _post_update(port, doc_id, vector)
+    return doc_id, vector, latency
+
+
+def _ground_truth_thresholds(
+    query_vectors_by_id: dict[str, np.ndarray],
+    ground_truth: dict[str, list[str]],
+    vectors_by_doc_id: dict[str, np.ndarray],
+    top_k: int,
+) -> dict[str, float]:
+    """Calculate each query's current top-k inclusion threshold."""
+    thresholds = {}
+    for query_id, query_vector in query_vectors_by_id.items():
+        ranked_ids = ground_truth.get(query_id, [])[:top_k]
+        thresholds[query_id] = (
+            min(
+                float(np.dot(query_vector, vectors_by_doc_id[doc_id]))
+                for doc_id in ranked_ids
+            )
+            if len(ranked_ids) == top_k
+            else -np.inf
+        )
+    return thresholds
 
 
 def _update_ground_truth(
-    query_ids: Sequence[str],
-    query_vectors: np.ndarray,
+    query_vectors_by_id: dict[str, np.ndarray],
     ground_truth: dict[str, list[str]],
     vectors_by_doc_id: dict[str, np.ndarray],
+    thresholds: dict[str, float],
     updated_doc_id: str,
     top_k: int,
 ) -> None:
     """Apply a successful update to the in-memory judged rankings."""
     updated_vector = vectors_by_doc_id[updated_doc_id]
-    for query_id, query_vector in zip(query_ids, query_vectors):
-        query_id = str(query_id)
+    for query_id, query_vector in query_vectors_by_id.items():
         ranked_ids = ground_truth.get(query_id, [])[:top_k]
         if not ranked_ids:
+            continue
+        updated_score = float(np.dot(query_vector, updated_vector))
+        if (
+            updated_doc_id not in ranked_ids
+            and updated_score <= thresholds.get(query_id, -np.inf)
+        ):
             continue
         scores = {
             doc_id: float(np.dot(query_vector, vectors_by_doc_id[doc_id]))
             for doc_id in ranked_ids
         }
-        updated_score = float(np.dot(query_vector, updated_vector))
-        if updated_doc_id not in scores and updated_score <= min(scores.values()):
-            continue
         scores[updated_doc_id] = updated_score
-        ground_truth[query_id] = sorted(
+        ranked_ids = sorted(
             scores, key=scores.__getitem__, reverse=True
         )[:top_k]
+        ground_truth[query_id] = ranked_ids
+        thresholds[query_id] = (
+            scores[ranked_ids[-1]] if len(ranked_ids) == top_k else -np.inf
+        )
 
 
 async def _post_query(
     port: int, query_id: str, query_vector: np.ndarray, top_k: int
-) -> list[str]:
+) -> tuple[list[str], float]:
     """POST one form-encoded query and parse returned document IDs."""
     body = urlencode(
         {
@@ -370,20 +416,22 @@ async def _post_query(
             "top_k": str(top_k),
         }
     ).encode()
-    response_body = await _post_form(port, "/query", body)
+    response_body, latency = await _post_form(port, "/query", body)
     rows = csv.reader(response_body.decode().splitlines())
-    return [row[2] for row in rows if len(row) >= 3]
+
+    return [row[2] for row in rows if len(row) >= 3], latency
 
 
-async def _post_update(port: int, doc_id: str, vector: np.ndarray) -> None:
+async def _post_update(port: int, doc_id: str, vector: np.ndarray) -> float:
     """POST one form-encoded vector update."""
     body = urlencode(
         {"doc_id": doc_id, "vector": ",".join(str(value) for value in vector)}
     ).encode()
-    await _post_form(port, "/update", body)
+    _, latency = await _post_form(port, "/update", body)
+    return latency
 
 
-async def _post_form(port: int, path: str, body: bytes) -> bytes:
+async def _post_form(port: int, path: str, body: bytes) -> tuple[bytes, float]:
     """POST a form body and return the successful response body."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     request = (
@@ -392,16 +440,18 @@ async def _post_form(port: int, path: str, body: bytes) -> bytes:
         f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
     ).encode() + body
     try:
+        started = perf_counter()
         writer.write(request)
         await writer.drain()
         response = await reader.read()
+        latency = perf_counter() - started
     finally:
         writer.close()
         await writer.wait_closed()
     headers, _, response_body = response.partition(b"\r\n\r\n")
     if not headers.startswith(b"HTTP/1.1 200") and not headers.startswith(b"HTTP/1.0 200"):
         raise RuntimeError(headers.split(b"\r\n", 1)[0].decode())
-    return response_body
+    return response_body, latency
 
 
 def _recall(retrieved_doc_ids: Sequence[str], expected_doc_ids: Sequence[str]) -> float:
