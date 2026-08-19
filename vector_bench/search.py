@@ -32,6 +32,7 @@ def search(
     update_procedure: str | None = None,
     rounds: int = 1,
     warmup_rounds: int = 0,
+    verbose: str | None = None,
 ) -> None:
     """Run all judged queries and print per-query and average metrics."""
     if top_k <= 0:
@@ -75,6 +76,7 @@ def search(
             update_count,
             update_procedure,
             warmup_rounds * len(query_ids),
+            verbose,
         )
     )
 
@@ -101,6 +103,7 @@ async def _run_queries(
     update_count: int,
     update_procedure: str | None,
     warmup_queries: int = 0,
+    verbose: str | None = None,
 ) -> list[tuple[str, float, float]]:
     """Schedule queries and updates from one timer/completion event loop."""
     loop = asyncio.get_running_loop()
@@ -108,10 +111,13 @@ async def _run_queries(
     queries = iter(zip(query_ids, query_vectors))
     query_exhausted = False
     results: list[tuple[str, float, float]] = []
+    update_latencies: list[float] = []
     in_flight = {}
     next_query_due = loop.time()
     next_update_due = loop.time()
     query_number = 0
+    update_number = 0
+    next_summary_due = loop.time() + 5
     rng = np.random.default_rng()
     vectors_by_doc_id = (
         dict(zip(doc_ids, np.asarray(doc_vectors))) if doc_ids and doc_vectors is not None else {}
@@ -142,15 +148,23 @@ async def _run_queries(
             measured = query_number >= warmup_queries
             if measured:
                 results.append((query_id, latency, recall))
-            _log_result(
-                query_id,
-                latency,
-                recall,
-                results,
-                benchmark_started,
-                measured=measured,
-                query_number=query_number + 1,
-            )
+            if verbose in {"query", "all"}:
+                _log_result(
+                    query_id,
+                    latency,
+                    recall,
+                    results,
+                    benchmark_started,
+                    measured=measured,
+                    query_number=query_number + 1,
+                )
+            elif loop.time() >= next_summary_due:
+                _log_summary(
+                    results, update_latencies, benchmark_started, None
+                )
+                next_summary_due += 5
+        if verbose is None:
+            _log_summary(results, update_latencies, benchmark_started, None)
         return results
 
     while True:
@@ -193,38 +207,49 @@ async def _run_queries(
                     doc_ids, vectors_by_doc_id, update_procedure, rng
                 )
                 task = asyncio.create_task(_update(port, doc_id, vector))
-                in_flight[task] = ("update", False, 0)
+                in_flight[task] = (
+                    "update",
+                    query_number >= warmup_queries,
+                    update_number + 1,
+                )
+                update_number += 1
             next_update_due += update_tick_seconds
 
         if not in_flight:
             if query_exhausted:
                 break
-            await asyncio.sleep(max(0, next_query_due - loop.time()))
+            deadlines = [next_query_due]
+            if verbose is None:
+                deadlines.append(next_summary_due)
+            await asyncio.sleep(max(0, min(deadlines) - loop.time()))
             continue
 
         deadlines = [next_query_due] if not query_exhausted else []
         if update_tick_seconds is not None and query_pending:
             deadlines.append(next_update_due)
+        if verbose is None:
+            deadlines.append(next_summary_due)
         timeout = max(0, min(deadlines) - loop.time()) if deadlines else None
         done, _ = await asyncio.wait(
             set(in_flight), timeout=timeout, return_when=asyncio.FIRST_COMPLETED
         )
         for task in done:
-            kind, measured, query_number = in_flight.pop(task)
+            kind, measured, operation_number = in_flight.pop(task)
             if kind == "query":
                 query_id, latency, recall = task.result()
                 if measured:
                     results.append((query_id, latency, recall))
-                _log_result(
-                    query_id,
-                    latency,
-                    recall,
-                    results,
-                    benchmark_started,
-                    in_flight,
-                    measured=measured,
-                    query_number=query_number,
-                )
+                if verbose in {"query", "all"}:
+                    _log_result(
+                        query_id,
+                        latency,
+                        recall,
+                        results,
+                        benchmark_started,
+                        in_flight,
+                        measured=measured,
+                        query_number=operation_number,
+                    )
             else:
                 doc_id, vector, latency = task.result()
                 vectors_by_doc_id[doc_id] = vector
@@ -237,20 +262,22 @@ async def _run_queries(
                         doc_id,
                         top_k,
                     )
-                pending_queries = sum(
-                    kind == "query" and not pending_task.done()
-                    for pending_task, (kind, _, _) in in_flight.items()
-                )
-                pending_updates = sum(
-                    kind == "update" and not pending_task.done()
-                    for pending_task, (kind, _, _) in in_flight.items()
-                )
-                print(
-                    f"Update {doc_id}: latency={latency:.6f}s, "
-                    f"pending_queries={pending_queries}, "
-                    f"pending_updates={pending_updates}",
-                    file=sys.stderr,
-                )
+                if measured:
+                    update_latencies.append(latency)
+                if verbose in {"updates", "all"}:
+                    _log_update(
+                        operation_number,
+                        latency,
+                        update_latencies,
+                        benchmark_started,
+                        in_flight,
+                        measured,
+                    )
+        if verbose is None and loop.time() >= next_summary_due:
+            _log_summary(results, update_latencies, benchmark_started, in_flight)
+            next_summary_due += 5
+    if verbose is None:
+        _log_summary(results, update_latencies, benchmark_started, in_flight)
     return results
 
 
@@ -264,44 +291,130 @@ def _log_result(
     measured: bool = True,
     query_number: int | None = None,
 ) -> None:
-    """Log the same rolling metrics for sequential and async queries."""
-    num_queries_run = len(results)
-    total_latency = sum(result[1] for result in results)
-    total_recall = sum(result[2] for result in results)
-    elapsed = perf_counter() - benchmark_started
-    pending_queries = 0
-    pending_updates = 0
-    if in_flight is not None:
-        pending_queries = sum(
-            kind == "query" and not task.done()
-            for task, (kind, _, _) in in_flight.items()
-        )
-        pending_updates = sum(
-            kind == "update" and not task.done()
-            for task, (kind, _, _) in in_flight.items()
-        )
-    display_number = query_number if query_number is not None else num_queries_run
     if measured:
-        average_latency = total_latency / num_queries_run
-        average_recall = total_recall / num_queries_run
-        average_values = (
-            f"({average_latency:.6f}s), "
-            f"qps={num_queries_run / elapsed if elapsed else 0.0:.2f}, "
-            f"recall={recall:.4f} ({average_recall:.4f})"
-        )
+        average_latency = sum(result[1] for result in results) / len(results)
+        average_recall = sum(result[2] for result in results) / len(results)
     else:
-        average_values = (
-            "(warmup), "
-            f"qps={display_number / elapsed if elapsed else 0.0:.2f}, "
-            f"recall={recall:.4f} (warmup)"
-        )
+        average_latency = None
+        average_recall = None
+    _log_operation(
+        "Query",
+        query_number if query_number is not None else len(results),
+        latency,
+        [result[1] for result in results],
+        benchmark_started,
+        in_flight,
+        recall=(recall, average_recall),
+        average_latency=average_latency,
+    )
+
+
+def _log_summary(
+    results: list[tuple[str, float, float]],
+    update_latencies: list[float],
+    benchmark_started: float,
+    in_flight,
+) -> None:
+    """Print rolling query and update statistics when detail logs are off."""
+    elapsed = perf_counter() - benchmark_started
+    pending_queries, pending_updates = _pending_counts(in_flight)
+    query_latency = (
+        f"{sum(result[1] for result in results) / len(results):.6f}s"
+        if results
+        else "N/A"
+    )
+    update_latency = (
+        f"{sum(update_latencies) / len(update_latencies):.6f}s"
+        if update_latencies
+        else "N/A"
+    )
+    qps = len(results) / elapsed if elapsed else 0.0
+    ups = len(update_latencies) / elapsed if elapsed else 0.0
     print(
-        f"{display_number} -- Query {query_id}: "
-        f"latency={latency:.6f}s {average_values}, "
-        f"pending_queries={pending_queries}, "
-        f"pending_updates={pending_updates}",
+        f"Summary: queries={len(results)} avg_query_latency={query_latency} "
+        f"qps={qps:.2f}, updates={len(update_latencies)} "
+        f"avg_update_latency={update_latency} ups={ups:.2f}, "
+        f"pq={pending_queries} pu={pending_updates}",
         file=sys.stderr,
     )
+
+
+def _pending_counts(in_flight) -> tuple[int, int]:
+    """Count unfinished query and update tasks."""
+    if in_flight is None:
+        return 0, 0
+    return (
+        sum(
+            kind == "query" and not task.done()
+            for task, (kind, _, _) in in_flight.items()
+        ),
+        sum(
+            kind == "update" and not task.done()
+            for task, (kind, _, _) in in_flight.items()
+        ),
+    )
+
+
+def _log_update(
+    update_number: int,
+    latency: float,
+    latencies: list[float],
+    benchmark_started: float,
+    in_flight,
+    measured: bool,
+) -> None:
+    """Log one update using the same operation format as queries."""
+    _log_operation(
+        "Update",
+        update_number,
+        latency,
+        latencies,
+        benchmark_started,
+        in_flight,
+        average_latency=(sum(latencies) / len(latencies) if measured else None),
+    )
+
+
+def _log_operation(
+    operation: str,
+    operation_number: int,
+    latency: float,
+    measured_latencies: list[float],
+    benchmark_started: float,
+    in_flight,
+    recall: tuple[float, float | None] | None = None,
+    average_latency: float | None = None,
+) -> None:
+    """Print a consistent completion line for query and update operations."""
+    elapsed = perf_counter() - benchmark_started
+    pending_queries = sum(
+        kind == "query" and not task.done()
+        for task, (kind, _, _) in in_flight.items()
+    ) if in_flight is not None else 0
+    pending_updates = sum(
+        kind == "update" and not task.done()
+        for task, (kind, _, _) in in_flight.items()
+    ) if in_flight is not None else 0
+    rolling_latency = (
+        f"{average_latency:.6f}s" if average_latency is not None else "N/A"
+    )
+    rate_name = "qps" if operation == "Query" else "ups"
+    line = (
+        f"{operation_number:04d} -- {operation}: "
+        f"latency={latency:.6f}s ({rolling_latency}), "
+        f"{rate_name}={operation_number / elapsed if elapsed else 0.0:.2f} "
+        f"pq={pending_queries} pu={pending_updates}"
+    )
+    if recall is not None:
+        current_recall, rolling_recall = recall
+        rolling_recall_text = (
+            f"{rolling_recall:.4f}" if rolling_recall is not None else "N/A"
+        )
+        line += (
+            f" recall={current_recall:.4f} "
+            f"({rolling_recall_text})"
+        )
+    print(line, file=sys.stderr)
 
 
 async def _query(

@@ -23,6 +23,7 @@ def test_search_prints_query_and_average_metrics(mock_post_query):
         {"q1": ["doc-a", "doc-c"]},
         top_k=2,
         output=output,
+        verbose="all",
     )
 
     rows = output.getvalue().splitlines()
@@ -51,15 +52,16 @@ def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
         top_k=1,
         query_tick=1,
         query_count=2,
+        verbose="query",
     )
 
-    logs = [line for line in capsys.readouterr().err.splitlines() if "Query " in line]
+    logs = [line for line in capsys.readouterr().err.splitlines() if "Query:" in line]
     assert len(logs) == 2
     assert all("latency=" in line for line in logs)
     assert all("qps=" in line for line in logs)
     assert all("recall=" in line for line in logs)
-    assert all("pending_queries=0" in line for line in logs)
-    assert all("pending_updates=0" in line for line in logs)
+    assert all("pq=0" in line for line in logs)
+    assert all("pu=0" in line for line in logs)
     assert mock_post_query.call_count == 2
 
 
@@ -77,12 +79,14 @@ def test_search_streams_rounds_and_marks_warmup_queries(mock_run_queries):
         top_k=1,
         rounds=3,
         warmup_rounds=2,
+        verbose="query",
     )
 
     call_args = mock_run_queries.call_args.args
     assert call_args[1] == ["q1", "q1", "q1"]
     np.testing.assert_array_equal(call_args[2], np.array([[1, 2], [1, 2], [1, 2]]))
-    assert call_args[-1] == 2
+    assert call_args[-2] == 2
+    assert call_args[-1] == "query"
 
 
 @patch(
@@ -99,12 +103,14 @@ def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, ca
         top_k=1,
         rounds=2,
         warmup_rounds=1,
+        verbose="query",
     )
 
-    logs = [line for line in capsys.readouterr().err.splitlines() if "Query " in line]
+    logs = [line for line in capsys.readouterr().err.splitlines() if "Query:" in line]
     assert len(logs) == 2
-    assert "(warmup)" in logs[0]
-    assert "(warmup)" not in logs[1]
+    assert "latency=0.010000s (N/A)" in logs[0]
+    assert "recall=1.0000 (N/A)" in logs[0]
+    assert "(N/A)" not in logs[1]
 
 
 def test_update_ground_truth_skips_vectors_below_cached_threshold():

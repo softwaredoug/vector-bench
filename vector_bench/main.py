@@ -26,6 +26,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--update-procedure", choices=("none", "random", "tweak"))
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--warmup-rounds", type=int, default=0)
+    parser.add_argument(
+        "--verbose",
+        nargs="?",
+        const="all",
+        choices=("query", "updates", "all"),
+    )
     parser.add_argument("student_command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     if args.student_command and args.student_command[0] == "--":
@@ -69,6 +75,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             update_procedure=args.update_procedure,
             rounds=args.rounds,
             warmup_rounds=args.warmup_rounds,
+            verbose=args.verbose,
         )
 
 

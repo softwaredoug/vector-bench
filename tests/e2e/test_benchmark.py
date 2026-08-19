@@ -71,6 +71,7 @@ def test_benchmark_main_replays_prepared_files(tmp_path, monkeypatch, capsys):
             "2",
             "--query-count",
             "2",
+            "--verbose",
             "--",
             sys.executable,
             "-m",
@@ -240,6 +241,12 @@ server.serve_forever()
             "1",
             "--update-procedure",
             "random",
+            "--rounds",
+            "2",
+            "--warmup-rounds",
+            "1",
+            "--verbose",
+            "all",
             "--",
             sys.executable,
             "-c",
@@ -249,8 +256,11 @@ server.serve_forever()
 
     captured = capsys.readouterr()
     assert captured.out.splitlines()[-1].startswith(",")
-    assert "pending_queries=" in captured.err
-    assert "pending_updates=" in captured.err
+    assert "pq=" in captured.err
+    assert "pu=" in captured.err
+    query_logs = [line for line in captured.err.splitlines() if "-- Query:" in line]
+    assert len(query_logs) == 4
+    assert sum("recall=" in line and "(N/A)" in line for line in query_logs) == 2
 
 
 def test_benchmark_repeats_rounds_and_ignores_warmups(
