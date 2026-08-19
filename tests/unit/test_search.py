@@ -63,6 +63,50 @@ def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
     assert mock_post_query.call_count == 2
 
 
+@patch(
+    "vector_bench.search._run_queries",
+    new_callable=AsyncMock,
+    return_value=[("q1", 0.1, 1.0)],
+)
+def test_search_streams_rounds_and_marks_warmup_queries(mock_run_queries):
+    search(
+        SimpleNamespace(port=1234),
+        ["q1"],
+        np.array([[1, 2]], dtype=np.float32),
+        {"q1": ["doc-a"]},
+        top_k=1,
+        rounds=3,
+        warmup_rounds=2,
+    )
+
+    call_args = mock_run_queries.call_args.args
+    assert call_args[1] == ["q1", "q1", "q1"]
+    np.testing.assert_array_equal(call_args[2], np.array([[1, 2], [1, 2], [1, 2]]))
+    assert call_args[-1] == 2
+
+
+@patch(
+    "vector_bench.search._post_query",
+    new_callable=AsyncMock,
+    return_value=["doc-a"],
+)
+def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, capsys):
+    search(
+        SimpleNamespace(port=1234),
+        ["q1"],
+        np.array([[1, 2]], dtype=np.float32),
+        {"q1": ["doc-a"]},
+        top_k=1,
+        rounds=2,
+        warmup_rounds=1,
+    )
+
+    logs = [line for line in capsys.readouterr().err.splitlines() if "Query " in line]
+    assert len(logs) == 2
+    assert "(warmup)" in logs[0]
+    assert "(warmup)" not in logs[1]
+
+
 def test_search_rejects_mismatched_query_ids_and_vectors():
     output = StringIO()
 

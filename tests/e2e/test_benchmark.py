@@ -247,7 +247,10 @@ server.serve_forever()
         ]
     )
 
-    assert capsys.readouterr().out.splitlines()[-1].startswith(",")
+    captured = capsys.readouterr()
+    assert captured.out.splitlines()[-1].startswith(",")
+    assert "pending_queries=" in captured.err
+    assert "pending_updates=" in captured.err
 
 
 def test_benchmark_repeats_rounds_and_ignores_warmups(
