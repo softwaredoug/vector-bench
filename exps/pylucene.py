@@ -8,6 +8,7 @@ from typing import Any
 import h5py
 import lucene
 import numpy as np
+from tqdm import tqdm
 
 lucene.initVM()
 
@@ -48,7 +49,8 @@ class VectorIndex:
         directory = ByteBuffersDirectory()
         writer = IndexWriter(directory, IndexWriterConfig(WhitespaceAnalyzer()))
         try:
-            for doc_id, vector in zip(doc_ids, vectors):
+            total = len(doc_ids)
+            for doc_id, vector in tqdm(zip(doc_ids, vectors), total=total, file=sys.stdout, desc="Indexing", unit="doc"):
                 if isinstance(doc_id, bytes):
                     doc_id = doc_id.decode()
                 document = Document()
