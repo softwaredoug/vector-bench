@@ -35,11 +35,11 @@ def test_ground_truth_recomputes_all_rankings_after_updates():
 
     ground_truth.apply_updates(
         ["doc3", "doc4"],
-        np.array([[0.95, 0.0], [0.0, 0.9]], dtype=np.float32),
+        np.array([[0.95, 0.1], [0.0, 0.9]], dtype=np.float32),
     )
 
     assert ground_truth.ranked_doc_ids("query1") == ["doc1", "doc3"]
-    assert ground_truth.ranked_doc_ids("query2") == ["doc4", "doc1"]
+    assert ground_truth.ranked_doc_ids("query2") == ["doc4", "doc3"]
 
 
 def test_ground_truth_generates_update_vectors_from_corpus():

@@ -108,7 +108,7 @@ class GroundTruth:
         updated_doc_ids: Sequence[str],
         updated_vectors: np.ndarray,
     ) -> None:
-        """Apply successful corpus updates and recompute all rankings."""
+        """Apply successful corpus updates and rescore affected queries."""
         if self.doc_ids is None or self.vectors is None:
             raise ValueError("Corpus vectors are required for updates")
         updated_vectors = np.asarray(updated_vectors, dtype=np.float32)
@@ -119,16 +119,50 @@ class GroundTruth:
             raise ValueError("Updated vectors must match corpus dimensions")
         if len(updated_doc_ids) != len(updated_vectors):
             raise ValueError("Updated IDs and vectors must have matching rows")
-        indices = [self._doc_index_by_id[str(doc_id)] for doc_id in updated_doc_ids]
+        # One update batch can contain the same document more than once. Its last
+        # value is what the student index retains, so use that value for ranking.
+        final_updates = {
+            str(doc_id): vector
+            for doc_id, vector in zip(updated_doc_ids, updated_vectors)
+        }
+        update_ids = list(final_updates)
+        update_vectors = np.asarray(
+            [final_updates[doc_id] for doc_id in update_ids],
+            dtype=np.float32,
+        )
+        indices = np.asarray(
+            [self._doc_index_by_id[doc_id] for doc_id in update_ids],
+            dtype=np.intp,
+        )
+        assert self.ranking_indices is not None
+        ranked_vectors = self.vectors[self.ranking_indices]
+        thresholds = np.einsum(
+            "qd,qd->q",
+            self._ranking_queries,
+            ranked_vectors[:, -1, :],
+        )
+        update_scores = self._ranking_queries @ update_vectors.T
+        affected = np.any(update_scores > thresholds[:, np.newaxis], axis=1)
+        affected |= np.isin(self.ranking_indices, indices).any(axis=1)
         self.vectors[indices] = updated_vectors
-        self._recompute_rankings()
+        self._recompute_rankings(np.flatnonzero(affected))
 
-    def _recompute_rankings(self) -> None:
+    def _recompute_rankings(self, query_indices: np.ndarray) -> None:
         if self.vectors is None or self.ranking_indices is None:
             return
-        scores = self._ranking_queries @ self.vectors.T
-        order = np.argsort(-scores, axis=1, kind="stable")
-        self.ranking_indices = order[:, : self.top_k]
+        if not len(query_indices):
+            return
+        scores = self._ranking_queries[query_indices] @ self.vectors.T
+        candidate_indices = np.argpartition(scores, -self.top_k, axis=1)[
+            :, -self.top_k:
+        ]
+        candidate_scores = np.take_along_axis(scores, candidate_indices, axis=1)
+        order = np.argsort(-candidate_scores, axis=1, kind="stable")
+        self.ranking_indices[query_indices] = np.take_along_axis(
+            candidate_indices,
+            order,
+            axis=1,
+        )
 
     def ranked_doc_ids(self, query_id: str) -> list[str]:
         """Return the current ranked document IDs for a query."""
