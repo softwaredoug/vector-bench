@@ -15,11 +15,11 @@ from vector_bench.search import (
 
 
 @patch(
-    "vector_bench.search._post_query",
+    "vector_bench.search.VectorsClient.query",
     new_callable=AsyncMock,
     return_value=(["doc-a", "doc-b"], 0.01),
 )
-def test_search_reports_metrics_without_csv_output(mock_post_query, capsys):
+def test_search_reports_metrics_without_csv_output(mock_query, capsys):
     output = StringIO()
 
     search(
@@ -34,19 +34,19 @@ def test_search_reports_metrics_without_csv_output(mock_post_query, capsys):
 
     assert output.getvalue() == ""
     assert "Query:" in capsys.readouterr().err
-    mock_post_query.assert_called_once()
-    call_args = mock_post_query.call_args.args
-    assert call_args[:2] == (1234, "q1")
-    np.testing.assert_array_equal(call_args[2], np.array([1, 2]))
-    assert mock_post_query.call_args.kwargs["top_k"] == 2
+    mock_query.assert_called_once()
+    call_args = mock_query.call_args.args
+    assert call_args[0] == "q1"
+    np.testing.assert_array_equal(call_args[1], np.array([1, 2]))
+    assert mock_query.call_args.kwargs["top_k"] == 2
 
 
 @patch(
-    "vector_bench.search._post_query",
+    "vector_bench.search.VectorsClient.query",
     new_callable=AsyncMock,
     return_value=(["doc-a"], 0.01),
 )
-def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
+def test_search_logs_metrics_for_async_query_batches(mock_query, capsys):
     search(
         SimpleNamespace(port=1234),
         ["q1", "q2"],
@@ -65,7 +65,7 @@ def test_search_logs_metrics_for_async_query_batches(mock_post_query, capsys):
     assert all("recall=" in line for line in logs)
     assert all("pq=0" in line for line in logs)
     assert all("pu=0" in line for line in logs)
-    assert mock_post_query.call_count == 2
+    assert mock_query.call_count == 2
 
 
 @patch(
@@ -92,11 +92,11 @@ def test_search_streams_rounds_and_marks_warmup_queries(mock_loop):
 
 
 @patch(
-    "vector_bench.search._post_query",
+    "vector_bench.search.VectorsClient.query",
     new_callable=AsyncMock,
     return_value=(["doc-a"], 0.01),
 )
-def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, capsys):
+def test_search_logs_warmup_queries_without_aggregating_them(mock_query, capsys):
     search(
         SimpleNamespace(port=1234),
         ["q1"],
@@ -126,6 +126,7 @@ def test_update_ground_truth_skips_vectors_below_cached_threshold():
         query_ids,
         ground_truth,
         thresholds,
+        np.array([[1.0]], dtype=np.float32),
         ["doc-b"],
         np.array([[0, 1]], dtype=np.float32),
         top_k=1,

@@ -1,17 +1,15 @@
 """Query a ready student application and calculate recall and latency."""
-
 from __future__ import annotations
 
-import csv
 import asyncio
 import sys
 from collections.abc import Sequence
 from time import perf_counter
 from typing import TextIO
-from urllib.parse import quote_plus, urlencode
 import numpy as np
+from .vectors_client import VectorsClient
 
-from .runner import StudentProcess
+from ..runner import StudentProcess
 
 MAX_TOP_K = 50
 
@@ -107,7 +105,7 @@ class SearchBenchmarkLoop:
         warmup_queries: int,
         verbose: str | None,
     ) -> None:
-        self.port = port
+        self.vectors_client = VectorsClient(ip_addr="127.0.0.1", port=port)
         self.query_ids = list(query_ids)
         self.query_vectors = np.asarray(query_vectors, dtype=np.float32)
         self.ground_truth = ground_truth
@@ -160,6 +158,13 @@ class SearchBenchmarkLoop:
             list(unique_query_vectors.values()), dtype=np.float32
         )
         if update_tick is not None and update_procedure != "none":
+            self.ground_truth_scores = _ground_truth_scores(
+                self.ground_truth_query_ids,
+                self.ground_truth_queries,
+                ground_truth,
+                self.vectors_by_doc_id,
+                top_k,
+            )
             self.ground_truth_thresholds: np.ndarray = _ground_truth_thresholds(
                 self.ground_truth_query_ids,
                 self.ground_truth_queries,
@@ -168,6 +173,7 @@ class SearchBenchmarkLoop:
                 top_k,
             )
         else:
+            self.ground_truth_scores = np.empty((0, 0), dtype=np.float32)
             self.ground_truth_thresholds = np.empty(0, dtype=np.float32)
 
     async def run(self) -> list[tuple[str, float, float]]:
@@ -274,7 +280,7 @@ class SearchBenchmarkLoop:
             query_vector = self.query_vectors[query_index]
             task = asyncio.create_task(
                 _query(
-                    self.port,
+                    self.vectors_client,
                     query_id,
                     query_vector,
                     self.ground_truth.get(str(query_id), [])[: self.top_k],
@@ -302,7 +308,9 @@ class SearchBenchmarkLoop:
             self.rng,
             self.update_count,
         )
-        task = asyncio.create_task(_update(self.port, doc_ids, vectors))
+        task = asyncio.create_task(
+            _update(self.vectors_client, doc_ids, vectors)
+        )
         self.in_flight[task] = (
             "update",
             self.query_number >= self.warmup_queries,
@@ -357,8 +365,13 @@ class SearchBenchmarkLoop:
                 continue
 
             doc_ids, vectors, latency = task.result()
-            updated_vectors = np.asarray(vectors, dtype=np.float32)
-            for doc_id, vector in zip(doc_ids, vectors):
+            final_updates = dict(zip(doc_ids, vectors))
+            updated_doc_ids = list(final_updates)
+            updated_vectors = np.asarray(
+                [final_updates[doc_id] for doc_id in updated_doc_ids],
+                dtype=np.float32,
+            )
+            for doc_id, vector in zip(updated_doc_ids, updated_vectors):
                 self.vectors_by_doc_id[doc_id] = vector
             if self.update_procedure != "none":
                 _update_ground_truth(
@@ -366,7 +379,8 @@ class SearchBenchmarkLoop:
                     self.ground_truth_query_ids,
                     self.ground_truth,
                     self.ground_truth_thresholds,
-                    doc_ids,
+                    self.ground_truth_scores,
+                    updated_doc_ids,
                     updated_vectors,
                     self.top_k,
                 )
@@ -565,15 +579,15 @@ def _log_operation(
 
 
 async def _query(
-    port: int,
+    vectors_client: VectorsClient,
     query_id: str,
     query_vector: np.ndarray,
     expected_doc_ids: Sequence[str],
     top_k: int,
 ) -> tuple[str, float, float]:
     """Run one query and calculate its latency and recall."""
-    retrieved_doc_ids, latency = await _post_query(
-        port, query_id, query_vector, top_k=top_k
+    retrieved_doc_ids, latency = await vectors_client.query(
+        query_id, query_vector, top_k=top_k
     )
     recall = _recall(retrieved_doc_ids[:top_k], expected_doc_ids)
     return query_id, latency, recall
@@ -618,10 +632,10 @@ def _make_updates(
 
 
 async def _update(
-    port: int, doc_ids: list[str], vectors: list[np.ndarray]
+    vectors_client: VectorsClient, doc_ids: list[str], vectors: list[np.ndarray]
 ) -> tuple[list[str], list[np.ndarray], float]:
     """Send one batch of vector updates after a successful response."""
-    latency = await _post_update(port, doc_ids, vectors)
+    latency = await vectors_client.update(doc_ids, vectors)
     return doc_ids, vectors, latency
 
 
@@ -648,11 +662,29 @@ def _ground_truth_thresholds(
     return thresholds
 
 
+def _ground_truth_scores(
+    query_ids: np.ndarray,
+    queries: np.ndarray,
+    ground_truth: dict[str, list[str]],
+    vectors_by_doc_id: dict[str, np.ndarray],
+    top_k: int,
+) -> np.ndarray:
+    """Calculate the current scores for each query's ranked documents."""
+    scores = np.full((len(query_ids), top_k), -np.inf, dtype=np.float32)
+    for query_index, (query_id, query_vector) in enumerate(zip(query_ids, queries)):
+        for rank, doc_id in enumerate(ground_truth.get(str(query_id), [])[:top_k]):
+            scores[query_index, rank] = np.dot(
+                query_vector, vectors_by_doc_id[doc_id]
+            )
+    return scores
+
+
 def _update_ground_truth(
     queries: np.ndarray,
     query_ids: np.ndarray,
     ground_truth: dict[str, list[str]],
     thresholds: np.ndarray,
+    ground_truth_scores: np.ndarray,
     updated_doc_ids: list[str],
     updated_vectors: np.ndarray,
     top_k: int,
@@ -660,76 +692,38 @@ def _update_ground_truth(
     """Apply a successful update batch to the in-memory rankings."""
     dot_products = queries @ updated_vectors.T
     changed = dot_products > thresholds[:, np.newaxis]
+    ranked_matrix = np.asarray(
+        [ground_truth.get(str(query_id), [])[:top_k] for query_id in query_ids],
+        dtype=object,
+    )
+    already_ranked = (
+        ranked_matrix[:, :, np.newaxis]
+        == np.asarray(updated_doc_ids, dtype=object)[np.newaxis, np.newaxis, :]
+    ).any(axis=1)
+    changed |= already_ranked
     for query_index, update_index in zip(*np.nonzero(changed)):
         query_id = str(query_ids[query_index])
         updated_doc_id = updated_doc_ids[int(update_index)]
         ranked_ids = ground_truth.get(query_id, [])[:top_k]
         if not ranked_ids:
             continue
-        scores = {
-            doc_id: float(np.dot(queries[query_index], updated_vectors[update_index]))
-            for doc_id in ranked_ids
-        }
-        scores[updated_doc_id] = float(dot_products[query_index, update_index])
-        ranked_ids = sorted(scores, key=scores.__getitem__, reverse=True)[:top_k]
+        candidate_score = float(dot_products[query_index, update_index])
+        candidate_ids = list(ranked_ids)
+        candidate_scores = ground_truth_scores[query_index].copy()
+        if updated_doc_id in candidate_ids:
+            candidate_scores[candidate_ids.index(updated_doc_id)] = candidate_score
+        else:
+            candidate_ids.append(updated_doc_id)
+            candidate_scores = np.append(candidate_scores, candidate_score)
+        order = np.argsort(-candidate_scores, kind="stable")[:top_k]
+        ranked_ids = [candidate_ids[int(index)] for index in order]
+        ranked_scores = candidate_scores[order]
         ground_truth[query_id] = ranked_ids
+        ground_truth_scores[query_index] = -np.inf
+        ground_truth_scores[query_index, : len(ranked_scores)] = ranked_scores
         thresholds[query_index] = (
-            scores[ranked_ids[-1]] if len(ranked_ids) == top_k else -np.inf
+            float(ranked_scores[-1]) if len(ranked_scores) == top_k else -np.inf
         )
-
-
-async def _post_query(
-    port: int, query_id: str, query_vector: np.ndarray, top_k: int
-) -> tuple[list[str], float]:
-    """POST one form-encoded query and parse returned document IDs."""
-    body = urlencode(
-        {
-            "query_id": query_id,
-            "vector": ",".join(str(value) for value in query_vector),
-            "top_k": str(top_k),
-        }
-    ).encode()
-    response_body, latency = await _post_form(port, "/query", body)
-    rows = csv.reader(response_body.decode().splitlines())
-
-    return [row[2] for row in rows if len(row) >= 3], latency
-
-
-async def _post_update(
-    port: int, doc_ids: list[str], vectors: list[np.ndarray]
-) -> float:
-    """POST one form-encoded vector update batch."""
-    fields: list[str] = []
-    for doc_id, vector in zip(doc_ids, vectors):
-        fields.append(f"doc_id={quote_plus(doc_id, safe='')}")
-        # Keep numeric vector delimiters unescaped to reduce request size.
-        fields.append(f"vector={','.join(str(value) for value in vector)}")
-    body = "&".join(fields).encode()
-    _, latency = await _post_form(port, "/update", body)
-    return latency
-
-
-async def _post_form(port: int, path: str, body: bytes) -> tuple[bytes, float]:
-    """POST a form body and return the successful response body."""
-    reader, writer = await asyncio.open_connection("127.0.0.1", port)
-    request = (
-        f"POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
-        f"Content-Type: application/x-www-form-urlencoded\r\n"
-        f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
-    ).encode() + body
-    try:
-        started = perf_counter()
-        writer.write(request)
-        await writer.drain()
-        response = await reader.read()
-        latency = perf_counter() - started
-    finally:
-        writer.close()
-        await writer.wait_closed()
-    headers, _, response_body = response.partition(b"\r\n\r\n")
-    if not headers.startswith(b"HTTP/1.1 200") and not headers.startswith(b"HTTP/1.0 200"):
-        raise RuntimeError(headers.split(b"\r\n", 1)[0].decode())
-    return response_body, latency
 
 
 def _recall(retrieved_doc_ids: Sequence[str], expected_doc_ids: Sequence[str]) -> float:
