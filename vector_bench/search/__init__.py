@@ -369,6 +369,12 @@ class SearchBenchmarkLoop:
             self.stats_update_documents = 0
             self.stats_query_drifts.clear()
             self.stats_update_drifts.clear()
+            _log_warmup_done()
+
+
+def _log_warmup_done():
+    print("-------------------- Warmup complete ------------------", file=sys.stderr)
+    print()
 
 
 def _log_result(
