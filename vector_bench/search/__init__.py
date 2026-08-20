@@ -63,25 +63,13 @@ def search(
 
     repeated_query_ids = list(query_ids) * rounds
     repeated_query_vectors = np.tile(query_vectors, (rounds, 1))
-    ground_truth_vects = None
-    if update_tick is not None and update_procedure != "none":
-        assert doc_ids is not None and doc_vectors is not None
-        vectors_by_doc_id = dict(zip(doc_ids, np.asarray(doc_vectors)))
-        ground_truth_vects = np.asarray(
-            [
-                [
-                    vectors_by_doc_id[doc_id]
-                    for doc_id in ground_truth_doc_ids.get(str(query_id), [])[:top_k]
-                ]
-                for query_id in repeated_query_ids
-            ],
-            dtype=np.float32,
-        )
     ground_truth = GroundTruth(
         repeated_query_vectors,
         repeated_query_ids,
-        ground_truth_vects,
+        doc_ids if update_tick is not None else None,
+        doc_vectors if update_tick is not None else None,
         ground_truth_doc_ids,
+        top_k,
     )
     loop = SearchBenchmarkLoop(
         student.port,
@@ -89,8 +77,6 @@ def search(
         top_k,
         query_tick,
         query_count,
-        doc_ids,
-        doc_vectors,
         update_tick,
         update_count,
         update_procedure,
@@ -113,8 +99,6 @@ class SearchBenchmarkLoop:
         top_k: int,
         query_tick: int,
         query_count: int,
-        doc_ids: Sequence[str] | None,
-        doc_vectors: np.ndarray | None,
         update_tick: int | None,
         update_count: int,
         update_procedure: str | None,
@@ -127,7 +111,6 @@ class SearchBenchmarkLoop:
         self.top_k = top_k
         self.query_tick_seconds = query_tick / 1000
         self.query_count = query_count
-        self.doc_ids = doc_ids
         self.update_tick_seconds = (
             update_tick / 1000 if update_tick is not None else None
         )
@@ -158,11 +141,6 @@ class SearchBenchmarkLoop:
         self.bpu_skips = 0
         self.benchmark_started = 0.0
         self.rng = np.random.default_rng()
-        self.vectors_by_doc_id = (
-            dict(zip(doc_ids, np.asarray(doc_vectors)))
-            if doc_ids and doc_vectors is not None
-            else {}
-        )
 
     async def run(self) -> list[tuple[str, float, float]]:
         """Run the benchmark until every query and update has completed."""
@@ -291,10 +269,8 @@ class SearchBenchmarkLoop:
 
     def _schedule_updates(self) -> None:
         """Schedule one update batch."""
-        assert self.doc_ids is not None
-        doc_ids, vectors = _make_updates(
-            self.doc_ids,
-            self.vectors_by_doc_id,
+        assert self.update_procedure is not None
+        doc_ids, vectors = self.ground_truth.update(
             self.update_procedure,
             self.rng,
             self.update_count,
@@ -362,10 +338,7 @@ class SearchBenchmarkLoop:
                 [final_updates[doc_id] for doc_id in updated_doc_ids],
                 dtype=np.float32,
             )
-            for doc_id, vector in zip(updated_doc_ids, updated_vectors):
-                self.vectors_by_doc_id[doc_id] = vector
-            if self.update_procedure != "none":
-                self.ground_truth.update(updated_vectors, updated_doc_ids)
+            self.ground_truth.apply_updates(updated_doc_ids, updated_vectors)
             self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
             self.stats_update_documents += len(doc_ids)
@@ -575,47 +548,9 @@ async def _query(
     return query_id, latency, recall
 
 
-def _make_update(
-    doc_ids: Sequence[str],
-    vectors_by_doc_id: dict[str, np.ndarray],
-    procedure: str | None,
-    rng: np.random.Generator,
-) -> tuple[str, np.ndarray]:
-    """Create one normalized vector update for a randomly selected document."""
-    doc_id = str(doc_ids[int(rng.integers(len(doc_ids)))])
-    current = vectors_by_doc_id[doc_id]
-    if procedure == "none":
-        vector = current.astype(np.float32, copy=True)
-    elif procedure == "random":
-        vector = rng.normal(size=current.shape).astype(np.float32)
-    else:
-        vector = current.astype(np.float32, copy=True)
-        vector[int(rng.integers(len(vector)))] += 0.01
-    if procedure != "none":
-        norm = np.linalg.norm(vector)
-        if norm:
-            vector /= norm
-    return doc_id, vector
-
-
-def _make_updates(
-    doc_ids: Sequence[str],
-    vectors_by_doc_id: dict[str, np.ndarray],
-    procedure: str | None,
-    rng: np.random.Generator,
-    update_count: int,
-) -> tuple[list[str], list[np.ndarray]]:
-    """Create one batch of vector updates."""
-    updates = [
-        _make_update(doc_ids, vectors_by_doc_id, procedure, rng)
-        for _ in range(update_count)
-    ]
-    return [doc_id for doc_id, _ in updates], [vector for _, vector in updates]
-
-
 async def _update(
-    vectors_client: VectorsClient, doc_ids: list[str], vectors: list[np.ndarray]
-) -> tuple[list[str], list[np.ndarray], float]:
+    vectors_client: VectorsClient, doc_ids: list[str], vectors: np.ndarray
+) -> tuple[list[str], np.ndarray, float]:
     """Send one batch of vector updates after a successful response."""
-    latency = await vectors_client.update(doc_ids, vectors)
+    latency = await vectors_client.update(doc_ids, list(vectors))
     return doc_ids, vectors, latency

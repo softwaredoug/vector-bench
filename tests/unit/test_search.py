@@ -9,7 +9,6 @@ import pytest
 from vector_bench.search import (
     SearchBenchmarkLoop,
     _log_summary,
-    _make_update,
     _query,
     search,
 )
@@ -126,14 +125,14 @@ def test_search_loop_uses_ground_truth_for_updates():
         GroundTruth(
             np.array([[1, 0]], dtype=np.float32),
             ["q1"],
-            np.array([[[1, 0]]], dtype=np.float32),
+            ["doc-a"],
+            np.array([[1, 0]], dtype=np.float32),
             {"q1": ["doc-a"]},
+            top_k=1,
         ),
         top_k=1,
         query_tick=200,
         query_count=1,
-        doc_ids=["doc-a"],
-        doc_vectors=np.array([[1, 0]], dtype=np.float32),
         update_tick=100,
         update_count=1,
         update_procedure="random",
@@ -152,8 +151,10 @@ def test_query_uses_ground_truth_to_calculate_recall():
     ground_truth = GroundTruth(
         np.array([query_vector]),
         ["q1"],
-        np.array([[[1, 0], [0, 1]]], dtype=np.float32),
+        ["doc-a", "doc-b"],
+        np.array([[1, 0], [0, 1]], dtype=np.float32),
         {"q1": ["doc-a", "doc-b"]},
+        top_k=2,
     )
 
     result = asyncio.run(_query(vectors_client, ground_truth, "q1", query_vector, 2))
@@ -162,15 +163,22 @@ def test_query_uses_ground_truth_to_calculate_recall():
 
 
 def test_none_update_procedure_preserves_the_selected_vector():
-    vector = np.array([1, 2], dtype=np.float32)
-    doc_id, updated = _make_update(
+    vector = np.array([[1, 2]], dtype=np.float32)
+    ground_truth = GroundTruth(
+        np.array([[1, 0]], dtype=np.float32),
+        ["q1"],
         ["doc-a"],
-        {"doc-a": vector},
+        vector,
+        {"q1": ["doc-a"]},
+        top_k=1,
+    )
+    doc_ids, updated = ground_truth.update(
         "none",
         np.random.default_rng(1),
+        update_count=1,
     )
 
-    assert doc_id == "doc-a"
+    assert doc_ids == ["doc-a"]
     np.testing.assert_array_equal(updated, vector)
 
 

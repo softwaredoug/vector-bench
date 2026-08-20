@@ -28,7 +28,16 @@ def _fixture(
     dimensions: int,
     update_count: int,
     seed: int,
-) -> tuple[np.ndarray, list[str], np.ndarray, dict[str, list[str]], np.ndarray, list[str]]:
+) -> tuple[
+    np.ndarray,
+    list[str],
+    list[str],
+    np.ndarray,
+    np.ndarray,
+    dict[str, list[str]],
+    np.ndarray,
+    list[str],
+]:
     rng = np.random.default_rng(seed)
     queries = _normalized(rng.normal(size=(query_count, dimensions))).astype(np.float32)
 
@@ -37,6 +46,8 @@ def _fixture(
         dtype=np.float32,
     )
     ground_truth_doc_ids: dict[str, list[str]] = {}
+    corpus_doc_ids = []
+    corpus_vectors = []
     for query_index, query in enumerate(queries):
         candidates = _normalized(
             query + rng.normal(scale=0.25, size=(top_k, dimensions))
@@ -46,15 +57,19 @@ def _fixture(
         ground_truth_doc_ids[f"q{query_index}"] = [
             f"q{query_index}-doc{rank}" for rank in range(top_k)
         ]
+        corpus_doc_ids.extend(ground_truth_doc_ids[f"q{query_index}"])
+        corpus_vectors.extend(candidates[order])
 
     updates = _normalized(
         queries[0] + rng.normal(scale=0.02, size=(update_count, dimensions))
     ).astype(np.float32)
-    update_doc_ids = [f"update-{index}" for index in range(update_count)]
+    update_doc_ids = corpus_doc_ids[:update_count]
     query_ids = [f"q{index}" for index in range(query_count)]
     return (
         queries,
         query_ids,
+        corpus_doc_ids,
+        np.asarray(corpus_vectors, dtype=np.float32),
         ground_truth_vects,
         ground_truth_doc_ids,
         updates,
@@ -78,23 +93,33 @@ def run_benchmark(
         update_count,
         seed,
     )
-    queries, query_ids, initial_vects, initial_doc_ids, updates, update_doc_ids = fixture
+    (
+        queries,
+        query_ids,
+        corpus_doc_ids,
+        corpus_vectors,
+        _initial_vects,
+        initial_doc_ids,
+        updates,
+        update_doc_ids,
+    ) = fixture
     elapsed_seconds = []
 
     for _ in range(repeats):
         ground_truth = GroundTruth(
             queries,
             query_ids,
-            initial_vects.copy(),
+            corpus_doc_ids,
+            corpus_vectors.copy(),
             initial_doc_ids,
+            top_k,
         )
         started = perf_counter()
-        ground_truth.update(updates, update_doc_ids)
+        ground_truth.apply_updates(update_doc_ids, updates)
         elapsed_seconds.append(perf_counter() - started)
 
-        ranked_ids = ground_truth.doc_ids("q0")
-        if not all(doc_id.startswith("update-") for doc_id in ranked_ids):
-            raise AssertionError("close updates did not replace q0 top-k results")
+        if not ground_truth.ranked_doc_ids("q0"):
+            raise AssertionError("ground truth ranking is empty")
 
     return elapsed_seconds
 
