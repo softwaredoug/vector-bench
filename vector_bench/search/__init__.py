@@ -33,6 +33,7 @@ def search(
     rounds: int = 1,
     warmup_rounds: int = 0,
     verbose: str | None = None,
+    enforce_query_version: bool = False,
 ) -> None:
     """Run all judged queries and print per-query and average metrics."""
     if top_k <= 0:
@@ -83,6 +84,7 @@ def search(
         skip_on_backpressure,
         warmup_rounds * len(query_ids),
         verbose,
+        enforce_query_version,
     )
     asyncio.run(loop.run())
 
@@ -105,6 +107,7 @@ class SearchBenchmarkLoop:
         skip_on_backpressure: int,
         warmup_queries: int,
         verbose: str | None,
+        enforce_query_version: bool = False,
     ) -> None:
         self.vectors_client = VectorsClient(ip_addr="127.0.0.1", port=port)
         self.ground_truth = ground_truth
@@ -119,6 +122,7 @@ class SearchBenchmarkLoop:
         self.skip_on_backpressure = skip_on_backpressure
         self.warmup_queries = warmup_queries
         self.verbose = verbose
+        self.enforce_query_version = enforce_query_version
         self.query_exhausted = False
         self.query_index = 0
         self.results: list[tuple[str, float, float | None]] = []
@@ -132,6 +136,7 @@ class SearchBenchmarkLoop:
         self.warmup_pending = set()
         self.warmup_complete = warmup_queries == 0
         self.in_flight = {}
+        self.query_versions = {}
         self.query_number = 0
         self.update_number = 0
         self.next_query_due = 0.0
@@ -250,13 +255,12 @@ class SearchBenchmarkLoop:
             task = asyncio.create_task(
                 _query(
                     self.vectors_client,
-                    self.ground_truth,
                     query_id,
                     query_vector,
                     self.top_k,
-                    self.ground_truth.version,
                 )
             )
+            self.query_versions[task] = self.ground_truth.version
             self.in_flight[task] = (
                 "query",
                 self.query_number >= self.warmup_queries,
@@ -313,7 +317,15 @@ class SearchBenchmarkLoop:
         for task in done:
             kind, measured, operation_number = self.in_flight.pop(task)
             if kind == "query":
-                query_id, latency, recall = task.result()
+                query_id, latency, retrieved_doc_ids = task.result()
+                query_version = self.query_versions.pop(task)
+                recall = self.ground_truth.recall(
+                    str(query_id),
+                    retrieved_doc_ids[: self.top_k],
+                    version=(
+                        query_version if self.enforce_query_version else None
+                    ),
+                )
                 if not measured:
                     self.warmup_pending.discard(task)
                 self.stats_results.append((query_id, latency, recall))
@@ -537,20 +549,15 @@ def _log_operation(
 
 async def _query(
     vectors_client: VectorsClient,
-    ground_truth: GroundTruth,
     query_id: str,
     query_vector: np.ndarray,
     top_k: int,
-    version: int,
-) -> tuple[str, float, float | None]:
+) -> tuple[str, float, list[str]]:
     """Run one query and calculate its latency and recall."""
     retrieved_doc_ids, latency = await vectors_client.query(
         query_id, query_vector, top_k=top_k
     )
-    recall = ground_truth.recall(
-        str(query_id), retrieved_doc_ids[:top_k], version=version
-    )
-    return query_id, latency, recall
+    return query_id, latency, retrieved_doc_ids
 
 
 async def _update(

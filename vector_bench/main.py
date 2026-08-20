@@ -28,6 +28,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--warmup-rounds", type=int, default=0)
     parser.add_argument(
+        "--enforce-query-version",
+        action="store_true",
+        help="exclude recall for queries completed after an index version change",
+    )
+    parser.add_argument(
         "--verbose",
         nargs="?",
         const="all",
@@ -78,6 +83,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             rounds=args.rounds,
             warmup_rounds=args.warmup_rounds,
             verbose=args.verbose,
+            enforce_query_version=args.enforce_query_version,
         )
 
 
