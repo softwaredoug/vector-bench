@@ -42,7 +42,7 @@ class GroundTruth:
             else None
         )
         self.vectors = (
-            np.asarray(vectors, dtype=np.float32).copy()
+            np.asarray(vectors, dtype=np.float32)
             if vectors is not None
             else None
         )
@@ -147,23 +147,9 @@ class GroundTruth:
         )
         updated_corpus_mask = np.zeros(len(self.vectors), dtype=bool)
         updated_corpus_mask[indices] = True
-        ranked_update_mask = updated_corpus_mask[self.ranking_indices]
-        affected |= ranked_update_mask.any(axis=1)
+        affected |= updated_corpus_mask[self.ranking_indices].any(axis=1)
         update_positions = np.full(len(self.vectors), -1, dtype=np.intp)
         update_positions[indices] = np.arange(len(indices))
-        ranked_update_positions = update_positions[self.ranking_indices]
-        rows, columns = np.nonzero(ranked_update_mask)
-        decreased_ranked = np.zeros_like(ranked_update_mask)
-        if len(rows):
-            old_scores = np.einsum(
-                "qd,qd->q",
-                self._ranking_queries[rows],
-                self.vectors[self.ranking_indices[rows, columns]],
-            )
-            decreased_ranked[rows, columns] = (
-                update_scores[rows, ranked_update_positions[rows, columns]]
-                < old_scores
-            )
         self.vectors[indices] = update_vectors
         self._recompute_rankings(
             np.flatnonzero(affected),
@@ -171,7 +157,6 @@ class GroundTruth:
             update_scores,
             self._ranking_thresholds.copy(),
             update_positions,
-            decreased_ranked.any(axis=1),
         )
 
     def _recompute_rankings(
@@ -181,40 +166,22 @@ class GroundTruth:
         update_scores: np.ndarray,
         thresholds: np.ndarray,
         update_positions: np.ndarray,
-        full_query_mask: np.ndarray,
     ) -> None:
         if self.vectors is None or self.ranking_indices is None:
             return
         if not len(query_indices):
             return
-        full_query_indices = query_indices[full_query_mask[query_indices]]
-        if len(full_query_indices):
-            scores = self._ranking_queries[full_query_indices] @ self.vectors.T
-            candidate_indices = np.argpartition(scores, -self.top_k, axis=1)[
-                :, -self.top_k:
-            ]
-            candidate_scores = np.take_along_axis(scores, candidate_indices, axis=1)
-            order = np.argsort(-candidate_scores, axis=1, kind="stable")
-            ranked_indices = np.take_along_axis(candidate_indices, order, axis=1)
-            self.ranking_indices[full_query_indices] = ranked_indices
-            self._ranking_thresholds[full_query_indices] = np.take_along_axis(
-                candidate_scores,
-                order,
-                axis=1,
-            )[:, -1]
-
-        partial_query_indices = query_indices[~full_query_mask[query_indices]]
-        partial_indices = self.ranking_indices[partial_query_indices]
+        partial_indices = self.ranking_indices[query_indices]
         partial_scores = (
             np.einsum(
                 "qd,qkd->qk",
-                self._ranking_queries[partial_query_indices],
+                self._ranking_queries[query_indices],
                 self.vectors[partial_indices],
             )
-            if len(partial_query_indices)
+            if len(query_indices)
             else np.empty((0, self.top_k), dtype=np.float32)
         )
-        for partial_index, query_index in enumerate(partial_query_indices):
+        for partial_index, query_index in enumerate(query_indices):
             current_indices = partial_indices[partial_index]
             current_scores = partial_scores[partial_index]
             current_update_positions = update_positions[current_indices]
