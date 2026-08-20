@@ -270,13 +270,18 @@ class SearchBenchmarkLoop:
     def _schedule_updates(self) -> None:
         """Schedule one update batch."""
         assert self.update_procedure is not None
-        doc_ids, corpus_indices, vectors = self.ground_truth.update(
+        doc_ids, new_vectors, original_vectors = self.ground_truth.update(
             self.update_procedure,
             self.rng,
             self.update_count,
         )
         task = asyncio.create_task(
-            _update(self.vectors_client, doc_ids, corpus_indices, vectors)
+            _update(
+                self.vectors_client,
+                doc_ids,
+                new_vectors,
+                original_vectors,
+            )
         )
         self.in_flight[task] = (
             "update",
@@ -331,14 +336,7 @@ class SearchBenchmarkLoop:
                     )
                 continue
 
-            doc_ids, corpus_indices, vectors, latency = task.result()
-            final_updates = dict(zip(doc_ids, vectors))
-            updated_doc_ids = list(final_updates)
-            updated_vectors = np.asarray(
-                [final_updates[doc_id] for doc_id in updated_doc_ids],
-                dtype=np.float32,
-            )
-            self.ground_truth.apply_updates(corpus_indices, updated_vectors)
+            doc_ids, _new_vectors, _original_vectors, latency = task.result()
             self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
             self.stats_update_documents += len(doc_ids)
@@ -549,9 +547,17 @@ async def _query(
 
 
 async def _update(
-    vectors_client: VectorsClient, doc_ids: list[str], corpus_indices: np.ndarray,
-    vectors: np.ndarray
+    vectors_client: VectorsClient,
+    doc_ids: list[str],
+    new_vectors: np.ndarray,
+    original_vectors: np.ndarray,
 ) -> tuple[list[str], np.ndarray, np.ndarray, float]:
-    """Send one batch of vector updates after a successful response."""
-    latency = await vectors_client.update(doc_ids, list(vectors))
-    return doc_ids, corpus_indices, vectors, latency
+    """Send a batch update, then restore the original vectors."""
+    update_latency = await vectors_client.update(doc_ids, list(new_vectors))
+    restore_latency = await vectors_client.update(doc_ids, list(original_vectors))
+    return (
+        doc_ids,
+        new_vectors,
+        original_vectors,
+        update_latency + restore_latency,
+    )

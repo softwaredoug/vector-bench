@@ -7,6 +7,8 @@ from typing import cast
 
 import numpy as np
 
+from time import perf_counter
+
 
 class GroundTruth:
     """Own the benchmark corpus and its current query rankings."""
@@ -36,6 +38,11 @@ class GroundTruth:
             for query_id_value in unique_query_indices
         ]
         self._ranking_query_ids = np.asarray(unique_query_indices)
+        # Get doc_ids of all query ground truths
+        all_query_top_doc_ids = [
+            initial_doc_ids[query_id][:top_k] for query_id in self._ranking_query_ids
+        ]
+        self.all_query_top_doc_ids = set(all_doc_id for doc_ids in all_query_top_doc_ids for all_doc_id in doc_ids)
         self._ranking_queries = self.queries[first_indices]
         self.doc_ids = (
             np.asarray([str(doc_id) for doc_id in doc_ids])
@@ -72,6 +79,11 @@ class GroundTruth:
             ],
             dtype=np.intp,
         )
+        self.legal_update_indices = np.setdiff1d(
+            np.arange(len(self.doc_ids), dtype=np.intp),
+            np.unique(self.ranking_indices),
+        )
+        self.legal_update_doc_ids = self.doc_ids[self.legal_update_indices]
         self._fallback_doc_ids = {}
 
     def update(
@@ -88,8 +100,13 @@ class GroundTruth:
         if update_count <= 0:
             raise ValueError("update_count must be greater than zero")
 
-        corpus_indices = rng.choice(len(self.doc_ids), size=update_count, replace=False)
+        corpus_indices = rng.choice(
+            self.legal_update_indices,
+            size=update_count,
+            replace=False,
+        )
         selected = self.vectors[corpus_indices]
+        original = selected.copy()
         if procedure == "none":
             updated = selected.copy()
         elif procedure == "random":
@@ -102,7 +119,11 @@ class GroundTruth:
             dimensions = rng.integers(self.vectors.shape[1], size=update_count)
             updated[np.arange(update_count), dimensions] += 0.01
             updated /= np.linalg.norm(updated, axis=1, keepdims=True)
-        return [str(doc_id) for doc_id in self.doc_ids[corpus_indices]], corpus_indices, updated
+        return (
+            [str(doc_id) for doc_id in self.doc_ids[corpus_indices]],
+            updated,
+            original,
+        )
 
     def brute_force_ground_truth(
         self,
@@ -124,6 +145,7 @@ class GroundTruth:
         updated_vectors: np.ndarray
     ):
         """Brute force apply updates."""
+        start = perf_counter()
         vectors = cast(np.ndarray, self.vectors)
         ranking_indices = cast(np.ndarray, self.ranking_indices)
         vectors[corpus_indices] = updated_vectors
@@ -131,6 +153,8 @@ class GroundTruth:
         for query_id in self._ranking_query_ids:
             top_ids_desc = self.brute_force_ground_truth(query_id)
             ranking_indices[np.flatnonzero(self._ranking_query_ids == query_id)] = top_ids_desc
+        stop = perf_counter()
+        print(f"Re-ranking all queries took {stop - start:.3f} seconds.")
 
     def ranked_doc_ids(self, query_id: str) -> list[str]:
         """Return the current ranked document IDs for a query."""

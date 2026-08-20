@@ -167,20 +167,20 @@ def test_none_update_procedure_preserves_the_selected_vector():
     ground_truth = GroundTruth(
         np.array([[1, 0]], dtype=np.float32),
         ["q1"],
-        ["doc-a"],
-        vector,
+        ["doc-a", "doc-b"],
+        np.vstack((vector, np.array([[3, 4]], dtype=np.float32))),
         {"q1": ["doc-a"]},
         top_k=1,
     )
-    doc_ids, corpus_indices, updated = ground_truth.update(
+    doc_ids, updated, original = ground_truth.update(
         "none",
         np.random.default_rng(1),
         update_count=1,
     )
 
-    assert doc_ids == ["doc-a"]
-    np.testing.assert_array_equal(corpus_indices, np.array([0], dtype=np.intp))
-    np.testing.assert_array_equal(updated, vector)
+    assert doc_ids == ["doc-b"]
+    np.testing.assert_array_equal(updated, np.array([[3, 4]], dtype=np.float32))
+    np.testing.assert_array_equal(original, np.array([[3, 4]], dtype=np.float32))
 
 
 def test_summary_marks_warmup_statistics(capsys):
