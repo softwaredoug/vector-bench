@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from time import perf_counter
 from typing import TextIO
 import numpy as np
+from .ground_truth import GroundTruth
 from .vectors_client import VectorsClient
 
 from ..runner import StudentProcess
@@ -18,7 +19,7 @@ def search(
     student: StudentProcess,
     query_ids: Sequence[str],
     query_vectors: np.ndarray,
-    ground_truth: dict[str, list[str]],
+    ground_truth_doc_ids: dict[str, list[str]],
     top_k: int,
     output: TextIO | None = None,
     query_tick: int = 200,
@@ -62,10 +63,28 @@ def search(
 
     repeated_query_ids = list(query_ids) * rounds
     repeated_query_vectors = np.tile(query_vectors, (rounds, 1))
+    ground_truth_vects = None
+    if update_tick is not None and update_procedure != "none":
+        assert doc_ids is not None and doc_vectors is not None
+        vectors_by_doc_id = dict(zip(doc_ids, np.asarray(doc_vectors)))
+        ground_truth_vects = np.asarray(
+            [
+                [
+                    vectors_by_doc_id[doc_id]
+                    for doc_id in ground_truth_doc_ids.get(str(query_id), [])[:top_k]
+                ]
+                for query_id in repeated_query_ids
+            ],
+            dtype=np.float32,
+        )
+    ground_truth = GroundTruth(
+        repeated_query_vectors,
+        repeated_query_ids,
+        ground_truth_vects,
+        ground_truth_doc_ids,
+    )
     loop = SearchBenchmarkLoop(
         student.port,
-        repeated_query_ids,
-        repeated_query_vectors,
         ground_truth,
         top_k,
         query_tick,
@@ -90,9 +109,7 @@ class SearchBenchmarkLoop:
     def __init__(
         self,
         port: int,
-        query_ids: Sequence[str],
-        query_vectors: np.ndarray,
-        ground_truth: dict[str, list[str]],
+        ground_truth: GroundTruth,
         top_k: int,
         query_tick: int,
         query_count: int,
@@ -106,8 +123,6 @@ class SearchBenchmarkLoop:
         verbose: str | None,
     ) -> None:
         self.vectors_client = VectorsClient(ip_addr="127.0.0.1", port=port)
-        self.query_ids = list(query_ids)
-        self.query_vectors = np.asarray(query_vectors, dtype=np.float32)
         self.ground_truth = ground_truth
         self.top_k = top_k
         self.query_tick_seconds = query_tick / 1000
@@ -148,33 +163,6 @@ class SearchBenchmarkLoop:
             if doc_ids and doc_vectors is not None
             else {}
         )
-        unique_query_vectors = {}
-        for query_id, query_vector in zip(query_ids, query_vectors):
-            unique_query_vectors.setdefault(str(query_id), query_vector)
-        self.ground_truth_query_ids = np.asarray(
-            list(unique_query_vectors), dtype=object
-        )
-        self.ground_truth_queries = np.asarray(
-            list(unique_query_vectors.values()), dtype=np.float32
-        )
-        if update_tick is not None and update_procedure != "none":
-            self.ground_truth_scores = _ground_truth_scores(
-                self.ground_truth_query_ids,
-                self.ground_truth_queries,
-                ground_truth,
-                self.vectors_by_doc_id,
-                top_k,
-            )
-            self.ground_truth_thresholds: np.ndarray = _ground_truth_thresholds(
-                self.ground_truth_query_ids,
-                self.ground_truth_queries,
-                ground_truth,
-                self.vectors_by_doc_id,
-                top_k,
-            )
-        else:
-            self.ground_truth_scores = np.empty((0, 0), dtype=np.float32)
-            self.ground_truth_thresholds = np.empty(0, dtype=np.float32)
 
     async def run(self) -> list[tuple[str, float, float]]:
         """Run the benchmark until every query and update has completed."""
@@ -274,16 +262,19 @@ class SearchBenchmarkLoop:
 
     def _schedule_queries(self) -> None:
         """Schedule one query batch and update query exhaustion state."""
-        end = min(self.query_index + self.query_count, len(self.query_ids))
+        end = min(
+            self.query_index + self.query_count,
+            len(self.ground_truth.query_ids),
+        )
         for query_index in range(self.query_index, end):
-            query_id = self.query_ids[query_index]
-            query_vector = self.query_vectors[query_index]
+            query_id = self.ground_truth.query_ids[query_index]
+            query_vector = self.ground_truth.queries[query_index]
             task = asyncio.create_task(
                 _query(
                     self.vectors_client,
+                    self.ground_truth,
                     query_id,
                     query_vector,
-                    self.ground_truth.get(str(query_id), [])[: self.top_k],
                     self.top_k,
                 )
             )
@@ -296,7 +287,7 @@ class SearchBenchmarkLoop:
                 self.warmup_pending.add(task)
             self.query_number += 1
         self.query_index = end
-        self.query_exhausted = self.query_index >= len(self.query_ids)
+        self.query_exhausted = self.query_index >= len(self.ground_truth.query_ids)
 
     def _schedule_updates(self) -> None:
         """Schedule one update batch."""
@@ -374,16 +365,7 @@ class SearchBenchmarkLoop:
             for doc_id, vector in zip(updated_doc_ids, updated_vectors):
                 self.vectors_by_doc_id[doc_id] = vector
             if self.update_procedure != "none":
-                _update_ground_truth(
-                    self.ground_truth_queries,
-                    self.ground_truth_query_ids,
-                    self.ground_truth,
-                    self.ground_truth_thresholds,
-                    self.ground_truth_scores,
-                    updated_doc_ids,
-                    updated_vectors,
-                    self.top_k,
-                )
+                self.ground_truth.update(updated_vectors, updated_doc_ids)
             self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
             self.stats_update_documents += len(doc_ids)
@@ -580,16 +562,16 @@ def _log_operation(
 
 async def _query(
     vectors_client: VectorsClient,
+    ground_truth: GroundTruth,
     query_id: str,
     query_vector: np.ndarray,
-    expected_doc_ids: Sequence[str],
     top_k: int,
 ) -> tuple[str, float, float]:
     """Run one query and calculate its latency and recall."""
     retrieved_doc_ids, latency = await vectors_client.query(
         query_id, query_vector, top_k=top_k
     )
-    recall = _recall(retrieved_doc_ids[:top_k], expected_doc_ids)
+    recall = ground_truth.recall(str(query_id), retrieved_doc_ids[:top_k])
     return query_id, latency, recall
 
 
@@ -637,97 +619,3 @@ async def _update(
     """Send one batch of vector updates after a successful response."""
     latency = await vectors_client.update(doc_ids, vectors)
     return doc_ids, vectors, latency
-
-
-def _ground_truth_thresholds(
-    query_ids: np.ndarray,
-    queries: np.ndarray,
-    ground_truth: dict[str, list[str]],
-    vectors_by_doc_id: dict[str, np.ndarray],
-    top_k: int,
-) -> np.ndarray:
-    """Calculate each query's current top-k inclusion threshold."""
-    thresholds = np.full(len(query_ids), -np.inf, dtype=np.float32)
-    for query_index, (query_id, query_vector) in enumerate(zip(query_ids, queries)):
-        query_id = str(query_id)
-        ranked_ids = ground_truth.get(query_id, [])[:top_k]
-        thresholds[query_index] = (
-            min(
-                float(np.dot(query_vector, vectors_by_doc_id[doc_id]))
-                for doc_id in ranked_ids
-            )
-            if len(ranked_ids) == top_k
-            else -np.inf
-        )
-    return thresholds
-
-
-def _ground_truth_scores(
-    query_ids: np.ndarray,
-    queries: np.ndarray,
-    ground_truth: dict[str, list[str]],
-    vectors_by_doc_id: dict[str, np.ndarray],
-    top_k: int,
-) -> np.ndarray:
-    """Calculate the current scores for each query's ranked documents."""
-    scores = np.full((len(query_ids), top_k), -np.inf, dtype=np.float32)
-    for query_index, (query_id, query_vector) in enumerate(zip(query_ids, queries)):
-        for rank, doc_id in enumerate(ground_truth.get(str(query_id), [])[:top_k]):
-            scores[query_index, rank] = np.dot(
-                query_vector, vectors_by_doc_id[doc_id]
-            )
-    return scores
-
-
-def _update_ground_truth(
-    queries: np.ndarray,
-    query_ids: np.ndarray,
-    ground_truth: dict[str, list[str]],
-    thresholds: np.ndarray,
-    ground_truth_scores: np.ndarray,
-    updated_doc_ids: list[str],
-    updated_vectors: np.ndarray,
-    top_k: int,
-) -> None:
-    """Apply a successful update batch to the in-memory rankings."""
-    dot_products = queries @ updated_vectors.T
-    changed = dot_products > thresholds[:, np.newaxis]
-    ranked_matrix = np.asarray(
-        [ground_truth.get(str(query_id), [])[:top_k] for query_id in query_ids],
-        dtype=object,
-    )
-    already_ranked = (
-        ranked_matrix[:, :, np.newaxis]
-        == np.asarray(updated_doc_ids, dtype=object)[np.newaxis, np.newaxis, :]
-    ).any(axis=1)
-    changed |= already_ranked
-    for query_index, update_index in zip(*np.nonzero(changed)):
-        query_id = str(query_ids[query_index])
-        updated_doc_id = updated_doc_ids[int(update_index)]
-        ranked_ids = ground_truth.get(query_id, [])[:top_k]
-        if not ranked_ids:
-            continue
-        candidate_score = float(dot_products[query_index, update_index])
-        candidate_ids = list(ranked_ids)
-        candidate_scores = ground_truth_scores[query_index].copy()
-        if updated_doc_id in candidate_ids:
-            candidate_scores[candidate_ids.index(updated_doc_id)] = candidate_score
-        else:
-            candidate_ids.append(updated_doc_id)
-            candidate_scores = np.append(candidate_scores, candidate_score)
-        order = np.argsort(-candidate_scores, kind="stable")[:top_k]
-        ranked_ids = [candidate_ids[int(index)] for index in order]
-        ranked_scores = candidate_scores[order]
-        ground_truth[query_id] = ranked_ids
-        ground_truth_scores[query_index] = -np.inf
-        ground_truth_scores[query_index, : len(ranked_scores)] = ranked_scores
-        thresholds[query_index] = (
-            float(ranked_scores[-1]) if len(ranked_scores) == top_k else -np.inf
-        )
-
-
-def _recall(retrieved_doc_ids: Sequence[str], expected_doc_ids: Sequence[str]) -> float:
-    """Calculate top-k recall as overlap divided by true top-k count."""
-    if not expected_doc_ids:
-        return 0.0
-    return len(set(retrieved_doc_ids) & set(expected_doc_ids)) / len(expected_doc_ids)

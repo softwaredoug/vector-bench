@@ -1,3 +1,4 @@
+import asyncio
 from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
@@ -9,9 +10,10 @@ from vector_bench.search import (
     SearchBenchmarkLoop,
     _log_summary,
     _make_update,
-    _update_ground_truth,
+    _query,
     search,
 )
+from vector_bench.search.ground_truth import GroundTruth
 
 
 @patch(
@@ -85,8 +87,11 @@ def test_search_streams_rounds_and_marks_warmup_queries(mock_loop):
     )
 
     call_args = mock_loop.call_args.args
-    assert call_args[1] == ["q1", "q1", "q1"]
-    np.testing.assert_array_equal(call_args[2], np.array([[1, 2], [1, 2], [1, 2]]))
+    assert call_args[1].query_ids.tolist() == ["q1", "q1", "q1"]
+    np.testing.assert_array_equal(
+        call_args[1].queries,
+        np.array([[1, 2], [1, 2], [1, 2]]),
+    )
     assert call_args[-2] == 2
     assert call_args[-1] == "query"
 
@@ -115,25 +120,45 @@ def test_search_logs_warmup_queries_without_aggregating_them(mock_query, capsys)
     assert "(N/A)" not in logs[1]
 
 
-def test_update_ground_truth_skips_vectors_below_cached_threshold():
-    query_ids = np.array(["q1"], dtype=object)
-    query_vectors = np.array([[1, 0]], dtype=np.float32)
-    ground_truth = {"q1": ["doc-a"]}
-    thresholds = np.array([1.0], dtype=np.float32)
-
-    _update_ground_truth(
-        query_vectors,
-        query_ids,
-        ground_truth,
-        thresholds,
-        np.array([[1.0]], dtype=np.float32),
-        ["doc-b"],
-        np.array([[0, 1]], dtype=np.float32),
+def test_search_loop_uses_ground_truth_for_updates():
+    loop = SearchBenchmarkLoop(
+        1234,
+        GroundTruth(
+            np.array([[1, 0]], dtype=np.float32),
+            ["q1"],
+            np.array([[[1, 0]]], dtype=np.float32),
+            {"q1": ["doc-a"]},
+        ),
         top_k=1,
+        query_tick=200,
+        query_count=1,
+        doc_ids=["doc-a"],
+        doc_vectors=np.array([[1, 0]], dtype=np.float32),
+        update_tick=100,
+        update_count=1,
+        update_procedure="random",
+        skip_on_backpressure=20,
+        warmup_queries=0,
+        verbose=None,
     )
 
-    assert ground_truth == {"q1": ["doc-a"]}
-    np.testing.assert_array_equal(thresholds, np.array([1.0], dtype=np.float32))
+    assert isinstance(loop.ground_truth, GroundTruth)
+
+
+def test_query_uses_ground_truth_to_calculate_recall():
+    vectors_client = AsyncMock()
+    vectors_client.query.return_value = (["doc-a"], 0.01)
+    query_vector = np.array([1, 0], dtype=np.float32)
+    ground_truth = GroundTruth(
+        np.array([query_vector]),
+        ["q1"],
+        np.array([[[1, 0], [0, 1]]], dtype=np.float32),
+        {"q1": ["doc-a", "doc-b"]},
+    )
+
+    result = asyncio.run(_query(vectors_client, ground_truth, "q1", query_vector, 2))
+
+    assert result == ("q1", 0.01, 0.5)
 
 
 def test_none_update_procedure_preserves_the_selected_vector():
