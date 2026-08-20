@@ -204,6 +204,26 @@ def test_summary_marks_warmup_statistics(capsys):
     assert summary.endswith("(warmup)")
 
 
+@patch("vector_bench.search.perf_counter", return_value=10.0)
+def test_warmup_reset_restarts_rolling_benchmark_timer(mock_perf_counter):
+    loop = object.__new__(SearchBenchmarkLoop)
+    loop.warmup_complete = False
+    loop.query_number = 2
+    loop.warmup_queries = 1
+    loop.warmup_pending = set()
+    loop.benchmark_started = 1.0
+    loop.stats_results = [("q1", 0.1, 1.0)]
+    loop.stats_update_latencies = [0.1]
+    loop.stats_update_documents = 1
+    loop.stats_query_drifts = [0.1]
+    loop.stats_update_drifts = [0.1]
+
+    loop._maybe_finish_warmup()
+
+    assert loop.benchmark_started == 10.0
+    mock_perf_counter.assert_called_once_with()
+
+
 def test_scheduler_skips_query_and_update_ticks_under_backpressure(capsys):
     loop = object.__new__(SearchBenchmarkLoop)
     loop.query_exhausted = False

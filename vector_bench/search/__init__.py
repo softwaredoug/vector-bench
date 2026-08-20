@@ -47,6 +47,8 @@ def search(
         raise ValueError("update_tick requires scheduled queries")
     if update_count <= 0:
         raise ValueError("update_count must be greater than zero")
+    if update_tick is not None and update_procedure is None:
+        update_procedure = "random"
     if update_tick is not None and (not doc_ids or doc_vectors is None):
         raise ValueError("Document IDs and vectors are required for updates")
     if update_tick is not None and update_procedure not in {"none", "random", "tweak"}:
@@ -361,6 +363,7 @@ class SearchBenchmarkLoop:
             and not self.warmup_pending
         ):
             self.warmup_complete = True
+            self.benchmark_started = perf_counter()
             self.stats_results.clear()
             self.stats_update_latencies.clear()
             self.stats_update_documents = 0
