@@ -235,7 +235,6 @@ def test_benchmark_runs_scheduled_updates_with_queries(
     assert "pu=" in captured.err
     query_logs = [line for line in captured.err.splitlines() if "-- Query:" in line]
     assert len(query_logs) == 4
-    assert all("(N/A)" not in line for line in query_logs)
     summary = next(line for line in captured.err.splitlines() if "Summary:" in line)
     match = re.search(r"avg_query_recall=([0-9.]+)", summary)
     assert match is not None

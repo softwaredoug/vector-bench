@@ -36,8 +36,10 @@ def test_ground_truth_recomputes_all_rankings_after_updates():
     ground_truth.apply_updates(
         ["doc3", "doc4"],
         np.array([[0.95, 0.1], [0.0, 0.9]], dtype=np.float32),
+        version=1,
     )
 
+    assert ground_truth.version == 1
     assert ground_truth.ranked_doc_ids("query1") == ["doc1", "doc3"]
     assert ground_truth.ranked_doc_ids("query2") == ["doc4", "doc3"]
 
@@ -65,6 +67,7 @@ def test_ground_truth_recall_calculates_top_k_overlap():
 
     assert ground_truth.recall("query1", ["doc1"]) == 0.5
     assert ground_truth.recall("query1", ["unknown"]) == 0.0
+    assert ground_truth.recall("query1", ["doc1"], version=1) is None
 
 
 def test_ground_truth_updates_match_threshold_candidate_oracle():
@@ -98,7 +101,7 @@ def test_ground_truth_updates_match_threshold_candidate_oracle():
     )
     assert ground_truth.ranking_indices is not None
 
-    for _ in range(5):
+    for version in range(1, 6):
         update_indices = rng.integers(corpus_size, size=8)
         update_doc_ids = [corpus_doc_ids[index] for index in update_indices]
         update_vectors = rng.normal(size=(8, dimensions)).astype(np.float32)
@@ -136,7 +139,7 @@ def test_ground_truth_updates_match_threshold_candidate_oracle():
             expected_rankings.append(
                 candidate_indices[np.argsort(-scores, kind="stable")[:top_k]]
             )
-        ground_truth.apply_updates(update_doc_ids, update_vectors)
+        ground_truth.apply_updates(update_doc_ids, update_vectors, version=version)
 
         np.testing.assert_array_equal(
             ground_truth.ranking_indices,

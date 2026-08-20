@@ -9,7 +9,7 @@ from vector_bench.search.vectors_client import (
     _format_update_form_data,
     _post_form,
 )
-from vector_protocol import decode_updates, encode_updates
+from vector_protocol import decode_updates, encode_updates, encode_update_response
 
 
 def test_format_update_form_data_round_trips_ids_and_float32_vectors():
@@ -28,14 +28,14 @@ def test_format_update_form_data_round_trips_ids_and_float32_vectors():
 
 @patch("vector_bench.search.vectors_client._post_form", new_callable=AsyncMock)
 def test_update_posts_formatted_batch(mock_post):
-    mock_post.return_value = (b"", 0.125)
+    mock_post.return_value = (encode_update_response(7), 0.125)
     client = VectorsClient("127.0.0.1", 8080)
 
     latency = asyncio.run(
         client.update(["doc one"], [np.array([1, 2], dtype=np.int32)])
     )
 
-    assert latency == 0.125
+    assert latency == (0.125, 7)
     mock_post.assert_awaited_once_with(
         "127.0.0.1",
         8080,

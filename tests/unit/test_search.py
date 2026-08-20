@@ -157,7 +157,9 @@ def test_query_uses_ground_truth_to_calculate_recall():
         top_k=2,
     )
 
-    result = asyncio.run(_query(vectors_client, ground_truth, "q1", query_vector, 2))
+    result = asyncio.run(
+        _query(vectors_client, ground_truth, "q1", query_vector, 2, version=0)
+    )
 
     assert result == ("q1", 0.01, 0.5)
 

@@ -8,6 +8,7 @@ import numpy as np
 MAGIC = b"VBU1"
 _HEADER = struct.Struct("<4sII")
 _LENGTH = struct.Struct("<I")
+_VERSION = struct.Struct("<Q")
 
 
 def encode_updates(doc_ids: list[str], vectors: list[np.ndarray]) -> bytes:
@@ -59,3 +60,17 @@ def decode_updates(body: bytes) -> tuple[list[str], list[np.ndarray]]:
     matrix = np.frombuffer(body, dtype="<f4", count=count * dimensions, offset=offset)
     matrix = matrix.reshape((count, dimensions)).copy()
     return doc_ids, list(matrix)
+
+
+def encode_update_response(version: int) -> bytes:
+    """Encode the index version returned after a successful update."""
+    if version < 0:
+        raise ValueError("version must be non-negative")
+    return _VERSION.pack(version)
+
+
+def decode_update_response(body: bytes) -> int:
+    """Decode the index version returned after a successful update."""
+    if len(body) != _VERSION.size:
+        raise ValueError("update response must contain one uint64 version")
+    return _VERSION.unpack(body)[0]
