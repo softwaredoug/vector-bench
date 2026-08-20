@@ -19,7 +19,7 @@ from vector_bench.search import (
     new_callable=AsyncMock,
     return_value=(["doc-a", "doc-b"], 0.01),
 )
-def test_search_prints_query_and_average_metrics(mock_post_query):
+def test_search_reports_metrics_without_csv_output(mock_post_query, capsys):
     output = StringIO()
 
     search(
@@ -32,11 +32,8 @@ def test_search_prints_query_and_average_metrics(mock_post_query):
         verbose="all",
     )
 
-    rows = output.getvalue().splitlines()
-    assert rows[0].split(",")[0] == "q1"
-    assert float(rows[0].split(",")[2]) == 0.5
-    assert rows[1].startswith(",")
-    assert float(rows[1].split(",")[2]) == 0.5
+    assert output.getvalue() == ""
+    assert "Query:" in capsys.readouterr().err
     mock_post_query.assert_called_once()
     call_args = mock_post_query.call_args.args
     assert call_args[:2] == (1234, "q1")
@@ -164,12 +161,13 @@ def test_summary_marks_warmup_statistics(capsys):
     )
 
     summary = capsys.readouterr().err.rstrip()
+    assert "avg_query_recall=1.0000" in summary
     assert "avg_update_req_latency=0.050000s" in summary
     assert "avg_update_doc_latency=0.005000s" in summary
     assert summary.endswith("(warmup)")
 
 
-def test_scheduler_skips_query_and_update_ticks_under_backpressure():
+def test_scheduler_skips_query_and_update_ticks_under_backpressure(capsys):
     loop = object.__new__(SearchBenchmarkLoop)
     loop.query_exhausted = False
     loop.next_query_due = 0.0
@@ -188,6 +186,9 @@ def test_scheduler_skips_query_and_update_ticks_under_backpressure():
     loop._schedule_updates.assert_not_called()
     assert loop.next_query_due == 0.2
     assert loop.next_update_due == 0.2
+    warnings = capsys.readouterr().err.splitlines()
+    assert "skipping query tick" in warnings[0]
+    assert "skipping update tick" in warnings[1]
 
 
 def test_search_rejects_mismatched_query_ids_and_vectors():

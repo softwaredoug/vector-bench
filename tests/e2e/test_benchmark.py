@@ -80,14 +80,10 @@ def test_benchmark_main_replays_prepared_files(tmp_path, monkeypatch, capsys):
     )
 
     captured = capsys.readouterr()
-    output = captured.out.splitlines()
-    metrics = output[-11:]
-    assert len(metrics) == 11
-    assert metrics[-1].startswith(",")
-    assert all(len(row.split(",")) == 3 for row in metrics)
-    query_logs = [line for line in captured.err.splitlines() if "latency=" in line]
+    query_logs = [line for line in captured.err.splitlines() if "-- Query:" in line]
     assert len(query_logs) == 10
     assert all("qps=" in line for line in query_logs)
+    assert "Summary:" in captured.err
 
 
 def test_benchmark_sends_non_blocking_query_batches(
@@ -257,7 +253,7 @@ server.serve_forever()
     )
 
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[-1].startswith(",")
+    assert not any("," in line for line in captured.out.splitlines())
     assert "pq=" in captured.err
     assert "pu=" in captured.err
     query_logs = [line for line in captured.err.splitlines() if "-- Query:" in line]
@@ -310,6 +306,5 @@ def test_benchmark_repeats_rounds_and_ignores_warmups(
         ]
     )
 
-    output = capsys.readouterr().out.splitlines()[-3:]
-    assert len(output) == 3
-    assert output[-1].startswith(",")
+    captured = capsys.readouterr()
+    assert "Summary:" in captured.err

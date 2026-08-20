@@ -39,16 +39,7 @@ def test_main_searches_student_and_prints_recall_and_latency(
         ]
     )
 
-    output = capsys.readouterr().out.splitlines()
-    output = output[-11:]
-
-    assert len(output) == 11
-    average = output[-1].split(",")
-    first_result = output[0].split(",")
-    assert average[0] == ""
-    assert len(average) == 3
-    assert float(average[1]) >= 0
-    assert 0 <= float(average[2]) <= 1
-    assert len(first_result) == 3
-    assert float(first_result[1]) >= 0
-    assert 0 <= float(first_result[2]) <= 1
+    captured = capsys.readouterr()
+    assert "Summary:" in captured.err
+    assert "avg_query_latency=" in captured.err
+    assert "avg_query_recall=" in captured.err

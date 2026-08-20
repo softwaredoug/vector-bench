@@ -81,15 +81,9 @@ def search(
         warmup_rounds * len(query_ids),
         verbose,
     )
-    results = asyncio.run(loop.run())
+    asyncio.run(loop.run())
 
-    stream = output or sys.stdout
-    for query_id, latency, recall in results:
-        print(f"{query_id},{latency},{recall}", file=stream)
-
-    average_latency = sum(result[1] for result in results) / len(results)
-    average_recall = sum(result[2] for result in results) / len(results)
-    print(f",{average_latency},{average_recall}", file=stream)
+    # Results are reported through the live and final stderr summaries.
 
 
 class SearchBenchmarkLoop:
@@ -205,21 +199,26 @@ class SearchBenchmarkLoop:
                 )
                 self.next_summary_due += 5
 
-        if self.verbose is None:
-            _log_summary(
-                self.stats_results,
-                self.stats_update_latencies,
-                self.stats_update_documents,
-                self.benchmark_started,
-                self.in_flight,
-                warmup=not self.warmup_complete,
-            )
+        _log_summary(
+            self.stats_results,
+            self.stats_update_latencies,
+            self.stats_update_documents,
+            self.benchmark_started,
+            self.in_flight,
+            warmup=not self.warmup_complete,
+        )
         return self.results
 
     def _schedule_due_queries(self, now: float) -> None:
         """Schedule a query batch when its deadline has arrived."""
         if not self.query_exhausted and now >= self.next_query_due:
             if len(self.in_flight) > self.skip_on_backpressure:
+                print(
+                    f"WARNING: skipping query tick due to backpressure "
+                    f"(outstanding={len(self.in_flight)}, "
+                    f"threshold={self.skip_on_backpressure})",
+                    file=sys.stderr,
+                )
                 self.next_query_due += self.query_tick_seconds
                 return
             self._schedule_queries()
@@ -233,6 +232,12 @@ class SearchBenchmarkLoop:
             and now >= self.next_update_due
         ):
             if len(self.in_flight) > self.skip_on_backpressure:
+                print(
+                    f"WARNING: skipping update tick due to backpressure "
+                    f"(outstanding={len(self.in_flight)}, "
+                    f"threshold={self.skip_on_backpressure})",
+                    file=sys.stderr,
+                )
                 self.next_update_due += self.update_tick_seconds
                 return
             self._schedule_updates()
@@ -409,6 +414,11 @@ def _log_summary(
         if results
         else "N/A"
     )
+    query_recall = (
+        f"{sum(result[2] for result in results) / len(results):.4f}"
+        if results
+        else "N/A"
+    )
     update_request_latency = (
         f"{sum(update_latencies) / len(update_latencies):.6f}s"
         if update_latencies
@@ -423,7 +433,8 @@ def _log_summary(
     ups = update_documents / elapsed if elapsed else 0.0
     print(
         f"Summary: queries={len(results)} avg_query_latency={query_latency} "
-        f"qps={qps:.2f}, updates={update_documents} "
+        f"avg_query_recall={query_recall} qps={qps:.2f}, "
+        f"updates={update_documents} "
         f"avg_update_req_latency={update_request_latency} "
         f"avg_update_doc_latency={update_document_latency} ups={ups:.2f}, "
         f"pq={pending_queries} pu={pending_updates}"
