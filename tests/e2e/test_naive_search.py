@@ -349,19 +349,6 @@ def test_naive_search_updates_vectors(index_path):
         )
         with urlopen(request) as response:
             assert response.status == 200
-            assert struct.unpack("<Q", response.read())[0] == 1
-
-        request = Request(
-            f"http://127.0.0.1:{port}/update",
-            data=_binary_update_body(
-                ["doc-c"],
-                [[9, 0] + [0] * 18],
-            ),
-            headers={"Content-Type": "application/octet-stream"},
-            method="POST",
-        )
-        with urlopen(request) as response:
-            assert struct.unpack("<Q", response.read())[0] == 2
 
         request = Request(
             f"http://127.0.0.1:{port}/query",

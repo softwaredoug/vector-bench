@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 
-from vector_protocol import decode_update_response, encode_updates
+from vector_protocol import encode_updates
 
 
 def _format_update_form_data(
@@ -55,17 +55,17 @@ class VectorsClient:
 
     async def update(
         self, doc_ids: list[str], vectors: list[np.ndarray]
-    ) -> tuple[float, int]:
+    ) -> float:
         """POST one binary vector update batch."""
         body = _format_update_form_data(doc_ids, vectors)
-        response, latency = await _post_form(
+        _, latency = await _post_form(
             self.ip_addr,
             self.port,
             "/update",
             body,
             "application/octet-stream",
         )
-        return latency, decode_update_response(response)
+        return latency
 
     async def query(
         self, query_id: str, query_vector: np.ndarray, top_k: int

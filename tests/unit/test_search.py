@@ -91,9 +91,8 @@ def test_search_streams_rounds_and_marks_warmup_queries(mock_loop):
         call_args[1].queries,
         np.array([[1, 2], [1, 2], [1, 2]]),
     )
-    assert call_args[-3] == 2
-    assert call_args[-2] == "query"
-    assert call_args[-1] is False
+    assert call_args[-2] == 2
+    assert call_args[-1] == "query"
 
 
 @patch(
@@ -149,35 +148,18 @@ def test_query_uses_ground_truth_to_calculate_recall():
     vectors_client = AsyncMock()
     vectors_client.query.return_value = (["doc-a"], 0.01)
     query_vector = np.array([1, 0], dtype=np.float32)
-    result = asyncio.run(_query(vectors_client, "q1", query_vector, 2))
-
-    assert result == ("q1", 0.01, ["doc-a"])
-
-
-def test_search_loop_can_enforce_query_versions():
-    loop = SearchBenchmarkLoop(
-        1234,
-        GroundTruth(
-            np.array([[1, 0]], dtype=np.float32),
-            ["q1"],
-            ["doc-a"],
-            np.array([[1, 0]], dtype=np.float32),
-            {"q1": ["doc-a"]},
-            top_k=1,
-        ),
-        top_k=1,
-        query_tick=200,
-        query_count=1,
-        update_tick=None,
-        update_count=1,
-        update_procedure=None,
-        skip_on_backpressure=20,
-        warmup_queries=0,
-        verbose=None,
-        enforce_query_version=True,
+    ground_truth = GroundTruth(
+        np.array([query_vector]),
+        ["q1"],
+        ["doc-a", "doc-b"],
+        np.array([[1, 0], [0, 1]], dtype=np.float32),
+        {"q1": ["doc-a", "doc-b"]},
+        top_k=2,
     )
 
-    assert loop.enforce_query_version is True
+    result = asyncio.run(_query(vectors_client, ground_truth, "q1", query_vector, 2))
+
+    assert result == ("q1", 0.01, 0.5)
 
 
 def test_none_update_procedure_preserves_the_selected_vector():

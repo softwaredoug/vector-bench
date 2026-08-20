@@ -33,7 +33,6 @@ def search(
     rounds: int = 1,
     warmup_rounds: int = 0,
     verbose: str | None = None,
-    enforce_query_version: bool = False,
 ) -> None:
     """Run all judged queries and print per-query and average metrics."""
     if top_k <= 0:
@@ -84,7 +83,6 @@ def search(
         skip_on_backpressure,
         warmup_rounds * len(query_ids),
         verbose,
-        enforce_query_version,
     )
     asyncio.run(loop.run())
 
@@ -107,7 +105,6 @@ class SearchBenchmarkLoop:
         skip_on_backpressure: int,
         warmup_queries: int,
         verbose: str | None,
-        enforce_query_version: bool = False,
     ) -> None:
         self.vectors_client = VectorsClient(ip_addr="127.0.0.1", port=port)
         self.ground_truth = ground_truth
@@ -122,12 +119,11 @@ class SearchBenchmarkLoop:
         self.skip_on_backpressure = skip_on_backpressure
         self.warmup_queries = warmup_queries
         self.verbose = verbose
-        self.enforce_query_version = enforce_query_version
         self.query_exhausted = False
         self.query_index = 0
-        self.results: list[tuple[str, float, float | None]] = []
+        self.results: list[tuple[str, float, float]] = []
         self.update_latencies: list[float] = []
-        self.stats_results: list[tuple[str, float, float | None]] = []
+        self.stats_results: list[tuple[str, float, float]] = []
         self.stats_update_latencies: list[float] = []
         self.stats_update_documents = 0
         self.stats_query_drifts: list[float] = []
@@ -136,7 +132,6 @@ class SearchBenchmarkLoop:
         self.warmup_pending = set()
         self.warmup_complete = warmup_queries == 0
         self.in_flight = {}
-        self.query_versions = {}
         self.query_number = 0
         self.update_number = 0
         self.next_query_due = 0.0
@@ -147,7 +142,7 @@ class SearchBenchmarkLoop:
         self.benchmark_started = 0.0
         self.rng = np.random.default_rng()
 
-    async def run(self) -> list[tuple[str, float, float | None]]:
+    async def run(self) -> list[tuple[str, float, float]]:
         """Run the benchmark until every query and update has completed."""
         loop = asyncio.get_running_loop()
         self.benchmark_started = perf_counter()
@@ -255,12 +250,12 @@ class SearchBenchmarkLoop:
             task = asyncio.create_task(
                 _query(
                     self.vectors_client,
+                    self.ground_truth,
                     query_id,
                     query_vector,
                     self.top_k,
                 )
             )
-            self.query_versions[task] = self.ground_truth.version
             self.in_flight[task] = (
                 "query",
                 self.query_number >= self.warmup_queries,
@@ -317,15 +312,7 @@ class SearchBenchmarkLoop:
         for task in done:
             kind, measured, operation_number = self.in_flight.pop(task)
             if kind == "query":
-                query_id, latency, retrieved_doc_ids = task.result()
-                query_version = self.query_versions.pop(task)
-                recall = self.ground_truth.recall(
-                    str(query_id),
-                    retrieved_doc_ids[: self.top_k],
-                    version=(
-                        query_version if self.enforce_query_version else None
-                    ),
-                )
+                query_id, latency, recall = task.result()
                 if not measured:
                     self.warmup_pending.discard(task)
                 self.stats_results.append((query_id, latency, recall))
@@ -344,14 +331,14 @@ class SearchBenchmarkLoop:
                     )
                 continue
 
-            doc_ids, vectors, latency, version = task.result()
+            doc_ids, vectors, latency = task.result()
             final_updates = dict(zip(doc_ids, vectors))
             updated_doc_ids = list(final_updates)
             updated_vectors = np.asarray(
                 [final_updates[doc_id] for doc_id in updated_doc_ids],
                 dtype=np.float32,
             )
-            self.ground_truth.apply_updates(updated_doc_ids, updated_vectors, version)
+            self.ground_truth.apply_updates(updated_doc_ids, updated_vectors)
             self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
             self.stats_update_documents += len(doc_ids)
@@ -386,16 +373,15 @@ class SearchBenchmarkLoop:
 def _log_result(
     query_id: str,
     latency: float,
-    recall: float | None,
-    results: list[tuple[str, float, float | None]],
+    recall: float,
+    results: list[tuple[str, float, float]],
     benchmark_started: float,
     in_flight=None,
     measured: bool = True,
     query_number: int | None = None,
 ) -> None:
     average_latency = sum(result[1] for result in results) / len(results)
-    recalls = [result[2] for result in results if result[2] is not None]
-    average_recall = sum(recalls) / len(recalls) if recalls else None
+    average_recall = sum(result[2] for result in results) / len(results)
     _log_operation(
         "Query",
         query_number if query_number is not None else len(results),
@@ -409,7 +395,7 @@ def _log_result(
 
 
 def _log_summary(
-    results: list[tuple[str, float, float | None]],
+    results: list[tuple[str, float, float]],
     update_latencies: list[float],
     update_documents: int,
     query_drifts: list[float],
@@ -428,8 +414,11 @@ def _log_summary(
         if results
         else "N/A"
     )
-    recalls = [result[2] for result in results if result[2] is not None]
-    query_recall = f"{sum(recalls) / len(recalls):.4f}" if recalls else "N/A"
+    query_recall = (
+        f"{sum(result[2] for result in results) / len(results):.4f}"
+        if results
+        else "N/A"
+    )
     update_request_latency = (
         f"{sum(update_latencies) / len(update_latencies):.6f}s"
         if update_latencies
@@ -509,7 +498,7 @@ def _log_operation(
     measured_latencies: list[float],
     benchmark_started: float,
     in_flight,
-    recall: tuple[float | None, float | None] | None = None,
+    recall: tuple[float, float | None] | None = None,
     average_latency: float | None = None,
 ) -> None:
     """Print a consistent completion line for query and update operations."""
@@ -534,14 +523,11 @@ def _log_operation(
     )
     if recall is not None:
         current_recall, rolling_recall = recall
-        current_recall_text = (
-            f"{current_recall:.4f}" if current_recall is not None else "N/A"
-        )
         rolling_recall_text = (
             f"{rolling_recall:.4f}" if rolling_recall is not None else "N/A"
         )
         line += (
-            f" recall={current_recall_text} "
+            f" recall={current_recall:.4f} "
             f"({rolling_recall_text})"
         )
     print(line, file=sys.stderr)
@@ -549,20 +535,22 @@ def _log_operation(
 
 async def _query(
     vectors_client: VectorsClient,
+    ground_truth: GroundTruth,
     query_id: str,
     query_vector: np.ndarray,
     top_k: int,
-) -> tuple[str, float, list[str]]:
+) -> tuple[str, float, float]:
     """Run one query and calculate its latency and recall."""
     retrieved_doc_ids, latency = await vectors_client.query(
         query_id, query_vector, top_k=top_k
     )
-    return query_id, latency, retrieved_doc_ids
+    recall = ground_truth.recall(str(query_id), retrieved_doc_ids[:top_k])
+    return query_id, latency, recall
 
 
 async def _update(
     vectors_client: VectorsClient, doc_ids: list[str], vectors: np.ndarray
-) -> tuple[list[str], np.ndarray, float, int]:
+) -> tuple[list[str], np.ndarray, float]:
     """Send one batch of vector updates after a successful response."""
-    latency, version = await vectors_client.update(doc_ids, list(vectors))
-    return doc_ids, vectors, latency, version
+    latency = await vectors_client.update(doc_ids, list(vectors))
+    return doc_ids, vectors, latency

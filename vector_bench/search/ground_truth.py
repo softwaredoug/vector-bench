@@ -26,7 +26,6 @@ class GroundTruth:
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero")
         self.top_k = top_k
-        self.version = 0
 
         unique_query_indices = list(
             dict.fromkeys(str(query_id) for query_id in self.query_ids)
@@ -113,13 +112,10 @@ class GroundTruth:
         self,
         updated_doc_ids: Sequence[str],
         updated_vectors: np.ndarray,
-        version: int,
     ) -> None:
         """Apply successful corpus updates and rescore affected queries."""
         if self.doc_ids is None or self.vectors is None:
             raise ValueError("Corpus vectors are required for updates")
-        if version <= self.version:
-            raise ValueError("update version must increase monotonically")
         updated_vectors = np.asarray(updated_vectors, dtype=np.float32)
         if (
             updated_vectors.ndim != 2
@@ -162,7 +158,6 @@ class GroundTruth:
             self._ranking_thresholds.copy(),
             update_positions,
         )
-        self.version = version
 
     def _recompute_rankings(
         self,
@@ -222,15 +217,8 @@ class GroundTruth:
             raise ValueError(f"Query id {query_id} not found in ground truth.")
         return self.doc_ids[self.ranking_indices[query_index[0]]].tolist()
 
-    def recall(
-        self,
-        query_id: str,
-        result_doc_ids: list[str],
-        version: int | None = None,
-    ) -> float | None:
+    def recall(self, query_id: str, result_doc_ids: list[str]) -> float:
         """Calculate recall for a single query."""
-        if version is not None and version != self.version:
-            return None
         relevant_doc_ids = set(self.doc_ids_for_query(query_id))
         if not relevant_doc_ids:
             return 0.0

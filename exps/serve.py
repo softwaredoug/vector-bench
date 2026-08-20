@@ -14,7 +14,7 @@ from urllib.parse import parse_qs
 import h5py
 import numpy as np
 
-from vector_protocol import decode_updates, encode_update_response
+from vector_protocol import decode_updates
 
 MAX_TOP_K = 50
 TEST_UPDATE_INTERVAL = 20
@@ -150,7 +150,6 @@ def test_index(
 
 def make_query_handler(index: Index):
     """Create an HTTP handler with access to the in-memory document index."""
-    index_version = [0]
 
     class QueryHandler(BaseHTTPRequestHandler):
         """Handle query requests and optional vector updates."""
@@ -201,13 +200,9 @@ def make_query_handler(index: Index):
                 except (KeyError, ValueError) as error:
                     self.send_error(400, str(error))
                     return
-                index_version[0] += 1
-                response = encode_update_response(index_version[0])
                 self.send_response(200)
-                self.send_header("Content-Type", "application/octet-stream")
-                self.send_header("Content-Length", str(len(response)))
+                self.send_header("Content-Length", "0")
                 self.end_headers()
-                self.wfile.write(response)
                 return
 
             output = StringIO()

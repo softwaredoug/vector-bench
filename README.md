@@ -137,7 +137,4 @@ a `VBU1` header, count and dimensions, length-prefixed UTF-8 document IDs, and
 little-endian row-major `float32` vectors. IDs and vectors are positionally
 aligned within one batch. Supported procedures are `none`, `random`, and
 `tweak`. `none` sends the existing document vector without changing in-memory
-ground truth. A successful update returns an 8-byte little-endian unsigned
-integer containing the student index version. Vector-bench updates its local
-ground truth version only after the response succeeds and excludes recall for
-queries submitted against an older version.
+ground truth.
