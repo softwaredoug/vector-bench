@@ -144,7 +144,7 @@ class GroundTruth:
         update_scores = self._ranking_queries @ update_vectors.T
         affected = np.any(update_scores > thresholds[:, np.newaxis], axis=1)
         affected |= np.isin(self.ranking_indices, indices).any(axis=1)
-        self.vectors[indices] = updated_vectors
+        self.vectors[indices] = update_vectors
         self._recompute_rankings(np.flatnonzero(affected))
 
     def _recompute_rankings(self, query_indices: np.ndarray) -> None:

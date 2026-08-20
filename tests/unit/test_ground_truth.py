@@ -63,3 +63,47 @@ def test_ground_truth_recall_calculates_top_k_overlap():
 
     assert ground_truth.recall("query1", ["doc1"]) == 0.5
     assert ground_truth.recall("query1", ["unknown"]) == 0.0
+
+
+def test_ground_truth_updates_match_full_corpus_oracle():
+    rng = np.random.default_rng(42)
+    query_count = 7
+    corpus_size = 31
+    dimensions = 5
+    top_k = 6
+    queries = rng.normal(size=(query_count, dimensions)).astype(np.float32)
+    corpus_vectors = rng.normal(size=(corpus_size, dimensions)).astype(np.float32)
+    corpus_doc_ids = [f"doc-{index}" for index in range(corpus_size)]
+    initial_order = np.argsort(
+        -(queries @ corpus_vectors.T),
+        axis=1,
+        kind="stable",
+    )[:, :top_k]
+    initial_doc_ids = {
+        f"query-{query_index}": [
+            corpus_doc_ids[doc_index]
+            for doc_index in initial_order[query_index]
+        ]
+        for query_index in range(query_count)
+    }
+    ground_truth = GroundTruth(
+        queries,
+        list(initial_doc_ids),
+        corpus_doc_ids,
+        corpus_vectors,
+        initial_doc_ids,
+        top_k,
+    )
+
+    for _ in range(5):
+        update_indices = rng.integers(corpus_size, size=8)
+        update_doc_ids = [corpus_doc_ids[index] for index in update_indices]
+        update_vectors = rng.normal(size=(8, dimensions)).astype(np.float32)
+        ground_truth.apply_updates(update_doc_ids, update_vectors)
+
+        expected_order = np.argsort(
+            -(queries @ ground_truth.vectors.T),
+            axis=1,
+            kind="stable",
+        )[:, :top_k]
+        np.testing.assert_array_equal(ground_truth.ranking_indices, expected_order)
