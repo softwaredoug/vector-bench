@@ -9,18 +9,21 @@ from vector_bench.search.vectors_client import (
     _format_update_form_data,
     _post_form,
 )
+from exps.update_protocol import decode_updates, encode_updates
 
 
-def test_format_update_form_data_url_encodes_doc_ids_and_preserves_vector_commas():
+def test_format_update_form_data_round_trips_ids_and_float32_vectors():
+    vectors = [
+        np.array([1.0, 2.5], dtype=np.float32),
+        np.array([-3.0, 4.0], dtype=np.float32),
+    ]
     body = _format_update_form_data(
-        ["doc one", "doc&two"],
-        [
-            np.array([1.0, 2.5], dtype=np.float32),
-            np.array([-3.0, 4.0], dtype=np.float32),
-        ],
+        ["doc one", "doc&two"], vectors
     )
 
-    assert body == b"doc_id=doc+one&vector=1.0,2.5&doc_id=doc%26two&vector=-3.0,4.0"
+    doc_ids, decoded = decode_updates(body)
+    assert doc_ids == ["doc one", "doc&two"]
+    np.testing.assert_array_equal(decoded, vectors)
 
 
 @patch("vector_bench.search.vectors_client._post_form", new_callable=AsyncMock)
@@ -34,7 +37,11 @@ def test_update_posts_formatted_batch(mock_post):
 
     assert latency == 0.125
     mock_post.assert_awaited_once_with(
-        "127.0.0.1", 8080, "/update", b"doc_id=doc+one&vector=1,2"
+        "127.0.0.1",
+        8080,
+        "/update",
+        encode_updates(["doc one"], [np.array([1, 2], dtype=np.int32)]),
+        "application/octet-stream",
     )
 
 

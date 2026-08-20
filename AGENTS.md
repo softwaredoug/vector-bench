@@ -189,6 +189,20 @@ If --update-procedure is specified, it gives how vectors should be updated. The 
 
 It's possible the student application being benchmarked does not support updates. It may throw something like NotImplementedError or return an error HTTP status code. In that case, vector-bench should fail and less the user.
 
+#### Update protocol
+
+Updates are sent as `POST /update` requests with `Content-Type: application/octet-stream`.
+The request body is a versioned binary payload:
+
+```text
+header: magic (4 bytes, "VBU1"), count (uint32), dimensions (uint32)
+repeated count times: ID length (uint32), UTF-8 document ID bytes
+count * dimensions little-endian IEEE-754 float32 values in row-major order
+```
+
+All integer fields are little-endian. The document IDs and vector rows are
+positionally aligned. The response is an empty HTTP 200 response.
+
 #### Updates mutate ground truth
 
 An update can mutate a query's ground truth. 

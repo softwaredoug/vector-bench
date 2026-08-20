@@ -131,8 +131,10 @@ benchmark --index corpus.h5 --queries queries.h5 \
   -- <student-cli>
 ```
 
-Scheduled updates require `--query-tick`. Updates are sent as
-`POST /update` requests with repeated `doc_id` and `vector` form fields; the
-values are positionally aligned within one batch. Supported procedures are
-`none`, `random`, and `tweak`. `none` sends the existing document vector
-without changing in-memory ground truth.
+Scheduled updates require `--query-tick`. Updates are sent as `POST /update`
+requests with `Content-Type: application/octet-stream`. The binary body contains
+a `VBU1` header, count and dimensions, length-prefixed UTF-8 document IDs, and
+little-endian row-major `float32` vectors. IDs and vectors are positionally
+aligned within one batch. Supported procedures are `none`, `random`, and
+`tweak`. `none` sends the existing document vector without changing in-memory
+ground truth.

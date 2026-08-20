@@ -1,5 +1,6 @@
 import os
 import signal
+import struct
 import subprocess
 import sys
 from urllib.parse import urlencode
@@ -8,6 +9,17 @@ import h5py
 import pytest
 
 import numpy as np
+
+
+def _binary_update_body(doc_ids, vectors):
+    vectors = np.asarray(vectors, dtype="<f4")
+    body = bytearray(struct.pack("<4sII", b"VBU1", len(doc_ids), vectors.shape[1]))
+    for doc_id in doc_ids:
+        encoded = doc_id.encode()
+        body.extend(struct.pack("<I", len(encoded)))
+        body.extend(encoded)
+    body.extend(vectors.tobytes())
+    return bytes(body)
 
 
 @pytest.fixture
@@ -149,12 +161,8 @@ def test_pylucene_updates_vectors(index_path):
         )
         request = Request(
             f"http://127.0.0.1:{port}/update",
-            data=urlencode(
-                [
-                    ("doc_id", "doc-c"),
-                    ("vector", ",".join(["10", "0"] + ["0"] * 18)),
-                ]
-            ).encode(),
+            data=_binary_update_body(["doc-c"], [[10, 0] + [0] * 18]),
+            headers={"Content-Type": "application/octet-stream"},
             method="POST",
         )
         with urlopen(request) as response:
@@ -332,14 +340,11 @@ def test_naive_search_updates_vectors(index_path):
         )
         request = Request(
             f"http://127.0.0.1:{port}/update",
-            data=urlencode(
-                [
-                    ("doc_id", "doc-c"),
-                    ("doc_id", "doc-b"),
-                    ("vector", ",".join(["10", "0"] + ["0"] * 18)),
-                    ("vector", ",".join(["0", "10"] + ["0"] * 18)),
-                ]
-            ).encode(),
+            data=_binary_update_body(
+                ["doc-c", "doc-b"],
+                [[10, 0] + [0] * 18, [0, 10] + [0] * 18],
+            ),
+            headers={"Content-Type": "application/octet-stream"},
             method="POST",
         )
         with urlopen(request) as response:
@@ -411,14 +416,8 @@ serve(UpdatingIndex)
         )
         request = Request(
             f"http://127.0.0.1:{port}/update",
-            data=urlencode(
-                [
-                    ("doc_id", "doc-a"),
-                    ("doc_id", "doc-b"),
-                    ("vector", "1,0"),
-                    ("vector", "0,1"),
-                ]
-            ).encode(),
+            data=_binary_update_body(["doc-a", "doc-b"], [[1, 0], [0, 1]]),
+            headers={"Content-Type": "application/octet-stream"},
             method="POST",
         )
         with urlopen(request) as response:

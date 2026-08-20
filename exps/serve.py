@@ -14,6 +14,8 @@ from urllib.parse import parse_qs
 import h5py
 import numpy as np
 
+from exps.update_protocol import decode_updates
+
 MAX_TOP_K = 50
 TEST_UPDATE_INTERVAL = 20
 TEST_UPDATE_BATCH_SIZE = 20
@@ -168,9 +170,15 @@ def make_query_handler(index: Index):
             top_k = MAX_TOP_K
             try:
                 request_length = int(self.headers["Content-Length"])
-                request_body = self.rfile.read(request_length).decode()
-                fields = parse_qs(request_body)
-                if self.path == "/query":
+                request_body = self.rfile.read(request_length)
+                if self.path == "/update":
+                    if self.headers.get_content_type() != "application/octet-stream":
+                        raise ValueError(
+                            "updates require Content-Type application/octet-stream"
+                        )
+                    doc_ids, vectors = decode_updates(request_body)
+                else:
+                    fields = parse_qs(request_body.decode())
                     query_vector = np.asarray(
                         [float(value) for value in fields["vector"][0].split(",")],
                         dtype=np.float32,
@@ -179,20 +187,6 @@ def make_query_handler(index: Index):
                     top_k = min(int(fields.get("top_k", [MAX_TOP_K])[0]), MAX_TOP_K)
                     if top_k <= 0:
                         raise ValueError("top_k must be greater than zero")
-                else:
-                    doc_ids = fields["doc_id"]
-                    vector_values = fields["vector"]
-                    if len(doc_ids) != len(vector_values):
-                        raise ValueError(
-                            "doc_id and vector must contain the same number of values"
-                        )
-                    vectors = [
-                        np.asarray(
-                            [float(value) for value in vector.split(",")],
-                            dtype=np.float32,
-                        )
-                        for vector in vector_values
-                    ]
             except (KeyError, TypeError, ValueError) as error:
                 self.send_error(400, str(error))
                 return

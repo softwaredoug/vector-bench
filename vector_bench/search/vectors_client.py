@@ -1,32 +1,31 @@
 """Client for interacting with the Vectors API."""
 import asyncio
 from time import perf_counter
-from urllib.parse import quote_plus, urlencode
-import numpy as np
 import csv
+from urllib.parse import urlencode
+
+import numpy as np
+
+from exps.update_protocol import encode_updates
 
 
 def _format_update_form_data(
     doc_ids: list[str], vectors: list[np.ndarray]
 ) -> bytes:
-    """Format a vector update batch as application/x-www-form-urlencoded data."""
-    fields: list[str] = []
-    for doc_id, vector in zip(doc_ids, vectors):
-        fields.append(f"doc_id={quote_plus(doc_id, safe='')}")
-        # Keep numeric vector delimiters unescaped to reduce request size.
-        fields.append(f"vector={','.join(str(value) for value in vector)}")
-    return "&".join(fields).encode()
+    """Format a vector update batch as the binary update request body."""
+    return encode_updates(doc_ids, vectors)
 
 
 async def _post_form(ip_addr: str,
                      port: int,
                      path: str,
-                     body: bytes) -> tuple[bytes, float]:
-    """POST a form body and return the successful response body."""
+                     body: bytes,
+                     content_type: str = "application/x-www-form-urlencoded") -> tuple[bytes, float]:
+    """POST a request body and return the successful response body."""
     reader, writer = await asyncio.open_connection(ip_addr, port)
     request = (
         f"POST {path} HTTP/1.1\r\nHost: {ip_addr}:{port}\r\n"
-        f"Content-Type: application/x-www-form-urlencoded\r\n"
+        f"Content-Type: {content_type}\r\n"
         f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
     ).encode() + body
     try:
@@ -57,9 +56,15 @@ class VectorsClient:
     async def update(
         self, doc_ids: list[str], vectors: list[np.ndarray]
     ) -> float:
-        """POST one form-encoded vector update batch."""
+        """POST one binary vector update batch."""
         body = _format_update_form_data(doc_ids, vectors)
-        _, latency = await _post_form(self.ip_addr, self.port, "/update", body)
+        _, latency = await _post_form(
+            self.ip_addr,
+            self.port,
+            "/update",
+            body,
+            "application/octet-stream",
+        )
         return latency
 
     async def query(
