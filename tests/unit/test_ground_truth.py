@@ -34,7 +34,7 @@ def test_ground_truth_recomputes_all_rankings_after_updates():
     ground_truth = _ground_truth()
 
     ground_truth.apply_updates(
-        ["doc3", "doc4"],
+        np.array([2, 3], dtype=np.intp),
         np.array([[0.95, 0.1], [0.0, 0.9]], dtype=np.float32),
     )
 
@@ -45,13 +45,14 @@ def test_ground_truth_recomputes_all_rankings_after_updates():
 def test_ground_truth_generates_update_vectors_from_corpus():
     ground_truth = _ground_truth()
 
-    doc_ids, vectors = ground_truth.update(
+    doc_ids, corpus_indices, vectors = ground_truth.update(
         "none",
         np.random.default_rng(1),
         update_count=3,
     )
 
     assert len(doc_ids) == 3
+    assert corpus_indices.shape == (3,)
     assert vectors.shape == (3, 2)
     assert ground_truth.doc_ids is not None
     assert ground_truth.vectors is not None
@@ -65,81 +66,3 @@ def test_ground_truth_recall_calculates_top_k_overlap():
 
     assert ground_truth.recall("query1", ["doc1"]) == 0.5
     assert ground_truth.recall("query1", ["unknown"]) == 0.0
-
-
-def test_ground_truth_updates_match_threshold_candidate_oracle():
-    rng = np.random.default_rng(42)
-    query_count = 7
-    corpus_size = 31
-    dimensions = 5
-    top_k = 6
-    queries = rng.normal(size=(query_count, dimensions)).astype(np.float32)
-    corpus_vectors = rng.normal(size=(corpus_size, dimensions)).astype(np.float32)
-    corpus_doc_ids = [f"doc-{index}" for index in range(corpus_size)]
-    initial_order = np.argsort(
-        -(queries @ corpus_vectors.T),
-        axis=1,
-        kind="stable",
-    )[:, :top_k]
-    initial_doc_ids = {
-        f"query-{query_index}": [
-            corpus_doc_ids[doc_index]
-            for doc_index in initial_order[query_index]
-        ]
-        for query_index in range(query_count)
-    }
-    ground_truth = GroundTruth(
-        queries,
-        list(initial_doc_ids),
-        corpus_doc_ids,
-        corpus_vectors,
-        initial_doc_ids,
-        top_k,
-    )
-    assert ground_truth.ranking_indices is not None
-
-    for _ in range(5):
-        update_indices = rng.integers(corpus_size, size=8)
-        update_doc_ids = [corpus_doc_ids[index] for index in update_indices]
-        update_vectors = rng.normal(size=(8, dimensions)).astype(np.float32)
-        final_updates = {
-            doc_id: vector
-            for doc_id, vector in zip(update_doc_ids, update_vectors)
-        }
-        final_doc_ids = list(final_updates)
-        final_vectors = np.asarray(
-            [final_updates[doc_id] for doc_id in final_doc_ids],
-            dtype=np.float32,
-        )
-        final_indices = np.asarray(
-            [corpus_doc_ids.index(doc_id) for doc_id in final_doc_ids],
-            dtype=np.intp,
-        )
-        old_rankings = ground_truth.ranking_indices.copy()
-        old_thresholds = ground_truth._ranking_thresholds.copy()
-        expected_rankings = []
-        for query_index in range(query_count):
-            candidate_indices = np.concatenate(
-                (
-                    old_rankings[query_index],
-                    final_indices[
-                        (queries[query_index] @ final_vectors.T)
-                        > old_thresholds[query_index]
-                    ],
-                )
-            )
-            _, first_indices = np.unique(candidate_indices, return_index=True)
-            candidate_indices = candidate_indices[np.sort(first_indices)]
-            updated_corpus = corpus_vectors.copy()
-            updated_corpus[final_indices] = final_vectors
-            scores = queries[query_index] @ updated_corpus[candidate_indices].T
-            expected_rankings.append(
-                candidate_indices[np.argsort(-scores, kind="stable")[:top_k]]
-            )
-        ground_truth.apply_updates(update_doc_ids, update_vectors)
-
-        np.testing.assert_array_equal(
-            ground_truth.ranking_indices,
-            np.asarray(expected_rankings),
-        )
-        corpus_vectors[final_indices] = final_vectors

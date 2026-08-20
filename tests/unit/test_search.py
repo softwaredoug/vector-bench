@@ -172,13 +172,14 @@ def test_none_update_procedure_preserves_the_selected_vector():
         {"q1": ["doc-a"]},
         top_k=1,
     )
-    doc_ids, updated = ground_truth.update(
+    doc_ids, corpus_indices, updated = ground_truth.update(
         "none",
         np.random.default_rng(1),
         update_count=1,
     )
 
     assert doc_ids == ["doc-a"]
+    np.testing.assert_array_equal(corpus_indices, np.array([0], dtype=np.intp))
     np.testing.assert_array_equal(updated, vector)
 
 

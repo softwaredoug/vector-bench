@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import cast
 
 import numpy as np
 
@@ -47,7 +48,7 @@ class GroundTruth:
             else None
         )
         if self.doc_ids is None or self.vectors is None:
-            self._doc_index_by_id: dict[str, int] = {}
+            _doc_index_by_id: dict[str, int] = {}
             self.ranking_indices = None
             self._fallback_doc_ids = {
                 query_id: np.asarray(initial_doc_ids[query_id])
@@ -58,23 +59,18 @@ class GroundTruth:
             raise ValueError("Corpus IDs and vectors must have matching 2D rows")
         if self.vectors.shape[1] != self.queries.shape[1]:
             raise ValueError("Corpus and query vectors must have matching dimensions")
-        self._doc_index_by_id = {
+        _doc_index_by_id = {
             doc_id: index for index, doc_id in enumerate(self.doc_ids)
         }
         self.ranking_indices = np.asarray(
             [
                 [
-                    self._doc_index_by_id[doc_id]
+                    _doc_index_by_id[doc_id]
                     for doc_id in initial_doc_ids[query_id][:top_k]
                 ]
                 for query_id in self._ranking_query_ids
             ],
             dtype=np.intp,
-        )
-        self._ranking_thresholds = np.einsum(
-            "qd,qd->q",
-            self._ranking_queries,
-            self.vectors[self.ranking_indices[:, -1]],
         )
         self._fallback_doc_ids = {}
 
@@ -83,7 +79,7 @@ class GroundTruth:
         procedure: str,
         rng: np.random.Generator,
         update_count: int,
-    ) -> tuple[list[str], np.ndarray]:
+    ) -> tuple[list[str], np.ndarray, np.ndarray]:
         """Generate a batch of corpus updates without applying it."""
         if self.doc_ids is None or self.vectors is None:
             raise ValueError("Corpus vectors are required for updates")
@@ -92,7 +88,7 @@ class GroundTruth:
         if update_count <= 0:
             raise ValueError("update_count must be greater than zero")
 
-        corpus_indices = rng.integers(len(self.doc_ids), size=update_count)
+        corpus_indices = rng.choice(len(self.doc_ids), size=update_count, replace=False)
         selected = self.vectors[corpus_indices]
         if procedure == "none":
             updated = selected.copy()
@@ -106,104 +102,35 @@ class GroundTruth:
             dimensions = rng.integers(self.vectors.shape[1], size=update_count)
             updated[np.arange(update_count), dimensions] += 0.01
             updated /= np.linalg.norm(updated, axis=1, keepdims=True)
-        return [str(doc_id) for doc_id in self.doc_ids[corpus_indices]], updated
+        return [str(doc_id) for doc_id in self.doc_ids[corpus_indices]], corpus_indices, updated
+
+    def brute_force_ground_truth(
+        self,
+        query_id: str
+    ) -> np.ndarray:
+        """Brute force the vector at query_id with the corpus and produce true top_n."""
+        query_vector = self.queries[np.flatnonzero(self.query_ids == query_id)][0]
+        vectors = cast(np.ndarray, self.vectors)
+        dotted = vectors @ query_vector.T
+        top_ids = np.argpartition(dotted, -self.top_k)[-self.top_k:]
+        scores = dotted[top_ids]
+        top_ids_desc = top_ids[np.argsort(-scores, kind="stable")]
+
+        return top_ids_desc
 
     def apply_updates(
         self,
-        updated_doc_ids: Sequence[str],
-        updated_vectors: np.ndarray,
-    ) -> None:
-        """Apply successful corpus updates and rescore affected queries."""
-        if self.doc_ids is None or self.vectors is None:
-            raise ValueError("Corpus vectors are required for updates")
-        updated_vectors = np.asarray(updated_vectors, dtype=np.float32)
-        if (
-            updated_vectors.ndim != 2
-            or updated_vectors.shape[1] != self.vectors.shape[1]
-        ):
-            raise ValueError("Updated vectors must match corpus dimensions")
-        if len(updated_doc_ids) != len(updated_vectors):
-            raise ValueError("Updated IDs and vectors must have matching rows")
-        # One update batch can contain the same document more than once. Its last
-        # value is what the student index retains, so use that value for ranking.
-        final_updates = {
-            str(doc_id): vector
-            for doc_id, vector in zip(updated_doc_ids, updated_vectors)
-        }
-        update_ids = list(final_updates)
-        update_vectors = np.asarray(
-            [final_updates[doc_id] for doc_id in update_ids],
-            dtype=np.float32,
-        )
-        indices = np.asarray(
-            [self._doc_index_by_id[doc_id] for doc_id in update_ids],
-            dtype=np.intp,
-        )
-        assert self.ranking_indices is not None
-        update_scores = self._ranking_queries @ update_vectors.T
-        affected = np.any(
-            update_scores > self._ranking_thresholds[:, np.newaxis],
-            axis=1,
-        )
-        updated_corpus_mask = np.zeros(len(self.vectors), dtype=bool)
-        updated_corpus_mask[indices] = True
-        affected |= updated_corpus_mask[self.ranking_indices].any(axis=1)
-        update_positions = np.full(len(self.vectors), -1, dtype=np.intp)
-        update_positions[indices] = np.arange(len(indices))
-        self.vectors[indices] = update_vectors
-        self._recompute_rankings(
-            np.flatnonzero(affected),
-            indices,
-            update_scores,
-            self._ranking_thresholds.copy(),
-            update_positions,
-        )
+        corpus_indices: np.ndarray,
+        updated_vectors: np.ndarray
+    ):
+        """Brute force apply updates."""
+        vectors = cast(np.ndarray, self.vectors)
+        ranking_indices = cast(np.ndarray, self.ranking_indices)
+        vectors[corpus_indices] = updated_vectors
 
-    def _recompute_rankings(
-        self,
-        query_indices: np.ndarray,
-        updated_indices: np.ndarray,
-        update_scores: np.ndarray,
-        thresholds: np.ndarray,
-        update_positions: np.ndarray,
-    ) -> None:
-        if self.vectors is None or self.ranking_indices is None:
-            return
-        if not len(query_indices):
-            return
-        partial_indices = self.ranking_indices[query_indices]
-        partial_scores = (
-            np.einsum(
-                "qd,qkd->qk",
-                self._ranking_queries[query_indices],
-                self.vectors[partial_indices],
-            )
-            if len(query_indices)
-            else np.empty((0, self.top_k), dtype=np.float32)
-        )
-        for partial_index, query_index in enumerate(query_indices):
-            current_indices = partial_indices[partial_index]
-            current_scores = partial_scores[partial_index]
-            current_update_positions = update_positions[current_indices]
-            current_mask = current_update_positions >= 0
-            current_scores[current_mask] = update_scores[
-                query_index,
-                current_update_positions[current_mask],
-            ]
-            new_mask = update_scores[query_index] > thresholds[query_index]
-            new_mask &= ~np.isin(updated_indices, current_indices)
-            candidate_indices = np.concatenate(
-                (
-                    current_indices,
-                    updated_indices[new_mask],
-                )
-            )
-            candidate_scores = np.concatenate(
-                (current_scores, update_scores[query_index, new_mask])
-            )
-            order = np.argsort(-candidate_scores, kind="stable")[: self.top_k]
-            self.ranking_indices[query_index] = candidate_indices[order]
-            self._ranking_thresholds[query_index] = candidate_scores[order[-1]]
+        for query_id in self._ranking_query_ids:
+            top_ids_desc = self.brute_force_ground_truth(query_id)
+            ranking_indices[np.flatnonzero(self._ranking_query_ids == query_id)] = top_ids_desc
 
     def ranked_doc_ids(self, query_id: str) -> list[str]:
         """Return the current ranked document IDs for a query."""

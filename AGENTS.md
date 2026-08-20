@@ -15,9 +15,9 @@ Install this directly from git.
 
 It also depends on `h5py` for portable HDF5 index and query files.
 
-## How to develop code
+## Vector Bench: How to develop code
 
-When you're asked to make a functional change, follow a TDD flow:
+When you're asked to make a functional change to vector-bench's code, follow a TDD flow:
 
 1. ALWAYS create an e2e test
 2. Run the test, ensure it fails
@@ -37,6 +37,15 @@ also ok to include this in the testing boundary.
 The best dataset to use for testing is dougs_blog_data, which has a small number of blog posts and queries.
 
 We generally want to avoid mocking, except when a network call is made or filesystem interaction occurs.
+
+### e2e tests not needed for everything in exps/
+
+Note for the individual experiments (more on tehse below), the expected test flow does not include a vector-bench
+originated e2e
+
+You can just create unit tests that instantiate an instance (ie `TurboQuantVectorSearch`) and call its methods
+directly.
+
 
 ## What's in a unit test?
 
@@ -138,6 +147,10 @@ query_id is the query_id from the dataset judgments
 
 Then we launch the benchmark script, which takes the prepared index and ground truth.
 
+It runs as a single async loop with scheduled work, tracking and periodically reporting statistics.
+
+It largely lives in vector_bench/search/*.py
+
 ### Launching the student command line tool
 
 The student command line tool will be launched, in a different process. It will receive the 
@@ -147,7 +160,7 @@ Once READY occurs on stdout, the parent process then continues.
 
 ### Searching and computing recall and latency
 
-Search is its own module, search, that will issue searches to a ready app and compute recall
+Search is its own module, vector_bench.search, that will issue searches to a ready app and compute recall. It runs as a single async loop with scheduled work, tracking and periodically reporting statistics. This same loop might perform concurrent updates (see below)
 
 We search by POST'ing in the body to a query endpoint expected.
 
@@ -181,7 +194,9 @@ All concurrency (queries, and updates) should be done in a single asyncio event 
 
 ### Benchmarking concurrent vector updates
 
-It's useful to also benchmark concurrent writes.
+It's useful to also benchmark concurrent uddates. By updates we mean modifications to the existing corpus, not appending new documents. This still somewhat simulates appending new documetns, as most vector DBs do delete-then-insert on updates.
+
+Here's the user params for updates:
 
 If --update-tick is specified, we perform a single update every --update-tick ms. If omitted no updates perfromed. update-tick must be an integer.
 If --update-count is specified, we update --update-count vectors every update-tick. It defaults to 1 if not specified. update-count must be an integer.
@@ -209,11 +224,24 @@ An update can mutate a query's ground truth.
 
 We never overwrite the ground truth on disk. But we will mutate the ground truth in memory.
 
-Ground truth does not need to be perfectly syncronized. We accept that introduces some error. 
+Ground truth is synchronized through version. We'll know to not compute recall if version of an index when query was submitted does not match corresponding version of the index version when ground truth was computed 
 
 Ground truth is only checked+updated after succesful update comes back from student application.
 
 We update ground truth by dot-producting a vector to the query vector. We track also the similarity of the vector to the Nth ground truth vector for that query. If the similarity is greater than the Nth ground truth vector, we insert the updated vector into the ground truth and remove the Nth.
+
+It's also possible something existing in the ground truth was updated, and would appear in a different rank, or out of the top N, that also needs to be considered.
+
+#### Updates create versions
+
+It's expected the student application, when it supports updates, will manage index versions
+
+- an update increments the index version server side
+- a successful update reports the current version from the student application to vector-bench
+- when ground truth is recomputed, we update the version to track the version of the ground truth
+- when vector-bench issues a query, we know the version of the ground truth at the time of search
+- when recall is computed, if the local ground truth has same version as the version of the query when it was issued, we return a recall. 
+   (If versions do not match, we ignore the results, recall returns None, and it does not count against the average recall)
 
 ### Terminating and cleanup
 
