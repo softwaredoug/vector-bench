@@ -116,25 +116,23 @@ def test_search_logs_warmup_queries_without_aggregating_them(mock_post_query, ca
 
 
 def test_update_ground_truth_skips_vectors_below_cached_threshold():
-    query_vectors = {"q1": np.array([1, 0], dtype=np.float32)}
+    query_ids = np.array(["q1"], dtype=object)
+    query_vectors = np.array([[1, 0]], dtype=np.float32)
     ground_truth = {"q1": ["doc-a"]}
-    vectors = {
-        "doc-a": np.array([1, 0], dtype=np.float32),
-        "doc-b": np.array([0, 1], dtype=np.float32),
-    }
-    thresholds = {"q1": 1.0}
+    thresholds = np.array([1.0], dtype=np.float32)
 
     _update_ground_truth(
         query_vectors,
+        query_ids,
         ground_truth,
-        vectors,
         thresholds,
-        "doc-b",
+        ["doc-b"],
+        np.array([[0, 1]], dtype=np.float32),
         top_k=1,
     )
 
     assert ground_truth == {"q1": ["doc-a"]}
-    assert thresholds == {"q1": 1.0}
+    np.testing.assert_array_equal(thresholds, np.array([1.0], dtype=np.float32))
 
 
 def test_none_update_procedure_preserves_the_selected_vector():
@@ -155,6 +153,8 @@ def test_summary_marks_warmup_statistics(capsys):
         [("q1", 0.1, 1.0)],
         [0.05],
         10,
+        [0.1, 0.3],
+        [0.2],
         0.0,
         None,
         warmup=True,
@@ -165,6 +165,7 @@ def test_summary_marks_warmup_statistics(capsys):
     assert "avg_update_req_latency=0.050000s" in summary
     assert "avg_update_doc_latency=0.005000s" in summary
     assert "bpq_skips=0 bpu_skips=0" in summary
+    assert "upd_drift=0.200000s sch_drift=0.200000s" in summary
     assert summary.endswith("(warmup)")
 
 
@@ -179,6 +180,8 @@ def test_scheduler_skips_query_and_update_ticks_under_backpressure(capsys):
     loop.verbose = "all"
     loop.bpq_skips = 0
     loop.bpu_skips = 0
+    loop.stats_query_drifts = []
+    loop.stats_update_drifts = []
     loop.in_flight = {object(): ("query", True, 1), object(): ("update", True, 1)}
     loop._schedule_queries = Mock()
     loop._schedule_updates = Mock()
@@ -192,6 +195,8 @@ def test_scheduler_skips_query_and_update_ticks_under_backpressure(capsys):
     assert loop.next_update_due == 0.2
     assert loop.bpq_skips == 1
     assert loop.bpu_skips == 1
+    assert loop.stats_query_drifts == [1.0]
+    assert loop.stats_update_drifts == [1.0]
     warnings = capsys.readouterr().err.splitlines()
     assert "skipping query tick" in warnings[0]
     assert "skipping update tick" in warnings[1]

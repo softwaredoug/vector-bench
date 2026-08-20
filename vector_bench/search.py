@@ -8,7 +8,7 @@ import sys
 from collections.abc import Sequence
 from time import perf_counter
 from typing import TextIO
-from urllib.parse import urlencode
+from urllib.parse import quote_plus, urlencode
 import numpy as np
 
 from .runner import StudentProcess
@@ -108,8 +108,8 @@ class SearchBenchmarkLoop:
         verbose: str | None,
     ) -> None:
         self.port = port
-        self.query_ids = query_ids
-        self.query_vectors = query_vectors
+        self.query_ids = list(query_ids)
+        self.query_vectors = np.asarray(query_vectors, dtype=np.float32)
         self.ground_truth = ground_truth
         self.top_k = top_k
         self.query_tick_seconds = query_tick / 1000
@@ -123,13 +123,15 @@ class SearchBenchmarkLoop:
         self.skip_on_backpressure = skip_on_backpressure
         self.warmup_queries = warmup_queries
         self.verbose = verbose
-        self.queries = iter(zip(query_ids, query_vectors))
         self.query_exhausted = False
+        self.query_index = 0
         self.results: list[tuple[str, float, float]] = []
         self.update_latencies: list[float] = []
         self.stats_results: list[tuple[str, float, float]] = []
         self.stats_update_latencies: list[float] = []
         self.stats_update_documents = 0
+        self.stats_query_drifts: list[float] = []
+        self.stats_update_drifts: list[float] = []
         self.update_documents_completed = 0
         self.warmup_pending = set()
         self.warmup_complete = warmup_queries == 0
@@ -148,20 +150,25 @@ class SearchBenchmarkLoop:
             if doc_ids and doc_vectors is not None
             else {}
         )
-        self.query_vectors_by_id = {
-            str(query_id): query_vector
-            for query_id, query_vector in zip(query_ids, query_vectors)
-        }
-        self.ground_truth_thresholds = (
-            _ground_truth_thresholds(
-                self.query_vectors_by_id,
+        unique_query_vectors = {}
+        for query_id, query_vector in zip(query_ids, query_vectors):
+            unique_query_vectors.setdefault(str(query_id), query_vector)
+        self.ground_truth_query_ids = np.asarray(
+            list(unique_query_vectors), dtype=object
+        )
+        self.ground_truth_queries = np.asarray(
+            list(unique_query_vectors.values()), dtype=np.float32
+        )
+        if update_tick is not None and update_procedure != "none":
+            self.ground_truth_thresholds: np.ndarray = _ground_truth_thresholds(
+                self.ground_truth_query_ids,
+                self.ground_truth_queries,
                 ground_truth,
                 self.vectors_by_doc_id,
                 top_k,
             )
-            if update_tick is not None and update_procedure != "none"
-            else {}
-        )
+        else:
+            self.ground_truth_thresholds = np.empty(0, dtype=np.float32)
 
     async def run(self) -> list[tuple[str, float, float]]:
         """Run the benchmark until every query and update has completed."""
@@ -195,6 +202,8 @@ class SearchBenchmarkLoop:
                     self.stats_results,
                     self.stats_update_latencies,
                     self.stats_update_documents,
+                    self.stats_query_drifts,
+                    self.stats_update_drifts,
                     self.benchmark_started,
                     self.in_flight,
                     bpq_skips=self.bpq_skips,
@@ -207,6 +216,8 @@ class SearchBenchmarkLoop:
             self.stats_results,
             self.stats_update_latencies,
             self.stats_update_documents,
+            self.stats_query_drifts,
+            self.stats_update_drifts,
             self.benchmark_started,
             self.in_flight,
             bpq_skips=self.bpq_skips,
@@ -218,6 +229,7 @@ class SearchBenchmarkLoop:
     def _schedule_due_queries(self, now: float) -> None:
         """Schedule a query batch when its deadline has arrived."""
         if not self.query_exhausted and now >= self.next_query_due:
+            self.stats_query_drifts.append(now - self.next_query_due)
             if len(self.in_flight) > self.skip_on_backpressure:
                 self.bpq_skips += 1
                 if self.verbose in {"query", "all"}:
@@ -239,6 +251,7 @@ class SearchBenchmarkLoop:
             and query_pending
             and now >= self.next_update_due
         ):
+            self.stats_update_drifts.append(now - self.next_update_due)
             if len(self.in_flight) > self.skip_on_backpressure:
                 self.bpu_skips += 1
                 if self.verbose in {"updates", "all"}:
@@ -255,12 +268,10 @@ class SearchBenchmarkLoop:
 
     def _schedule_queries(self) -> None:
         """Schedule one query batch and update query exhaustion state."""
-        for _ in range(self.query_count):
-            try:
-                query_id, query_vector = next(self.queries)
-            except StopIteration:
-                self.query_exhausted = True
-                break
+        end = min(self.query_index + self.query_count, len(self.query_ids))
+        for query_index in range(self.query_index, end):
+            query_id = self.query_ids[query_index]
+            query_vector = self.query_vectors[query_index]
             task = asyncio.create_task(
                 _query(
                     self.port,
@@ -278,6 +289,8 @@ class SearchBenchmarkLoop:
             if self.query_number < self.warmup_queries:
                 self.warmup_pending.add(task)
             self.query_number += 1
+        self.query_index = end
+        self.query_exhausted = self.query_index >= len(self.query_ids)
 
     def _schedule_updates(self) -> None:
         """Schedule one update batch."""
@@ -344,17 +357,19 @@ class SearchBenchmarkLoop:
                 continue
 
             doc_ids, vectors, latency = task.result()
+            updated_vectors = np.asarray(vectors, dtype=np.float32)
             for doc_id, vector in zip(doc_ids, vectors):
                 self.vectors_by_doc_id[doc_id] = vector
-                if self.update_procedure != "none":
-                    _update_ground_truth(
-                        self.query_vectors_by_id,
-                        self.ground_truth,
-                        self.vectors_by_doc_id,
-                        self.ground_truth_thresholds,
-                        doc_id,
-                        self.top_k,
-                    )
+            if self.update_procedure != "none":
+                _update_ground_truth(
+                    self.ground_truth_queries,
+                    self.ground_truth_query_ids,
+                    self.ground_truth,
+                    self.ground_truth_thresholds,
+                    doc_ids,
+                    updated_vectors,
+                    self.top_k,
+                )
             self.update_documents_completed += len(doc_ids)
             self.stats_update_latencies.append(latency)
             self.stats_update_documents += len(doc_ids)
@@ -382,6 +397,8 @@ class SearchBenchmarkLoop:
             self.stats_results.clear()
             self.stats_update_latencies.clear()
             self.stats_update_documents = 0
+            self.stats_query_drifts.clear()
+            self.stats_update_drifts.clear()
 
 
 def _log_result(
@@ -412,6 +429,8 @@ def _log_summary(
     results: list[tuple[str, float, float]],
     update_latencies: list[float],
     update_documents: int,
+    query_drifts: list[float],
+    update_drifts: list[float],
     benchmark_started: float,
     in_flight,
     bpq_skips: int = 0,
@@ -443,6 +462,16 @@ def _log_summary(
     )
     qps = len(results) / elapsed if elapsed else 0.0
     ups = update_documents / elapsed if elapsed else 0.0
+    query_drift = (
+        f"{sum(query_drifts) / len(query_drifts):.6f}s"
+        if query_drifts
+        else "N/A"
+    )
+    update_drift = (
+        f"{sum(update_drifts) / len(update_drifts):.6f}s"
+        if update_drifts
+        else "N/A"
+    )
     print(
         f"Summary: queries={len(results)} avg_query_latency={query_latency} "
         f"avg_query_recall={query_recall} qps={qps:.2f}, "
@@ -450,6 +479,7 @@ def _log_summary(
         f"avg_update_req_latency={update_request_latency} "
         f"avg_update_doc_latency={update_document_latency} ups={ups:.2f}, "
         f"pq={pending_queries} pu={pending_updates} "
+        f"upd_drift={update_drift} sch_drift={query_drift} "
         f"bpq_skips={bpq_skips} bpu_skips={bpu_skips}"
         + (" (warmup)" if warmup else ""),
         file=sys.stderr,
@@ -596,16 +626,18 @@ async def _update(
 
 
 def _ground_truth_thresholds(
-    query_vectors_by_id: dict[str, np.ndarray],
+    query_ids: np.ndarray,
+    queries: np.ndarray,
     ground_truth: dict[str, list[str]],
     vectors_by_doc_id: dict[str, np.ndarray],
     top_k: int,
-) -> dict[str, float]:
+) -> np.ndarray:
     """Calculate each query's current top-k inclusion threshold."""
-    thresholds = {}
-    for query_id, query_vector in query_vectors_by_id.items():
+    thresholds = np.full(len(query_ids), -np.inf, dtype=np.float32)
+    for query_index, (query_id, query_vector) in enumerate(zip(query_ids, queries)):
+        query_id = str(query_id)
         ranked_ids = ground_truth.get(query_id, [])[:top_k]
-        thresholds[query_id] = (
+        thresholds[query_index] = (
             min(
                 float(np.dot(query_vector, vectors_by_doc_id[doc_id]))
                 for doc_id in ranked_ids
@@ -617,35 +649,31 @@ def _ground_truth_thresholds(
 
 
 def _update_ground_truth(
-    query_vectors_by_id: dict[str, np.ndarray],
+    queries: np.ndarray,
+    query_ids: np.ndarray,
     ground_truth: dict[str, list[str]],
-    vectors_by_doc_id: dict[str, np.ndarray],
-    thresholds: dict[str, float],
-    updated_doc_id: str,
+    thresholds: np.ndarray,
+    updated_doc_ids: list[str],
+    updated_vectors: np.ndarray,
     top_k: int,
 ) -> None:
-    """Apply a successful update to the in-memory judged rankings."""
-    updated_vector = vectors_by_doc_id[updated_doc_id]
-    for query_id, query_vector in query_vectors_by_id.items():
+    """Apply a successful update batch to the in-memory rankings."""
+    dot_products = queries @ updated_vectors.T
+    changed = dot_products > thresholds[:, np.newaxis]
+    for query_index, update_index in zip(*np.nonzero(changed)):
+        query_id = str(query_ids[query_index])
+        updated_doc_id = updated_doc_ids[int(update_index)]
         ranked_ids = ground_truth.get(query_id, [])[:top_k]
         if not ranked_ids:
             continue
-        updated_score = float(np.dot(query_vector, updated_vector))
-        if (
-            updated_doc_id not in ranked_ids
-            and updated_score <= thresholds.get(query_id, -np.inf)
-        ):
-            continue
         scores = {
-            doc_id: float(np.dot(query_vector, vectors_by_doc_id[doc_id]))
+            doc_id: float(np.dot(queries[query_index], updated_vectors[update_index]))
             for doc_id in ranked_ids
         }
-        scores[updated_doc_id] = updated_score
-        ranked_ids = sorted(
-            scores, key=scores.__getitem__, reverse=True
-        )[:top_k]
+        scores[updated_doc_id] = float(dot_products[query_index, update_index])
+        ranked_ids = sorted(scores, key=scores.__getitem__, reverse=True)[:top_k]
         ground_truth[query_id] = ranked_ids
-        thresholds[query_id] = (
+        thresholds[query_index] = (
             scores[ranked_ids[-1]] if len(ranked_ids) == top_k else -np.inf
         )
 
@@ -671,11 +699,12 @@ async def _post_update(
     port: int, doc_ids: list[str], vectors: list[np.ndarray]
 ) -> float:
     """POST one form-encoded vector update batch."""
-    fields = []
+    fields: list[str] = []
     for doc_id, vector in zip(doc_ids, vectors):
-        fields.append(("doc_id", doc_id))
-        fields.append(("vector", ",".join(str(value) for value in vector)))
-    body = urlencode(fields).encode()
+        fields.append(f"doc_id={quote_plus(doc_id, safe='')}")
+        # Keep numeric vector delimiters unescaped to reduce request size.
+        fields.append(f"vector={','.join(str(value) for value in vector)}")
+    body = "&".join(fields).encode()
     _, latency = await _post_form(port, "/update", body)
     return latency
 
