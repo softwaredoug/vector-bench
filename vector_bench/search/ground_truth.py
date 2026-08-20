@@ -57,6 +57,19 @@ class GroundTruth:
         upds_per_query = np.argwhere(q_thresholds_violated).flatten()
         upd_doc_ids = np.array(updated_doc_ids)
 
+        # Mark q_thresholds_violated if updated_doc_ids in ground truth
+        # And directly update the vector
+        for doc_id in updated_doc_ids:
+            for query_idx, query_id in enumerate(self.query_ids):
+                # Find doc ids in current ground truth for query id
+                doc_id_idx = np.where(self.ground_truth_doc_ids[query_id] == doc_id)[0]
+                if len(doc_id_idx) > 0:
+                    q_thresholds_violated[query_idx] = True
+                    # Update ground truth vect in place
+                    upd_vect_idx = np.where(upd_doc_ids == doc_id)[0][0]
+                    self.ground_truth_vects[query_idx,
+                                            doc_id_idx, :] = updated_vects[upd_vect_idx]
+
         idx = 0
         for query_id in self.query_ids[q_thresholds_violated]:
             # Update the ground truth vectors for this query with the new vectors that violate the threshold
