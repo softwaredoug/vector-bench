@@ -203,7 +203,7 @@ def make_query_handler(index: Index):
                 except NotImplementedError:
                     self.send_error(501, "This index does not support updates")
                     return
-                except ValueError as error:
+                except (KeyError, ValueError) as error:
                     self.send_error(400, str(error))
                     return
                 self.send_response(200)
