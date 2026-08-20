@@ -1,5 +1,6 @@
 import sys
 import time
+import re
 
 import pytest
 
@@ -196,29 +197,6 @@ def test_benchmark_runs_scheduled_updates_with_queries(
     )
     capsys.readouterr()
 
-    student = """
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-class Handler(BaseHTTPRequestHandler):
-    def do_POST(self):
-        length = int(self.headers["Content-Length"])
-        self.rfile.read(length)
-        self.send_response(200)
-        body = b"1,q,doc\\n" if self.path == "/query" else b"updated\\n"
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *args):
-        pass
-
-arguments = __import__("sys").argv
-server = ThreadingHTTPServer(
-    ("127.0.0.1", int(arguments[arguments.index("--port") + 1])), Handler
-)
-print("READY", flush=True)
-server.serve_forever()
-"""
     benchmark_main(
         [
             "--index",
@@ -247,18 +225,21 @@ server.serve_forever()
             "all",
             "--",
             sys.executable,
-            "-c",
-            student,
+            "-m",
+            "exps.naive",
         ]
     )
 
     captured = capsys.readouterr()
-    assert not any("," in line for line in captured.out.splitlines())
     assert "pq=" in captured.err
     assert "pu=" in captured.err
     query_logs = [line for line in captured.err.splitlines() if "-- Query:" in line]
     assert len(query_logs) == 4
     assert all("(N/A)" not in line for line in query_logs)
+    summary = next(line for line in captured.err.splitlines() if "Summary:" in line)
+    match = re.search(r"avg_query_recall=([0-9.]+)", summary)
+    assert match is not None
+    assert float(match.group(1)) >= 0.99
 
 
 def test_benchmark_repeats_rounds_and_ignores_warmups(
