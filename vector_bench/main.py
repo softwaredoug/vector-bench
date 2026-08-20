@@ -47,12 +47,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.error("--update-tick must be zero or greater")
     if args.update_count <= 0:
         parser.error("--update-count must be greater than zero")
+    if args.update_tick is not None and args.update_procedure is None:
+        args.update_procedure = "random"
     if args.update_procedure and args.update_tick is None:
         parser.error("--update-procedure requires --update-tick")
     if args.skip_on_backpressure < 0:
         parser.error("--skip-on-backpressure must be zero or greater")
-    if args.update_tick is not None and args.update_procedure is None:
-        parser.error("--update-tick requires --update-procedure")
     if args.rounds <= 0:
         parser.error("--rounds must be greater than zero")
     if args.warmup_rounds < 0 or args.warmup_rounds >= args.rounds:

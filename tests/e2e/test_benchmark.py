@@ -2,8 +2,6 @@ import sys
 import time
 import re
 
-import pytest
-
 from vector_bench.main import main as benchmark_main
 from vector_bench.prepare import main as prepare_main
 from vector_bench.runner import launch_student
@@ -157,24 +155,6 @@ server.serve_forever()
     assert elapsed < 0.75
 
 
-def test_benchmark_requires_scheduled_queries_for_updates(tmp_path):
-    with pytest.raises(SystemExit):
-        benchmark_main(
-            [
-                "--index",
-                str(tmp_path / "index.h5"),
-                "--queries",
-                str(tmp_path / "queries.h5"),
-                "--update-tick",
-                "20",
-                "--",
-                sys.executable,
-                "-m",
-                "exps.naive",
-            ]
-        )
-
-
 def test_benchmark_runs_scheduled_updates_with_queries(
     tmp_path, monkeypatch, capsys
 ):
@@ -213,8 +193,6 @@ def test_benchmark_runs_scheduled_updates_with_queries(
             "20",
             "--update-count",
             "1",
-            "--update-procedure",
-            "random",
             "--skip-on-backpressure",
             "20",
             "--rounds",
