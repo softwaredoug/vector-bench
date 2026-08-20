@@ -6,6 +6,18 @@ import numpy as np
 import csv
 
 
+def _format_update_form_data(
+    doc_ids: list[str], vectors: list[np.ndarray]
+) -> bytes:
+    """Format a vector update batch as application/x-www-form-urlencoded data."""
+    fields: list[str] = []
+    for doc_id, vector in zip(doc_ids, vectors):
+        fields.append(f"doc_id={quote_plus(doc_id, safe='')}")
+        # Keep numeric vector delimiters unescaped to reduce request size.
+        fields.append(f"vector={','.join(str(value) for value in vector)}")
+    return "&".join(fields).encode()
+
+
 async def _post_form(ip_addr: str,
                      port: int,
                      path: str,
@@ -46,12 +58,7 @@ class VectorsClient:
         self, doc_ids: list[str], vectors: list[np.ndarray]
     ) -> float:
         """POST one form-encoded vector update batch."""
-        fields: list[str] = []
-        for doc_id, vector in zip(doc_ids, vectors):
-            fields.append(f"doc_id={quote_plus(doc_id, safe='')}")
-            # Keep numeric vector delimiters unescaped to reduce request size.
-            fields.append(f"vector={','.join(str(value) for value in vector)}")
-        body = "&".join(fields).encode()
+        body = _format_update_form_data(doc_ids, vectors)
         _, latency = await _post_form(self.ip_addr, self.port, "/update", body)
         return latency
 
