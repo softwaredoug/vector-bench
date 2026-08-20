@@ -14,7 +14,7 @@ from urllib.parse import parse_qs
 import h5py
 import numpy as np
 
-from exps.update_protocol import decode_updates
+from vector_protocol import decode_updates
 
 MAX_TOP_K = 50
 TEST_UPDATE_INTERVAL = 20

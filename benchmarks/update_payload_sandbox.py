@@ -15,7 +15,7 @@ from urllib.parse import quote_plus
 
 import numpy as np
 
-from exps.update_protocol import decode_updates, encode_updates
+from vector_protocol import decode_updates, encode_updates
 
 
 DEFAULT_UPDATES = 10_000

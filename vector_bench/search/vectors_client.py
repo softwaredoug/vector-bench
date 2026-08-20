@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 
-from exps.update_protocol import encode_updates
+from vector_protocol import encode_updates
 
 
 def _format_update_form_data(

@@ -9,7 +9,7 @@ from vector_bench.search.vectors_client import (
     _format_update_form_data,
     _post_form,
 )
-from exps.update_protocol import decode_updates, encode_updates
+from vector_protocol import decode_updates, encode_updates
 
 
 def test_format_update_form_data_round_trips_ids_and_float32_vectors():

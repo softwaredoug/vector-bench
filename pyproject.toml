@@ -33,6 +33,9 @@ build-backend = "hatchling.build"
 [tool.hatch.metadata]
 allow-direct-references = true
 
+[tool.hatch.build.targets.wheel]
+packages = ["vector_bench", "exps", "vector_protocol"]
+
 [tool.pyright]
 include = ["vector_bench", "exps"]
 typeCheckingMode = "standard"
