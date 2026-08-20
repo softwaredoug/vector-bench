@@ -275,7 +275,7 @@ class SearchBenchmarkLoop:
         doc_ids, new_vectors, original_vectors = self.ground_truth.update(
             self.update_procedure,
             self.rng,
-            self.update_count,
+            (self.update_count + 1) // 2,
         )
         task = asyncio.create_task(
             _update(
@@ -338,12 +338,14 @@ class SearchBenchmarkLoop:
                     )
                 continue
 
-            doc_ids, _new_vectors, _original_vectors, latency = task.result()
-            self.update_documents_completed += len(doc_ids)
-            self.stats_update_latencies.append(latency)
-            self.stats_update_documents += len(doc_ids)
+            doc_ids, _new_vectors, _original_vectors, request_latencies = task.result()
+            document_count = len(doc_ids) * 2
+            latency = sum(request_latencies)
+            self.update_documents_completed += document_count
+            self.stats_update_latencies.extend(request_latencies)
+            self.stats_update_documents += document_count
             if measured:
-                self.update_latencies.append(latency)
+                self.update_latencies.extend(request_latencies)
             if self.verbose in {"updates", "all"}:
                 _log_update(
                     self.update_documents_completed,
@@ -560,7 +562,7 @@ async def _update(
     doc_ids: list[str],
     new_vectors: np.ndarray,
     original_vectors: np.ndarray,
-) -> tuple[list[str], np.ndarray, np.ndarray, float]:
+) -> tuple[list[str], np.ndarray, np.ndarray, tuple[float, float]]:
     """Send a batch update, then restore the original vectors."""
     update_latency = await vectors_client.update(doc_ids, list(new_vectors))
     restore_latency = await vectors_client.update(doc_ids, list(original_vectors))
@@ -568,5 +570,5 @@ async def _update(
         doc_ids,
         new_vectors,
         original_vectors,
-        update_latency + restore_latency,
+        (update_latency, restore_latency),
     )
