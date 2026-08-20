@@ -1,0 +1,87 @@
+"""Ground truth queries for search replay."""
+from typing import Sequence
+import numpy as np
+
+
+def _ground_truth_thresholds(
+    queries: np.ndarray,
+    ground_truth_vects: np.ndarray,
+) -> np.ndarray:
+    """Calculate each query's current top-k inclusion threshold."""
+    return np.einsum("nd,nd->n", queries, ground_truth_vects[:, -1, :])
+
+
+class GroundTruth:
+    """Updatable ground truth."""
+
+    def __init__(self,
+                 queries: np.ndarray,   # N test queries by D dimensions
+                 query_ids: Sequence[str],   # N test query ids
+                 ground_truth_vects: np.ndarray,  # N test queries, by K, by D dimensions
+                 ground_truth_doc_ids: dict[str, list[str]]):  # Optional mapping of query id to relevant doc ids
+        self.queries = queries
+        self.query_ids = np.asarray(query_ids)
+
+        # For every query id -> list of document ids that are considered relevant for that query
+        self.ground_truth_vects = ground_truth_vects
+        self.thresholds = _ground_truth_thresholds(queries, ground_truth_vects)
+        self.ground_truth_doc_ids = {qid: np.array(ground_truth_doc_ids[qid]) for qid in query_ids}
+
+    def update(self,
+               updated_vects,  # M updated vects by D dimensions
+               updated_doc_ids: list[str]):  # Doc ids for each updated vect
+        # Which vects violate which queries threshold?
+        # Make an MxN matrix of dot products between updated vectors and queries, then compare to thresholds
+        if updated_vects.ndim != 2 or updated_vects.shape[1] != self.queries.shape[1]:
+            raise ValueError(
+                f"Updated vectors must be a 2D array with the same number of dimensions as queries. "
+                f"Expected shape (M, {self.queries.shape[1]}), got {updated_vects.shape}."
+            )
+        if len(updated_doc_ids) != updated_vects.shape[0]:
+            raise ValueError(
+                f"Length of updated_doc_ids must match the number of updated vectors. "
+                f"Expected {updated_vects.shape[0]}, got {len(updated_doc_ids)}."
+            )
+        dots = updated_vects @ self.queries.T
+        thresholds_violated = dots > self.thresholds
+        q_thresholds_violated = np.any(thresholds_violated, axis=0)
+        upds_per_query = np.argwhere(q_thresholds_violated).flatten()
+        upd_doc_ids = np.array(updated_doc_ids)
+
+        idx = 0
+        for query_id in self.query_ids[q_thresholds_violated]:
+            # Update the ground truth vectors for this query with the new vectors that violate the threshold
+            # Overwrite mininum, resort
+            idx_of_updates = upds_per_query[idx]
+            relevant_updates = thresholds_violated[:, idx_of_updates]
+            relevant_updates_vects = updated_vects[relevant_updates]
+            relevant_update_doc_ids = upd_doc_ids[relevant_updates]
+            current_vects = self.ground_truth_vects[idx_of_updates]
+            current_doc_ids = self.ground_truth_doc_ids[query_id]
+            candidate_vects = np.concatenate(
+                (current_vects, relevant_updates_vects), axis=0
+            )
+            candidate_doc_ids = np.concatenate(
+                (current_doc_ids, relevant_update_doc_ids), axis=0
+            )
+
+            # Keep rankings in descending similarity order and retain top-k.
+            candidate_scores = candidate_vects @ self.queries[idx_of_updates]
+            sorted_indices = np.argsort(-candidate_scores, kind="stable")[: len(current_vects)]
+            self.ground_truth_vects[idx_of_updates] = candidate_vects[sorted_indices]
+            self.ground_truth_doc_ids[query_id] = candidate_doc_ids[sorted_indices]
+
+            idx += 1
+
+    def recall(self,
+               query_id: str,
+               result_doc_ids: list[str]) -> float:
+        """Calculate recall for a single query."""
+        if query_id not in self.ground_truth_doc_ids:
+            raise ValueError(f"Query id {query_id} not found in ground truth.")
+        relevant_doc_ids = set(self.ground_truth_doc_ids[query_id])
+        if not relevant_doc_ids:
+            return 0.0
+        retrieved_relevant_doc_ids = relevant_doc_ids.intersection(result_doc_ids)
+        recall_value = len(retrieved_relevant_doc_ids) / len(relevant_doc_ids)
+        return recall_value
