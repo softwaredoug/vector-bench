@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 import sys
 import tempfile
+import threading
 from typing import Any
 
 import h5py
@@ -24,6 +25,7 @@ from org.apache.lucene.index import (  # noqa: E402
     DirectoryReader,
     IndexWriter,
     IndexWriterConfig,
+    Term,
     VectorSimilarityFunction,
 )
 from org.apache.lucene.search import IndexSearcher, KnnFloatVectorQuery  # noqa: E402
@@ -39,9 +41,11 @@ class VectorIndex:
 
     directory: Any
     reader: Any
+    writer: Any
     searcher: IndexSearcher
     stored_fields: Any
     temporary_directory: Any
+    lock: Any
 
     @staticmethod
     def index(
@@ -74,18 +78,19 @@ class VectorIndex:
             writer.commit()
             reader = DirectoryReader.open(writer)
         except Exception:
+            writer.close()
             temporary_directory.cleanup()
             raise
-        finally:
-            writer.close()
 
         searcher = IndexSearcher(reader)
         return VectorIndex(
             directory=directory,
             reader=reader,
+            writer=writer,
             searcher=searcher,
             stored_fields=searcher.storedFields(),
             temporary_directory=temporary_directory,
+            lock=threading.RLock(),
         )
 
     def query(
@@ -95,26 +100,60 @@ class VectorIndex:
         getattr(lucene, "getVMEnv")().attachCurrentThread()
         if top_k is None:
             top_k = MAX_TOP_K
-        query = KnnFloatVectorQuery(
-            "vector",
-            np.asarray(query_vector, dtype=np.float32).tolist(),
-            top_k,
-        )
-        top_docs = self.searcher.search(query, top_k)
-        return [
-            (
-                rank,
-                self.stored_fields.document(score_doc.doc).get("doc_id"),
-                float(score_doc.score),
+        with self.lock:
+            query = KnnFloatVectorQuery(
+                "vector",
+                np.asarray(query_vector, dtype=np.float32).tolist(),
+                top_k,
             )
-            for rank, score_doc in enumerate(top_docs.scoreDocs, start=1)
-        ]
+            top_docs = self.searcher.search(query, top_k)
+            return [
+                (
+                    rank,
+                    self.stored_fields.document(score_doc.doc).get("doc_id"),
+                    float(score_doc.score),
+                )
+                for rank, score_doc in enumerate(top_docs.scoreDocs, start=1)
+            ]
+
+    def update(self, doc_ids: list[str], vectors: list[np.ndarray]) -> None:
+        """Replace vectors and refresh the searcher for new queries."""
+        if len(doc_ids) != len(vectors):
+            raise ValueError("Document IDs and vectors must have the same length")
+        getattr(lucene, "getVMEnv")().attachCurrentThread()
+        with self.lock:
+            for doc_id, vector in zip(doc_ids, vectors):
+                self.writer.updateDocument(
+                    Term("doc_id", doc_id), self._document(doc_id, vector)
+                )
+            self.writer.commit()
+            new_reader = DirectoryReader.openIfChanged(self.reader, self.writer)
+            if new_reader is not None:
+                old_reader = self.reader
+                self.reader = new_reader
+                self.searcher = IndexSearcher(new_reader)
+                self.stored_fields = self.searcher.storedFields()
+                old_reader.close()
 
     def close(self) -> None:
         """Release Lucene resources."""
         self.reader.close()
+        self.writer.close()
         self.directory.close()
         self.temporary_directory.cleanup()
+
+    @staticmethod
+    def _document(doc_id: str, vector: np.ndarray) -> Document:
+        document = Document()
+        document.add(StringField("doc_id", doc_id, Field.Store.YES))
+        document.add(
+            KnnFloatVectorField(
+                "vector",
+                np.asarray(vector, dtype=np.float32).tolist(),
+                VectorSimilarityFunction.DOT_PRODUCT,
+            )
+        )
+        return document
 
 
 def main(argv=None) -> None:

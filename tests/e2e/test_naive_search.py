@@ -123,6 +123,61 @@ def test_pylucene_indexes_and_queries_embeddings(index_path):
         process.wait(timeout=5)
 
 
+def test_pylucene_updates_vectors(index_path):
+    pytest.importorskip("lucene")
+    port = 18770
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "from exps.pylucene import main; main()",
+            "--index",
+            str(index_path),
+            "--port",
+            str(port),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        assert process.stdout is not None
+        assert any(
+            line.strip() == "READY"
+            for line in iter(process.stdout.readline, "")
+        )
+        request = Request(
+            f"http://127.0.0.1:{port}/update",
+            data=urlencode(
+                [
+                    ("doc_id", "doc-c"),
+                    ("vector", ",".join(["10", "0"] + ["0"] * 18)),
+                ]
+            ).encode(),
+            method="POST",
+        )
+        with urlopen(request) as response:
+            assert response.status == 200
+
+        request = Request(
+            f"http://127.0.0.1:{port}/query",
+            data=urlencode(
+                {
+                    "query_id": "q1",
+                    "vector": ",".join(["1", "0"] + ["0"] * 18),
+                    "top_k": "1",
+                }
+            ).encode(),
+            method="POST",
+        )
+        with urlopen(request) as response:
+            assert response.read().decode().strip() == "1,q1,doc-c"
+    finally:
+        process.terminate()
+        process.wait(timeout=5)
+
+
 def test_naive_search_index_size_truncates_http_index(index_path):
     port = 18766
     process = subprocess.Popen(
