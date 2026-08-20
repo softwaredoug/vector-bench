@@ -218,7 +218,11 @@ count * dimensions little-endian IEEE-754 float32 values in row-major order
 All integer fields are little-endian. The document IDs and vector rows are
 positionally aligned. The response is an empty HTTP 200 response.
 
-#### Updates mutate ground truth
+#### Update vectors never come from ground truth
+
+To prevent needing to check if a ground truth vector leaves the top N ground truth for a query, we only mutate vectors that are not in the ground truth.
+
+#### Updates *might* mutate ground truth
 
 An update can mutate a query's ground truth. 
 
