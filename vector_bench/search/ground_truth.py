@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import cast
 
 import numpy as np
-
-from time import perf_counter
 
 
 class GroundTruth:
@@ -58,7 +55,7 @@ class GroundTruth:
             _doc_index_by_id: dict[str, int] = {}
             self.ranking_indices = None
             self._fallback_doc_ids = {
-                query_id: np.asarray(initial_doc_ids[query_id])
+                query_id: np.asarray(initial_doc_ids[query_id][:top_k])
                 for query_id in self._ranking_query_ids
             }
             return
@@ -124,37 +121,6 @@ class GroundTruth:
             updated,
             original,
         )
-
-    def brute_force_ground_truth(
-        self,
-        query_id: str
-    ) -> np.ndarray:
-        """Brute force the vector at query_id with the corpus and produce true top_n."""
-        query_vector = self.queries[np.flatnonzero(self.query_ids == query_id)][0]
-        vectors = cast(np.ndarray, self.vectors)
-        dotted = vectors @ query_vector.T
-        top_ids = np.argpartition(dotted, -self.top_k)[-self.top_k:]
-        scores = dotted[top_ids]
-        top_ids_desc = top_ids[np.argsort(-scores, kind="stable")]
-
-        return top_ids_desc
-
-    def apply_updates(
-        self,
-        corpus_indices: np.ndarray,
-        updated_vectors: np.ndarray
-    ):
-        """Brute force apply updates."""
-        start = perf_counter()
-        vectors = cast(np.ndarray, self.vectors)
-        ranking_indices = cast(np.ndarray, self.ranking_indices)
-        vectors[corpus_indices] = updated_vectors
-
-        for query_id in self._ranking_query_ids:
-            top_ids_desc = self.brute_force_ground_truth(query_id)
-            ranking_indices[np.flatnonzero(self._ranking_query_ids == query_id)] = top_ids_desc
-        stop = perf_counter()
-        print(f"Re-ranking all queries took {stop - start:.3f} seconds.")
 
     def ranked_doc_ids(self, query_id: str) -> list[str]:
         """Return the current ranked document IDs for a query."""

@@ -59,6 +59,11 @@ def _fixture(
         ]
         corpus_doc_ids.extend(ground_truth_doc_ids[f"q{query_index}"])
         corpus_vectors.extend(candidates[order])
+    extra_vectors = _normalized(
+        rng.normal(size=(update_count, dimensions))
+    ).astype(np.float32)
+    corpus_doc_ids.extend(f"extra-doc-{index}" for index in range(update_count))
+    corpus_vectors.extend(extra_vectors)
 
     updates = _normalized(
         queries[0] + rng.normal(scale=0.02, size=(update_count, dimensions))
@@ -115,7 +120,11 @@ def run_benchmark(
             top_k,
         )
         started = perf_counter()
-        ground_truth.apply_updates(update_doc_ids, updates)
+        ground_truth.update(
+            "random",
+            np.random.default_rng(seed),
+            update_count,
+        )
         elapsed_seconds.append(perf_counter() - started)
 
         if not ground_truth.ranked_doc_ids("q0"):

@@ -17,7 +17,7 @@ def test_main_searches_student_and_prints_recall_and_latency(
             "--dataset",
             "dougs_blog_data",
             "--top-k",
-            "5",
+            "10",
             "--index-out",
             str(index_path),
             "--queries-out",
