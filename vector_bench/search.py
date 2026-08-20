@@ -139,6 +139,8 @@ class SearchBenchmarkLoop:
         self.next_query_due = 0.0
         self.next_update_due = 0.0
         self.next_summary_due = 0.0
+        self.bpq_skips = 0
+        self.bpu_skips = 0
         self.benchmark_started = 0.0
         self.rng = np.random.default_rng()
         self.vectors_by_doc_id = (
@@ -167,7 +169,7 @@ class SearchBenchmarkLoop:
         self.benchmark_started = perf_counter()
         self.next_query_due = loop.time()
         self.next_update_due = loop.time()
-        self.next_summary_due = loop.time() + 5
+        self.next_summary_due = loop.time() + 10
 
         while True:
             now = loop.time()
@@ -195,9 +197,11 @@ class SearchBenchmarkLoop:
                     self.stats_update_documents,
                     self.benchmark_started,
                     self.in_flight,
+                    bpq_skips=self.bpq_skips,
+                    bpu_skips=self.bpu_skips,
                     warmup=not self.warmup_complete,
                 )
-                self.next_summary_due += 5
+                self.next_summary_due += 10
 
         _log_summary(
             self.stats_results,
@@ -205,6 +209,8 @@ class SearchBenchmarkLoop:
             self.stats_update_documents,
             self.benchmark_started,
             self.in_flight,
+            bpq_skips=self.bpq_skips,
+            bpu_skips=self.bpu_skips,
             warmup=not self.warmup_complete,
         )
         return self.results
@@ -213,12 +219,14 @@ class SearchBenchmarkLoop:
         """Schedule a query batch when its deadline has arrived."""
         if not self.query_exhausted and now >= self.next_query_due:
             if len(self.in_flight) > self.skip_on_backpressure:
-                print(
-                    f"WARNING: skipping query tick due to backpressure "
-                    f"(outstanding={len(self.in_flight)}, "
-                    f"threshold={self.skip_on_backpressure})",
-                    file=sys.stderr,
-                )
+                self.bpq_skips += 1
+                if self.verbose in {"query", "all"}:
+                    print(
+                        f"WARNING: skipping query tick due to backpressure "
+                        f"(outstanding={len(self.in_flight)}, "
+                        f"threshold={self.skip_on_backpressure})",
+                        file=sys.stderr,
+                    )
                 self.next_query_due += self.query_tick_seconds
                 return
             self._schedule_queries()
@@ -232,12 +240,14 @@ class SearchBenchmarkLoop:
             and now >= self.next_update_due
         ):
             if len(self.in_flight) > self.skip_on_backpressure:
-                print(
-                    f"WARNING: skipping update tick due to backpressure "
-                    f"(outstanding={len(self.in_flight)}, "
-                    f"threshold={self.skip_on_backpressure})",
-                    file=sys.stderr,
-                )
+                self.bpu_skips += 1
+                if self.verbose in {"updates", "all"}:
+                    print(
+                        f"WARNING: skipping update tick due to backpressure "
+                        f"(outstanding={len(self.in_flight)}, "
+                        f"threshold={self.skip_on_backpressure})",
+                        file=sys.stderr,
+                    )
                 self.next_update_due += self.update_tick_seconds
                 return
             self._schedule_updates()
@@ -404,6 +414,8 @@ def _log_summary(
     update_documents: int,
     benchmark_started: float,
     in_flight,
+    bpq_skips: int = 0,
+    bpu_skips: int = 0,
     warmup: bool = False,
 ) -> None:
     """Print rolling query and update statistics when detail logs are off."""
@@ -437,7 +449,8 @@ def _log_summary(
         f"updates={update_documents} "
         f"avg_update_req_latency={update_request_latency} "
         f"avg_update_doc_latency={update_document_latency} ups={ups:.2f}, "
-        f"pq={pending_queries} pu={pending_updates}"
+        f"pq={pending_queries} pu={pending_updates} "
+        f"bpq_skips={bpq_skips} bpu_skips={bpu_skips}"
         + (" (warmup)" if warmup else ""),
         file=sys.stderr,
     )

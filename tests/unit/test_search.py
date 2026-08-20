@@ -164,6 +164,7 @@ def test_summary_marks_warmup_statistics(capsys):
     assert "avg_query_recall=1.0000" in summary
     assert "avg_update_req_latency=0.050000s" in summary
     assert "avg_update_doc_latency=0.005000s" in summary
+    assert "bpq_skips=0 bpu_skips=0" in summary
     assert summary.endswith("(warmup)")
 
 
@@ -175,6 +176,9 @@ def test_scheduler_skips_query_and_update_ticks_under_backpressure(capsys):
     loop.next_update_due = 0.0
     loop.update_tick_seconds = 0.2
     loop.skip_on_backpressure = 1
+    loop.verbose = "all"
+    loop.bpq_skips = 0
+    loop.bpu_skips = 0
     loop.in_flight = {object(): ("query", True, 1), object(): ("update", True, 1)}
     loop._schedule_queries = Mock()
     loop._schedule_updates = Mock()
@@ -186,6 +190,8 @@ def test_scheduler_skips_query_and_update_ticks_under_backpressure(capsys):
     loop._schedule_updates.assert_not_called()
     assert loop.next_query_due == 0.2
     assert loop.next_update_due == 0.2
+    assert loop.bpq_skips == 1
+    assert loop.bpu_skips == 1
     warnings = capsys.readouterr().err.splitlines()
     assert "skipping query tick" in warnings[0]
     assert "skipping update tick" in warnings[1]
