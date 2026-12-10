@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 from collections.abc import Sequence
 from time import perf_counter
 from typing import TextIO
 import numpy as np
 from .ground_truth import GroundTruth
-from .vectors_client import VectorsClient
+from .vectors_client import VectorsClient, query_parse_stats
 
 from ..runner import StudentProcess
 
@@ -87,6 +88,13 @@ def search(
         verbose,
     )
     asyncio.run(loop.run())
+    if os.environ.get("VECTOR_BENCH_QUERY_TIMING"):
+        parse_count, parse_seconds = query_parse_stats()
+        if parse_count:
+            print(
+                f"Query CSV parse total: {parse_seconds:.6f}s over {parse_count} responses",
+                file=sys.stderr,
+            )
 
     # Results are reported through the live and final stderr summaries.
 

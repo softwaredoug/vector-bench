@@ -33,6 +33,9 @@ def pca(X: np.ndarray, n_components: int) -> tuple[np.ndarray, np.ndarray]:
 
     return eigenvectors[:, :n_components], mean
 
+# Get a vector for dimensions that vary together* like [-,-,-, 0.7, 0.8, ...]
+# * PCA gets all top N directions at once—but it’s easier to think one at a time.
+
 
 @dataclass
 class PCAVectorIndex:

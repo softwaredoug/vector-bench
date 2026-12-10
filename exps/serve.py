@@ -3,6 +3,8 @@
 import argparse
 import csv
 import signal
+import os
+from time import perf_counter
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,7 +20,9 @@ from vector_protocol import decode_updates
 
 MAX_TOP_K = 50
 TEST_UPDATE_INTERVAL = 20
-TEST_UPDATE_BATCH_SIZE = 20
+TEST_UPDATE_BATCH_SIZE = 1000
+_query_csv_generation_seconds = 0.0
+_query_csv_generation_count = 0
 
 
 class Index(Protocol):
@@ -206,11 +210,15 @@ def make_query_handler(index: Index):
                 return
 
             output = StringIO()
+            generation_started = perf_counter()
             writer = csv.writer(output, lineterminator="\n")
             for rank, doc_id, _score in index.query(query_vector, top_k=top_k):
                 writer.writerow([rank, query_id, doc_id])
 
             response = output.getvalue().encode()
+            global _query_csv_generation_seconds, _query_csv_generation_count
+            _query_csv_generation_count += 1
+            _query_csv_generation_seconds += perf_counter() - generation_started
             self.send_response(200)
             self.send_header("Content-Type", "text/csv")
             self.send_header("Content-Length", str(len(response)))
@@ -258,3 +266,9 @@ def serve(index_type: type[Index], argv: Sequence[str] | None = None) -> None:
         server.serve_forever()
     finally:
         server.server_close()
+        if os.environ.get("VECTOR_BENCH_QUERY_TIMING") and _query_csv_generation_count:
+            print(
+                "Query CSV generation total: "
+                f"{_query_csv_generation_seconds:.6f}s over {_query_csv_generation_count} responses",
+                flush=True,
+            )

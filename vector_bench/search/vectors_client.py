@@ -1,12 +1,20 @@
 """Client for interacting with the Vectors API."""
 import asyncio
-from time import perf_counter
 import csv
+from time import perf_counter
 from urllib.parse import urlencode
 
 import numpy as np
 
 from vector_protocol import encode_updates
+
+_query_parse_seconds = 0.0
+_query_parse_count = 0
+
+
+def query_parse_stats() -> tuple[int, float]:
+    """Return the number and total duration of query response parsing."""
+    return _query_parse_count, _query_parse_seconds
 
 
 def _format_update_form_data(
@@ -79,6 +87,11 @@ class VectorsClient:
             }
         ).encode()
         response_body, latency = await _post_form(self.ip_addr, self.port, "/query", body)
+        global _query_parse_count, _query_parse_seconds
+        parse_started = perf_counter()
         rows = csv.reader(response_body.decode().splitlines())
+        result = [row[2] for row in rows if len(row) >= 3]
+        _query_parse_count += 1
+        _query_parse_seconds += perf_counter() - parse_started
 
-        return [row[2] for row in rows if len(row) >= 3], latency
+        return result, latency

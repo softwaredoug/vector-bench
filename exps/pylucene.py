@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import sys
 import tempfile
 import threading
+import time
 from typing import Any
 
 import h5py
@@ -34,6 +35,12 @@ from java.nio.file import Paths  # noqa: E402
 
 from .serve import MAX_TOP_K, serve  # noqa: E402
 
+# COMMIT_DOCUMENT_THRESHOLD = 50_000
+# COMMIT_TIME_SECONDS = 5 * 60
+
+COMMIT_DOCUMENT_THRESHOLD = 1_000
+COMMIT_TIME_SECONDS = 30
+
 
 @dataclass
 class VectorIndex:
@@ -46,6 +53,8 @@ class VectorIndex:
     stored_fields: Any
     temporary_directory: Any
     lock: Any
+    docs_since_commit: int
+    last_commit_time: float
 
     @staticmethod
     def index(
@@ -91,6 +100,8 @@ class VectorIndex:
             stored_fields=searcher.storedFields(),
             temporary_directory=temporary_directory,
             lock=threading.RLock(),
+            docs_since_commit=0,
+            last_commit_time=time.monotonic(),
         )
 
     def query(
@@ -121,12 +132,20 @@ class VectorIndex:
         if len(doc_ids) != len(vectors):
             raise ValueError("Document IDs and vectors must have the same length")
         getattr(lucene, "getVMEnv")().attachCurrentThread()
+        for doc_id, vector in zip(doc_ids, vectors):
+            self.writer.updateDocument(
+                Term("doc_id", doc_id), self._document(doc_id, vector)
+            )
+        now = time.monotonic()
         with self.lock:
-            for doc_id, vector in zip(doc_ids, vectors):
-                self.writer.updateDocument(
-                    Term("doc_id", doc_id), self._document(doc_id, vector)
-                )
-            self.writer.commit()
+            self.docs_since_commit += len(doc_ids)
+            if (
+                self.docs_since_commit >= COMMIT_DOCUMENT_THRESHOLD
+                or now - self.last_commit_time >= COMMIT_TIME_SECONDS
+            ):
+                self.writer.commit()
+                self.docs_since_commit = 0
+                self.last_commit_time = now
             new_reader = DirectoryReader.openIfChanged(self.reader, self.writer)
             if new_reader is not None:
                 old_reader = self.reader
@@ -137,6 +156,10 @@ class VectorIndex:
 
     def close(self) -> None:
         """Release Lucene resources."""
+        if self.docs_since_commit:
+            self.writer.commit()
+            self.docs_since_commit = 0
+            self.last_commit_time = time.monotonic()
         self.reader.close()
         self.writer.close()
         self.directory.close()
