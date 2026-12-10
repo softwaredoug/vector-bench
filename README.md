@@ -6,6 +6,12 @@ This is a set of tooling for benchmarking student vector search solutions.
 It will take an application with index and search capabilities. It will index,
 then it will search with the dataset queries, scoring recall and latency.
 
+## Workshop slides
+
+From the repository root, run `python -m http.server 8000`, then open
+[localhost:8000/slides/](http://localhost:8000/slides/). No install or build step
+is needed for the slides.
+
 ## The student's CLI
 
 The student CLI works as follows:

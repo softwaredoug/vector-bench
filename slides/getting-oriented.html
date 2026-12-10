@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting Oriented · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <script src="deck.js" defer></script>
+</head>
+<body class="deck">
+  <main aria-label="Getting oriented">
+    <section class="slide" id="embed-the-corpus" aria-labelledby="embed-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 04</span></p>
+        <h1 id="embed-title">Embed the <em>corpus</em></h1>
+        <div class="terminal">
+          <p class="board-label">Terminal · Prepare Doug’s blog dataset</p>
+          <pre tabindex="0"><code><span>uv run prepare --dataset dougs_blog_data \</span>
+<mark data-step="1 4 7">  --model sentence-transformers/all-MiniLM-L6-v2 \</mark>
+<mark data-step="2 5 8">  --index-out corpus.h5 \</mark>
+<span>  --queries-out queries.h5</span></code></pre>
+        </div>
+        <figure class="board">
+          <figcaption class="board-label">01 / Corpus preparation <span>Example · Cities</span></figcaption>
+          <ol class="flow corpus-flow">
+            <li class="node">
+              <strong id="source-documents">Documents</strong>
+              <table class="corpus-table" aria-labelledby="source-documents">
+                <thead><tr><th scope="col">ID</th><th scope="col">Passage</th></tr></thead>
+                <tbody>
+                  <tr data-step="0 1 2" data-event="Select document 0: Paris">
+                    <th scope="row">0</th><td>Paris is a city in France and the seat of its government.</td>
+                  </tr>
+                  <tr data-step="3 4 5" data-event="Select document 1: London">
+                    <th scope="row">1</th><td>London grew along the Thames. St. Paul’s Cathedral stands on Ludgate Hill.</td>
+                  </tr>
+                  <tr data-step="6 7 8" data-event="Select document 2: Stockholm">
+                    <th scope="row">2</th><td>Stockholm is known for its beautiful archipelago.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </li>
+            <li class="edge" data-step="1 4 7" aria-hidden="true"></li>
+            <li class="node" data-step="1 4 7">
+              <span class="tag">Embedding model</span>
+              <strong>MiniLM</strong>
+              <span>384 numbers per passage</span>
+              <div class="vector-slots">
+                <code data-step="1" data-reveal="1" data-until="3" data-event="Embed document 0">[0.12, −0.08, …]</code>
+                <code data-step="4" data-reveal="4" data-until="6" data-event="Embed document 1">[0.05, 0.26, …]</code>
+                <code data-step="7" data-reveal="7" data-event="Embed document 2">[−0.14, 0.32, …]</code>
+              </div>
+            </li>
+            <li class="edge" data-step="2 5 8" aria-hidden="true"></li>
+            <li class="node output" data-step="2 5 8">
+              <span class="tag">Write · HDF5</span>
+              <strong id="saved-corpus"><code>corpus.h5</code></strong>
+              <table class="corpus-table" aria-labelledby="saved-corpus">
+                <thead><tr><th scope="col">ID</th><th scope="col">Vector</th></tr></thead>
+                <tbody>
+                  <tr data-step="2" data-reveal="2" data-event="Append document 0 and its vector">
+                    <th scope="row">0</th><td><code>[0.12, −0.08, …]</code></td>
+                  </tr>
+                  <tr data-step="5" data-reveal="5" data-event="Append document 1 below document 0">
+                    <th scope="row">1</th><td><code>[0.05, 0.26, …]</code></td>
+                  </tr>
+                  <tr data-step="8" data-reveal="8" data-event="Append document 2 below documents 0 and 1">
+                    <th scope="row">2</th><td><code>[−0.14, 0.32, …]</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </li>
+          </ol>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="compute-ground-truth" aria-labelledby="truth-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">02 / 04</span></p>
+        <h2 id="truth-title">Compute <em>ground truth</em></h2>
+        <div class="terminal">
+          <p class="board-label">Terminal · Same prepare run</p>
+          <pre tabindex="0"><code><span>uv run prepare --dataset dougs_blog_data \</span>
+<mark data-step="0 4">  --model sentence-transformers/all-MiniLM-L6-v2 \</mark>
+<span>  --index-out corpus.h5 \</span>
+<mark data-step="3 7">  --queries-out queries.h5</mark></code></pre>
+        </div>
+        <figure class="board">
+          <figcaption class="board-label">02 / Exact ground truth <span>Example · Cities · k = 2</span></figcaption>
+          <ol class="flow">
+            <li class="node">
+              <strong id="source-queries">Queries</strong>
+              <table class="corpus-table" aria-labelledby="source-queries">
+                <thead><tr><th scope="col">Query ID</th><th scope="col">Query</th></tr></thead>
+                <tbody>
+                  <tr data-step="0 1 2 3" data-event="Embed “What is Paris?” with MiniLM">
+                    <th scope="row">0</th><td>What is Paris?</td>
+                  </tr>
+                  <tr data-step="4 5 6 7" data-event="Embed “Which city sits on the Thames?” with MiniLM">
+                    <th scope="row">1</th><td>Which city sits on the Thames?</td>
+                  </tr>
+                </tbody>
+              </table>
+              <span class="tag">MiniLM query vector</span>
+              <div class="vector-slots">
+                <code data-until="4" data-reveal="0">[0.19, −0.03, …]</code>
+                <code data-step="4" data-reveal="4">[0.06, 0.29, …]</code>
+              </div>
+            </li>
+            <li class="edge" data-step="1 5" aria-hidden="true"></li>
+            <li class="node" data-step="1 2 5 6">
+              <span class="tag">Brute force · Cosine similarity</span>
+              <strong>Score every vector</strong>
+              <div class="score-states">
+                <div class="scores" data-reveal="1" data-until="2" data-event="Score every document against the Paris query">
+                  <code>0 · Paris <b>0.92</b></code>
+                  <small>The seat of France’s government.</small>
+                  <code>1 · London <b>0.81</b></code>
+                  <small>Sits on the Thames and is home to St. Paul’s Cathedral.</small>
+                  <code>2 · Stockholm <b>0.24</b></code>
+                  <small>Known for its beautiful archipelago.</small>
+                </div>
+                <div class="scores ranked" data-reveal="2" data-until="4" data-step="2" data-event="Rank the scores: Paris, then London">
+                  <code>0 · Paris <b>0.92</b></code>
+                  <code>1 · London <b>0.81</b></code>
+                  <code>2 · Stockholm <b>0.24</b></code>
+                </div>
+                <div class="scores" data-reveal="5" data-until="6" data-event="Score every document against the Thames query">
+                  <code>0 · Paris <b>0.56</b></code>
+                  <code>1 · London <b>0.96</b></code>
+                  <code>2 · Stockholm <b>0.31</b></code>
+                </div>
+                <div class="scores ranked" data-reveal="6" data-step="6" data-event="Rank the scores: London, then Paris">
+                  <code>1 · London <b>0.96</b></code>
+                  <code>0 · Paris <b>0.56</b></code>
+                  <code>2 · Stockholm <b>0.31</b></code>
+                </div>
+              </div>
+            </li>
+            <li class="edge" data-step="3 7" aria-hidden="true"></li>
+            <li class="node output" data-step="3 7">
+              <span class="tag">Write · HDF5</span>
+              <strong id="saved-queries"><code>queries.h5</code></strong>
+              <table class="corpus-table" aria-labelledby="saved-queries">
+                <thead><tr><th scope="col">Query ID</th><th scope="col">Vector + top‑k doc IDs</th></tr></thead>
+                <tbody>
+                  <tr data-step="3" data-reveal="3" data-event="Write query 0 and its results to queries.h5">
+                    <th scope="row">0</th>
+                    <td><code>[0.19, −0.03, …]<br>[0, 1]</code></td>
+                  </tr>
+                  <tr data-step="7" data-reveal="7" data-event="Append query 1 below query 0">
+                    <th scope="row">1</th>
+                    <td><code>[0.06, 0.29, …]<br>[1, 0]</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </li>
+          </ol>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="start-the-index" aria-labelledby="start-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">03 / 04</span></p>
+        <h2 id="start-title">Start the <em>student index</em></h2>
+        <div class="terminal">
+          <p class="board-label">Terminal · Run the baseline</p>
+          <pre tabindex="0"><code><span>uv run vector-bench \</span>
+<mark data-step="2">  --index corpus.h5 \</mark>
+<mark data-step="0">  --queries queries.h5 \</mark>
+<span>  --top-k 2 \</span>
+<mark data-step="1">  -- naive-vector-search</mark></code></pre>
+        </div>
+        <figure class="board">
+          <figcaption class="board-label">03 / Benchmark startup <span>Example · Cities</span></figcaption>
+          <ol class="flow">
+            <li class="node" data-step="0" data-event="Load the query file in Vector Bench">
+              <span class="tag">Benchmark process</span>
+              <strong>Vector Bench</strong>
+              <span>Loads <code>queries.h5</code></span>
+              <span>Query IDs: <code>0, 1</code></span>
+            </li>
+            <li class="edge" data-step="1" aria-hidden="true"></li>
+            <li class="node" data-step="1 2" data-event="Launch the student CLI as a separate process">
+              <span class="tag">Student process</span>
+              <strong>Build the index</strong>
+              <code>naive-vector-search</code>
+              <code class="index-row" data-reveal="2" data-step="2" data-event="Load corpus vectors into the index">corpus.h5 → index</code>
+              <code data-reveal="2">IDs: 0, 1, 2</code>
+            </li>
+            <li class="edge" data-step="3" aria-hidden="true"></li>
+            <li class="node output" data-step="3" data-event="Student prints READY; Vector Bench can query">
+              <span class="tag">Stdout → Vector Bench</span>
+              <strong data-reveal="3"><code>READY</code></strong>
+              <span>Benchmark can send queries</span>
+            </li>
+          </ol>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="run-the-benchmark" aria-labelledby="benchmark-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">04 / 04</span></p>
+        <h2 id="benchmark-title">Run the <em>benchmark</em></h2>
+        <div class="terminal">
+          <p class="board-label">Terminal · Same benchmark run</p>
+          <pre tabindex="0"><code><span>uv run vector-bench \</span>
+<span>  --index corpus.h5 --queries queries.h5 \</span>
+<mark data-step="1 4">  --top-k 2 -- naive-vector-search</mark></code></pre>
+        </div>
+        <figure class="board">
+          <figcaption class="board-label">04 / Query replay <span>Example · Cities · Illustrative results</span></figcaption>
+          <div class="bench-exchange">
+            <div class="node bench-client" data-step="0 1 3 4 6 7" data-event="After READY, replay the two saved query vectors">
+              <span class="tag">Benchmark process</span>
+              <strong>Vector Bench</strong>
+              <span>Reads query vectors and exact results from <code>queries.h5</code></span>
+              <div class="vector-slots">
+                <code data-reveal="0" data-until="1">Student: READY</code>
+                <code data-reveal="1" data-until="2">Timing query 0…</code>
+                <code data-reveal="2" data-until="4">Response: 4 ms</code>
+                <code data-reveal="4" data-until="5">Timing query 1…</code>
+                <code data-reveal="5">Response: 6 ms</code>
+              </div>
+            </div>
+            <div class="bench-network">
+              <div class="bench-lane">
+                <span class="tag">POST /query · Form fields</span>
+                <div class="edge" data-step="1 4" aria-hidden="true"></div>
+                <div class="vector-slots">
+                  <code data-reveal="1" data-until="4" data-event="Send query 0 and start its timer">query_id=0 · top_k=2<br>vector=0.19,-0.03,…</code>
+                  <code data-reveal="4" data-event="Send query 1 and start its timer">query_id=1 · top_k=2<br>vector=0.06,0.29,…</code>
+                </div>
+              </div>
+              <div class="bench-lane bench-response">
+                <span class="tag">CSV · Rank, query ID, doc ID</span>
+                <div class="edge" data-step="2 5" aria-hidden="true"></div>
+                <div class="vector-slots">
+                  <code data-reveal="2" data-until="4" data-event="Receive documents 1 and 0 for query 0 in 4 ms">1,0,1<br>2,0,0</code>
+                  <code data-reveal="5" data-event="Receive documents 1 and 2 for query 1 in 6 ms">1,1,1<br>2,1,2</code>
+                </div>
+              </div>
+            </div>
+            <div class="node bench-student" data-step="2 5">
+              <span class="tag">Student process</span>
+              <strong><code>naive-vector-search</code></strong>
+              <span>Ranks stored vectors by dot product</span>
+            </div>
+          </div>
+          <table class="corpus-table bench-results">
+            <caption class="tag">Benchmark report</caption>
+            <thead>
+              <tr><th scope="col">Query</th><th scope="col">Exact IDs</th><th scope="col">Returned IDs</th><th scope="col">Recall@2</th><th scope="col">Latency</th></tr>
+            </thead>
+            <tbody>
+              <tr data-step="3" data-reveal="3" data-event="Query 0: both IDs match, so recall is 100%, despite the different order">
+                <th scope="row">0</th><td><code>[0, 1]</code></td><td><code>[1, 0]</code></td><td>2/2 = 100%</td><td>4 ms</td>
+              </tr>
+              <tr data-step="6" data-reveal="6" data-event="Query 1: only document 1 matches, so recall is 50%">
+                <th scope="row">1</th><td><code>[1, 0]</code></td><td><code>[1, 2]</code></td><td>1/2 = 50%</td><td>6 ms</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr data-step="7" data-reveal="7" data-event="Report averages: 75% recall at 2 and 5 ms latency">
+                <th scope="row" colspan="3">Average</th><td>75%</td><td>5 ms</td>
+              </tr>
+            </tfoot>
+          </table>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <div class="animation-controls" role="group" aria-label="Slide animation" aria-describedby="animation-step" hidden>
+    <p class="visually-hidden" id="animation-step" data-event-label></p>
+    <button type="button" data-event-back aria-label="Previous animation step" title="Previous animation step (←)">←</button>
+    <button type="button" data-event-toggle aria-label="Play animation">▶</button>
+    <button type="button" data-event-forward aria-label="Next animation step" title="Next animation step (→)">→</button>
+  </div>
+  <nav class="deck-nav" aria-label="Slide navigation">
+    <a class="text-link" href="index.html">↖ Index</a>
+    <div class="deck-position">
+      <select aria-label="Jump to slide" data-jump hidden></select>
+      <span class="nav-count" data-count></span>
+    </div>
+    <div class="deck-buttons">
+      <button type="button" data-prev aria-label="Previous slide" title="Previous slide (Page Up)" hidden>←</button>
+      <button type="button" data-next aria-label="Next slide" title="Next slide (Page Down)" hidden>→</button>
+    </div>
+  </nav>
+</body>
+</html>
