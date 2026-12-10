@@ -26,30 +26,37 @@
     </header>
     <nav class="sections" aria-labelledby="sections-title">
       <h2 class="eyebrow" id="sections-title">Sections</h2>
-      <a class="section-link" href="getting-oriented.html">
+      <div class="section-link">
         <span class="section-number">01</span>
-        <span><strong>Getting oriented</strong><small>Corpus embeddings → exact top‑k → index startup</small></span>
+        <span><strong><a href="getting-oriented.html">Getting oriented</a></strong><small>Corpus embeddings → exact top‑k → index startup · <a href="https://github.com/softwaredoug/vector-bench/blob/main/vector_bench/prepare.py" target="_blank" rel="noopener noreferrer">Code</a></small></span>
         <span class="section-arrow" aria-hidden="true">→</span>
-      </a>
+      </div>
       <h3>Part 1 · Quantizations + Dimensionality Reduction</h3>
       <p>Explore how smaller or approximate vector representations trade memory and speed for retrieval quality.</p>
       <ul>
-        <li><a href="pca.html">PCA</a> — project vectors onto their principal components</li>
-        <li><a href="binaryquant.html">Binary quantization</a> — centered binary quantization — represent signs with Hamming-distance codes</li>
-        <li><a href="productquant.html">Product Quantization</a></li>
-        <li><a href="turboquant.html">TurboQuant</a></li>
+        <li><a href="pca.html">PCA</a> — project vectors onto their principal components · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/pca.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="binaryquant.html">Binary quantization</a> — centered binary quantization — represent signs with Hamming-distance codes · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/binaryquant.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="productquant.html">Product Quantization</a> — encode subvectors with learned centroid IDs · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/productquant.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="turboquant.html">TurboQuant</a> — rotate vectors to balance variance, then encode them as compact binary signatures for Hamming-distance search · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/turboquant.py" target="_blank" rel="noopener noreferrer">Code</a></li>
       </ul>
-      <h3>Part 2 · Vector Retrieval Data Structures</h3>
-      <p>Explore how indexes avoid scoring every vector, and how their search paths affect recall and latency.</p>
+      <h3>Part 2 · HNSW, step by step</h3>
+      <p>Build up a navigable graph search in four steps, from a single greedy walk to a sparse upper layer.</p>
       <ul>
-        <li><a href="naive.html">Exact brute-force search</a> — score the full corpus as a baseline</li>
-        <li><a href="ivf.html">Inverted-file (IVF) clustering</a> — search selected vector clusters</li>
-        <li><a href="greedy_graph.html">Greedy graph walk</a> — follow locally improving neighbors</li>
-        <li><a href="graph_bfs.html">Graph beam search</a> — explore a bounded frontier of neighbors</li>
-        <li><a href="graph_trimmed.html">Degree-limited proximity graph</a> — cap graph connections during construction</li>
-        <li><a href="hnsw.html">HNSW-style graph search</a> — navigate entry points before searching the neighbor graph</li>
-        <li><a href="hnsw_filtered.html">Filtered graph search (ACORN-style)</a> — traverse a graph while applying filters</li>
-        <li><a href="pylucene.html">Lucene KNN</a> — use a production library’s vector index</li>
+        <li><a href="greedy_graph.html">1. Greedy proximity-graph walk</a> — build a graph and follow its best neighbor until the walk stops improving · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/greedy_graph.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="graph_bfs.html">2. Graph beam search</a> — keep several promising candidates instead of following one path · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/graph_bfs.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="graph_trimmed.html">3. Degree-limited graph</a> — cap each node’s links while keeping a wider search frontier · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/graph_trimmed.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="hnsw.html">4. Two-layer HNSW-style search</a> — use a sparse upper graph to choose where to search the base graph · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+      </ul>
+      <h3>Part 3 · Cluster-based vector search</h3>
+      <p>Use learned centroids to organize vectors, route queries, or represent documents compactly.</p>
+      <ul>
+        <li><a href="ivf.html">Inverted-file (IVF) clustering</a> — route a query to selected vector clusters · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+      </ul>
+      <h3>Other retrieval references</h3>
+      <ul>
+        <li><a href="naive.html">Exact brute-force search</a> — score the full corpus as a baseline · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/naive.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="hnsw_filtered.html">Filtered graph search (ACORN-style)</a> — traverse a graph while applying filters · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw_filtered.py" target="_blank" rel="noopener noreferrer">Code</a></li>
+        <li><a href="pylucene.html">Lucene KNN</a> — use a production library’s vector index · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/pylucene.py" target="_blank" rel="noopener noreferrer">Code</a></li>
       </ul>
     </nav>
   </main>
