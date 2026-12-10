@@ -1,0 +1,119 @@
+.binary-hyperplane,
+.binary-h1 { color: var(--accent); }
+.binary-h2 { color: #22664f; }
+.binary-h3 { color: #95621e; }
+.binary-hyperplane polygon {
+  fill: currentColor;
+  fill-opacity: .12;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-opacity: .75;
+}
+.binary-hyperplane polygon.binary-normal-arrow { fill: currentColor; fill-opacity: 1; stroke: none; }
+.binary-hyperplane line { stroke: currentColor; stroke-width: 1.7; }
+.binary-hyperplane text {
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  paint-order: stroke;
+  font: 600 15px var(--mono);
+}
+.binary-hyperplane circle { fill: currentColor; stroke: var(--paper); stroke-width: 1px; }
+.binary-notes { gap: .4rem; }
+.binary-notes li { padding-block: .35rem; }
+.binary-notes .binary-h1 { border-color: var(--accent); }
+.binary-notes .binary-h2 { border-color: #22664f; }
+.binary-notes .binary-h3 { border-color: #95621e; }
+.binary-caption {
+  margin: -.15rem .35rem .15rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.binary-vector-ray {
+  fill: none;
+  stroke: #95621e;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.binary-selected-vector circle {
+  fill: #95621e;
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.binary-selected-vector text {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3;
+  paint-order: stroke;
+  font: 600 16px var(--mono);
+}
+.binary-result {
+  display: grid;
+  align-content: center;
+  gap: .75rem;
+  min-width: 0;
+  padding: .7rem 0;
+}
+.binary-result-kicker,
+.binary-hash-row > span {
+  color: var(--muted);
+  font: 500 .73rem/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.binary-vector code { color: var(--ink); font: 500 clamp(.8rem, 1.15vw, 1rem)/1.5 var(--mono); overflow-wrap: anywhere; }
+.binary-tests { list-style: none; display: grid; gap: .45rem; margin: 0; padding: 0; }
+.binary-tests li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  padding: .45rem .5rem;
+  border-left: 2px solid currentColor;
+  border-radius: 0 .45rem .45rem 0;
+  background: rgb(255 255 255 / .42);
+  color: var(--muted);
+  font-size: .9rem;
+}
+.binary-tests li.binary-h1 { color: var(--accent); }
+.binary-tests li.binary-h2 { color: #22664f; }
+.binary-tests li.binary-h3 { color: #95621e; }
+.binary-tests strong { font: 600 .82rem var(--mono); }
+.binary-tests span { color: var(--muted); }
+.binary-tests b { font: 600 .9rem var(--mono); }
+.binary-hash-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--sage-line);
+}
+.binary-hash {
+  display: flex;
+  gap: .25rem;
+  color: var(--ink);
+  font: 500 1.2rem var(--mono);
+}
+.binary-bit-slot { display: grid; min-width: 1.25rem; place-items: center; }
+.binary-bit-slot > * { grid-area: 1 / 1; font-style: normal; font-weight: inherit; }
+.binary-bit-slot i { color: #9ca79e; }
+.binary-footnote { color: var(--muted); font-size: .82rem; }
+.slide[data-motion] .binary-hyperplane[data-active-step] polygon {
+  animation: reveal-callout 380ms ease-out both;
+}
+.slide[data-motion] .binary-vector-ray[data-active-step],
+.slide[data-motion] .binary-selected-vector[data-active-step] {
+  animation: arrive 320ms ease-out both;
+}
+.slide[data-motion] .binary-tests li[data-active-step],
+.slide[data-motion] .binary-hash-row[data-active-step] {
+  animation: glow 600ms ease-out;
+}
+@media (max-width: 44rem) {
+  .binaryquant-deck .pca-plot { width: 86%; margin-inline: auto; }
+  .binary-hyperplane text { font-size: 22px; }
+  .binary-result { padding: .15rem 0; gap: .45rem; }
+  .binary-tests { gap: .25rem; }
+  .binary-tests li { padding: .35rem; font-size: .82rem; }
+}

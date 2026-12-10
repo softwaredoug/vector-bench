@@ -1,0 +1,92 @@
+const hyperplanes = [
+  { localNormal: [1, 0.2, 0.15], labelPosition: [0.8, -0.3], name: "H1" },
+  { localNormal: [1, -1, 0], labelPosition: [-0.55, 0.7], name: "H2" },
+  { localNormal: [0, 1, -1], labelPosition: [0.65, -0.7], name: "H3" },
+];
+
+function cross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function normalize(vector) {
+  const length = Math.hypot(...vector);
+  return vector.map((value) => value / length);
+}
+
+function drawPlanes(plot, space) {
+  const origin = [0, 0, 0];
+  const halfSize = 3;
+  for (const [index, plane] of hyperplanes.entries()) {
+    const name = `binary-h${index + 1}`;
+    const group = plot.querySelector(`.binary-planes .${name}`);
+    const labels = plot.querySelector(`.binary-plane-labels .${name}`);
+    const normal = normalize(space.toWorld(plane.localNormal));
+    const helper = Math.abs(normal[2]) < 0.85 ? [0, 0, 1] : [0, 1, 0];
+    const u = normalize(cross(normal, helper));
+    const v = cross(normal, u);
+    const corners = [
+      u.map((value, axis) => -halfSize * value - halfSize * v[axis]),
+      u.map((value, axis) => halfSize * value - halfSize * v[axis]),
+      u.map((value, axis) => halfSize * value + halfSize * v[axis]),
+      u.map((value, axis) => -halfSize * value + halfSize * v[axis]),
+    ];
+    const polygon = space.add(group, "polygon", {
+      points: corners.map((point) => space.project(point).join(",")).join(" "),
+    });
+    const normalEnd = normal.map((value) => value * 1.2);
+    const start = space.project(origin);
+    const end = space.project(normalEnd);
+    space.add(labels, "line", {
+      x1: start[0], y1: start[1], x2: end[0], y2: end[1],
+    });
+    const direction = normalize([end[0] - start[0], end[1] - start[1], 0]);
+    const perpendicular = [-direction[1], direction[0]];
+    const arrowBase = [end[0] - direction[0] * 5, end[1] - direction[1] * 5];
+    space.add(labels, "polygon", {
+      class: "binary-normal-arrow",
+      points: [
+        end,
+        [arrowBase[0] + perpendicular[0] * 2.3, arrowBase[1] + perpendicular[1] * 2.3],
+        [arrowBase[0] - perpendicular[0] * 2.3, arrowBase[1] - perpendicular[1] * 2.3],
+      ].map((point) => point.join(",")).join(" "),
+    });
+    const [alongU, alongV] = plane.labelPosition;
+    const labelPoint = space.project(
+      u.map((value, axis) => halfSize * alongU * value + halfSize * alongV * v[axis]),
+    );
+    const label = space.add(labels, "text", { x: labelPoint[0], y: labelPoint[1] - 2 });
+    label.textContent = plane.name;
+    const plus = space.add(labels, "text", { x: end[0] + 4, y: end[1] - 3 });
+    plus.textContent = "+";
+    plane.normal = normal;
+  }
+}
+
+document.querySelectorAll(".pca-plot").forEach((plot) => {
+  const space = plot.vectorSpace;
+  drawPlanes(plot, space);
+
+  if (!plot.closest("#binary-hash")) return;
+
+  const selected = space.selected;
+  const origin = [0, 0, 0];
+  const ray = plot.querySelector(".binary-vector-ray");
+  ray.setAttribute("d", space.pathThrough([origin, selected]));
+  const point = space.project(selected);
+  const marker = plot.querySelector(".binary-selected-vector");
+  space.add(marker, "circle", { cx: point[0], cy: point[1], r: 5.3 });
+  const text = space.add(marker, "text", { x: point[0] + 8, y: point[1] - 8 });
+  text.textContent = "v";
+
+  const coordinates = selected.map((value) => value.toFixed(2).replace("-", "−"));
+  document.querySelector("[data-vector-coordinates]").textContent = `[${coordinates.join(", ")}]`;
+
+  hyperplanes.forEach((plane, index) => {
+    const isPositive = space.dot(plane.normal, selected) >= 0;
+    const bit = isPositive ? "1" : "0";
+    document.querySelector(`[data-plane-side="${index}"]`).textContent =
+      `${isPositive ? "positive" : "negative"} side`;
+    document.querySelector(`[data-bit-result="${index}"]`).textContent = `bit ${bit}`;
+    document.querySelectorAll(".binary-bit-slot")[index].querySelector("b").textContent = bit;
+  });
+});

@@ -14,6 +14,7 @@ const jump = document.querySelector("[data-jump]");
 const count = document.querySelector("[data-count]");
 const previous = document.querySelector("[data-prev]");
 const next = document.querySelector("[data-next]");
+const fullscreen = document.querySelector("[data-fullscreen]");
 const controls = document.querySelector(".animation-controls");
 const label = document.querySelector("[data-event-label]");
 const back = document.querySelector("[data-event-back]");
@@ -28,6 +29,7 @@ let finished = false;
 
 function syncControls() {
   const { events } = slides[current];
+  controls.hidden = events.length < 2;
   label.textContent = `${step + 1}/${events.length} · ${events[step]}`;
   back.disabled = step === 0;
   forward.disabled = step === events.length - 1;
@@ -132,6 +134,27 @@ forward.addEventListener("click", () => moveStep(1));
 previous.addEventListener("click", () => go(current - 1));
 next.addEventListener("click", () => go(current + 1));
 jump.addEventListener("change", () => go(jump.selectedIndex));
+
+function toggleFullscreen() {
+  if (!fullscreen || fullscreen.hidden) return;
+  const change = document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+  change.catch(() => {
+    // A browser can deny fullscreen, for example in an embedded deck.
+  });
+}
+
+if (fullscreen && document.fullscreenEnabled) {
+  fullscreen.hidden = false;
+  fullscreen.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", () => {
+    const action = document.fullscreenElement ? "Exit full screen" : "Enter full screen";
+    fullscreen.setAttribute("aria-label", action);
+    fullscreen.title = `${action} (F)`;
+  });
+}
+
 document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
       || event.target.closest("select, pre")) return;
@@ -140,6 +163,7 @@ document.addEventListener("keydown", (event) => {
     ArrowRight: () => moveStep(1),
     PageUp: () => go(current - 1),
     PageDown: () => go(current + 1),
+    f: toggleFullscreen,
   }[event.key];
   if (!action) return;
   event.preventDefault();
@@ -162,7 +186,7 @@ slides.forEach(({ element }, index) => {
   const title = document.getElementById(element.getAttribute("aria-labelledby")).textContent;
   jump.add(new Option(`${index + 1}. ${title}`, element.id));
 });
-for (const control of [jump, previous, next, controls]) control.hidden = false;
+for (const control of [jump, previous, next]) control.hidden = false;
 go(Math.max(0, indexFromHash()));
 window.addEventListener("scroll", followScroll, { passive: true });
 window.addEventListener("resize", followScroll);

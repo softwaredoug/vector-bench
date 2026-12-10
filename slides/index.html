@@ -6,7 +6,7 @@
   <title>Build Your Own Vector Database · Workshop Slides</title>
   <link rel="stylesheet" href="slides.css">
 </head>
-<body>
+<body class="index-body">
   <main class="page index-page">
     <header class="cover">
       <div>
@@ -31,6 +31,26 @@
         <span><strong>Getting oriented</strong><small>Corpus embeddings → exact top‑k → index startup</small></span>
         <span class="section-arrow" aria-hidden="true">→</span>
       </a>
+      <h3>Part 1 · Quantizations + Dimensionality Reduction</h3>
+      <p>Explore how smaller or approximate vector representations trade memory and speed for retrieval quality.</p>
+      <ul>
+        <li><a href="pca.html">PCA</a> — project vectors onto their principal components</li>
+        <li><a href="binaryquant.html">Binary quantization</a> — centered binary quantization — represent signs with Hamming-distance codes</li>
+        <li><a href="productquant.html">Product Quantization</a></li>
+        <li><a href="turboquant.html">TurboQuant</a></li>
+      </ul>
+      <h3>Part 2 · Vector Retrieval Data Structures</h3>
+      <p>Explore how indexes avoid scoring every vector, and how their search paths affect recall and latency.</p>
+      <ul>
+        <li><a href="naive.html">Exact brute-force search</a> — score the full corpus as a baseline</li>
+        <li><a href="ivf.html">Inverted-file (IVF) clustering</a> — search selected vector clusters</li>
+        <li><a href="greedy_graph.html">Greedy graph walk</a> — follow locally improving neighbors</li>
+        <li><a href="graph_bfs.html">Graph beam search</a> — explore a bounded frontier of neighbors</li>
+        <li><a href="graph_trimmed.html">Degree-limited proximity graph</a> — cap graph connections during construction</li>
+        <li><a href="hnsw.html">HNSW-style graph search</a> — navigate entry points before searching the neighbor graph</li>
+        <li><a href="hnsw_filtered.html">Filtered graph search (ACORN-style)</a> — traverse a graph while applying filters</li>
+        <li><a href="pylucene.html">Lucene KNN</a> — use a production library’s vector index</li>
+      </ul>
     </nav>
   </main>
 </body>

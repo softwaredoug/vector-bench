@@ -1,0 +1,146 @@
+.turboquant-deck .board {
+  background: var(--panel, var(--paper));
+  border: 1px solid var(--sage-line, var(--line));
+  color: var(--ink);
+}
+.turboquant-deck .board-label { color: var(--muted); }
+.turboquant-deck .folio { margin-left: auto; white-space: nowrap; }
+.turbo-plot .pca-mean { fill: var(--card, var(--paper)); }
+.turbo-table-board { padding: clamp(1rem, 2.5vw, 1.65rem); }
+.turbo-table-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(13rem, .7fr);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 3.5rem);
+  margin-top: 1rem;
+}
+.turbo-vector-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink);
+  font: 500 clamp(.85rem, 1.5vw, 1.05rem)/1.45 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.turbo-vector-table th,
+.turbo-vector-table td {
+  padding: .62rem clamp(.35rem, 1.3vw, 1rem);
+  border-bottom: 1px solid var(--sage-line, var(--line));
+  text-align: right;
+}
+.turbo-vector-table th:first-child,
+.turbo-vector-table tbody th { text-align: left; }
+.turbo-vector-table thead { color: var(--muted); font-size: .86em; }
+.turbo-vector-table tfoot { font-weight: 600; }
+.turbo-vector-table tfoot th { color: var(--muted); }
+.turbo-vector-table .turbo-x-column[data-active-step] { background: #f4e4d9; }
+.turbo-vector-table thead .turbo-x-column[data-active-step],
+.turbo-vector-table tfoot .turbo-x-column[data-active-step] { color: var(--accent); }
+.turbo-vector-table tbody [data-active-step] {
+  background: #f4d9ca;
+  box-shadow: inset 0 -2px var(--accent);
+}
+.turbo-after-table td[data-active-step] { background: #e2eee6; box-shadow: inset 0 -2px #39785d; }
+.turbo-table-notes,
+.turbo-axis-notes {
+  display: grid;
+  gap: 1rem;
+  align-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.turbo-table-notes li,
+.turbo-axis-notes li {
+  padding: .25rem 0 .25rem .85rem;
+  border-left: 2px solid var(--sage-line, var(--line));
+}
+.turbo-table-notes li[data-active-step],
+.turbo-axis-notes li[data-active-step] { border-color: var(--accent); }
+.turbo-table-notes strong,
+.turbo-axis-notes strong { color: var(--ink); }
+.turbo-table-notes p,
+.turbo-axis-notes p { margin-top: .25rem; color: var(--muted); line-height: 1.4; }
+.turbo-x-callout strong { color: var(--accent); }
+.turbo-enemy {
+  display: block;
+  margin-top: .5rem;
+  color: var(--accent);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.turbo-axis-board .pca-layout { grid-template-columns: minmax(0, 1.35fr) minmax(13rem, .65fr); }
+.turbo-axis-takeaway { color: var(--accent) !important; font-weight: 700; }
+.turbo-projection-ray { fill: none; stroke: #b87859; stroke-dasharray: 2 3; stroke-width: .8; opacity: .42; }
+.turbo-projection-dot { fill: #b87859; opacity: .78; }
+.slide[data-motion] .turbo-x-projections[data-active-step] {
+  animation: arrive 420ms ease-out both;
+}
+.turbo-rotation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.35rem, 1.3vw, 1.1rem);
+  margin-top: .9rem;
+}
+.turbo-rotation-panel { min-width: 0; }
+.turbo-rotation-panel h3 {
+  margin: 0 0 .3rem;
+  color: var(--ink);
+  font-size: clamp(.85rem, 1.3vw, 1rem);
+}
+.turbo-rotation-panel .pca-plot { width: 100%; max-height: min(34vh, 19rem); }
+.turbo-long-axis { color: var(--accent); }
+.turbo-long-axis path { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-dasharray: 6 5; }
+.turbo-long-axis circle { fill: currentColor; }
+.turbo-rotation-arrow { display: grid; justify-items: center; gap: .25rem; color: var(--accent); text-align: center; }
+.turbo-rotation-arrow span { font-size: 2rem; line-height: 1; }
+.turbo-rotation-arrow small { color: var(--muted); font: 500 .68rem/1.2 var(--mono); }
+.turbo-variance-bars { display: grid; gap: .28rem; margin-top: .15rem; }
+.turbo-variance-bars::before {
+  content: "Variance per coordinate";
+  margin-bottom: .1rem;
+  color: var(--muted);
+  font: 500 .65rem var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.turbo-variance-row {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: .35rem;
+  color: var(--muted);
+  font: 500 .68rem var(--mono);
+}
+.turbo-variance-row > i { display: block; height: .42rem; border-radius: 99px; background: #e2e7df; }
+.turbo-variance-row > i b { display: block; height: 100%; border-radius: inherit; background: #bd7659; }
+.turbo-dim-1 > i b { background: #56816f; }
+.turbo-dim-2 > i b { background: #9b8147; }
+.turbo-variance-row strong { text-align: right; font-weight: 500; }
+.turbo-rotation-after .turbo-variance-row > i b { background: #bd7659; }
+.turbo-rotation-after .turbo-dim-1 > i b { background: #56816f; }
+.turbo-rotation-after .turbo-dim-2 > i b { background: #9b8147; }
+.turbo-rotation-note { margin: .55rem .2rem 0; color: var(--muted); font-size: .84rem; text-align: center; }
+.slide[data-motion] .turbo-rotation-after[data-active-step],
+.slide[data-motion] .turbo-rotation-arrow[data-active-step] { animation: arrive 420ms ease-out both; }
+
+@media (max-width: 44rem) {
+  .turbo-table-layout { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .turbo-vector-table th,
+  .turbo-vector-table td { padding: .45rem .28rem; }
+  .turbo-table-notes,
+  .turbo-axis-notes { gap: .45rem; }
+  .turbo-table-notes li,
+  .turbo-axis-notes li { padding-block: .2rem; }
+  .turbo-axis-board .pca-layout { grid-template-columns: minmax(0, 1fr); }
+  .turbo-rotation-layout { grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr); gap: .25rem; }
+  .turbo-rotation-panel h3 { font-size: .7rem; }
+  .turbo-rotation-panel .pca-plot { width: 100%; max-height: 20vh; }
+  .turbo-rotation-arrow small { font-size: .5rem; }
+  .turbo-variance-bars { gap: .18rem; }
+  .turbo-variance-bars::before { font-size: .52rem; }
+  .turbo-variance-row { grid-template-columns: .9rem minmax(0, 1fr) 1.75rem; gap: .2rem; font-size: .55rem; }
+  .turbo-rotation-note { font-size: .75rem; }
+  .turbo-rotation-after[data-unrevealed] { display: none; }
+  .turbo-rotation-note { margin-top: .25rem; }
+}

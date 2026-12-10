@@ -1,0 +1,78 @@
+.pca-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.75rem, 2.5vw, 2rem);
+  margin-top: .65rem;
+}
+.pca-plot { display: block; width: 100%; max-height: min(49vh, 27rem); }
+.pca-grid, .pca-axes path, .pca-wire { fill: none; }
+.pca-grid { stroke: #bccdc1; }
+.pca-axes path { stroke: #6c8d80; }
+.pca-axes text { fill: var(--muted); font: 14px var(--mono); }
+.pca-wire { stroke: #527c6b; }
+.pca-wire-back { stroke-dasharray: 3 5; opacity: .38; }
+.pca-wire-front { opacity: .55; }
+.pca-cloud { fill: url(#pca-point); }
+.pca-mean { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.pca-pc1 { color: var(--accent); }
+.pca-pc2 { color: #22664f; }
+.pca-component path { fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; }
+.pca-component text { fill: currentColor; font: 600 17px var(--mono); }
+.pca-notes { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.pca-notes li { padding: .55rem 0 .55rem .8rem; border-left: 2px solid currentColor; }
+.pca-notes strong { font-weight: 700; }
+.pca-notes p { margin-top: .2rem; color: var(--muted); font-size: .95rem; }
+.slide[data-motion] .pca-component[data-active-step] path {
+  animation: pca-draw 600ms ease-out both;
+}
+.slide[data-motion] .pca-component[data-active-step] text,
+.slide[data-motion] .pca-notes [data-active-step] {
+  animation: reveal-callout 240ms 360ms ease-out both;
+}
+.slide[data-motion][data-paused] .pca-component[data-active-step] > * {
+  animation-play-state: paused;
+}
+@keyframes pca-draw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+
+.pca-projection .pca-cloud { opacity: .43; }
+.pca-projection .pca-component path { opacity: .45; }
+.pca-original-vector, .pca-original-ray { color: #895f20; }
+.pca-projected-vector { color: var(--ink); }
+.pca-projection :is(.pca-original-ray, .pca-projected-vector) path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.pca-projection .pca-projected-vector path[pathLength] { stroke-width: 4; }
+.pca-discarded { stroke-dasharray: 3 4; opacity: .75; }
+.pca-projection :is(.pca-original-vector, .pca-projected-vector) text {
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-width: 3;
+  paint-order: stroke;
+  font: 600 17px var(--mono);
+}
+.pca-projection :is(.pca-original-vector, .pca-projected-vector) circle {
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+.slide[data-motion] .pca-projected-vector[data-active-step] path[pathLength] {
+  animation: pca-draw 420ms ease-out both;
+}
+.slide[data-motion] .pca-projected-vector[data-active-step] .pca-pc2 path {
+  animation-delay: 250ms;
+}
+.slide[data-motion][data-paused] .pca-projected-vector[data-active-step] path {
+  animation-play-state: paused;
+}
+
+@media (max-width: 44rem) {
+  .pca-layout { grid-template-columns: minmax(0, 1fr); }
+  .pca-notes { gap: .35rem; }
+  .pca-notes li { padding-block: .25rem; }
+}
