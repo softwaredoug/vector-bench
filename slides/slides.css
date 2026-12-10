@@ -440,6 +440,7 @@ html:has(.deck) { scroll-snap-type: y proximity; scroll-padding-bottom: var(--na
   .slide { padding-top: 1.35rem; }
   .slide h1, .slide h2 { font-size: clamp(2.125rem, 7.25vh, 4.5rem); margin-bottom: 1.25rem; }
   .slide .board { padding: 1.15rem; }
+  .code-callouts pre { padding-block: .45rem; line-height: 1.3; }
 }
 
 @media (min-width: 44.01rem) and (min-height: 43rem) {

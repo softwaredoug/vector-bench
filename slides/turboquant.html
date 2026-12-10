@@ -12,10 +12,15 @@
   <script src="deck.js" defer></script>
 </head>
 <body class="deck turboquant-deck">
+  <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="callout-loop" d="M244 7 C278 3 296 17 294 45 C300 73 289 93 251 93 L51 96 C19 97 4 85 6 58 C2 25 13 11 43 8 Z" pathLength="1" vector-effect="non-scaling-stroke"/>
+    </defs>
+  </svg>
   <main aria-label="TurboQuant">
     <section class="slide" id="turbo-before-table" aria-labelledby="turbo-before-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">01 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">01 / 08</span></p>
         <h1 id="turbo-before-title">One dimension varies <em>a lot</em></h1>
         <figure class="board turbo-table-board">
           <figcaption class="board-label">The same 3D vectors <span>Illustrative coordinates</span></figcaption>
@@ -53,7 +58,7 @@
 
     <section class="slide" id="turbo-x-axis" aria-labelledby="turbo-x-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">02 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">02 / 08</span></p>
         <h2 id="turbo-x-title">The <em>x-axis</em> carries the spread</h2>
         <figure class="board pca-board turbo-axis-board">
           <figcaption class="board-label">Same vector cloud <span>Project each point onto dim 0</span></figcaption>
@@ -87,7 +92,7 @@
 
     <section class="slide" id="turbo-rotate" aria-labelledby="turbo-rotate-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">03 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">03 / 08</span></p>
         <h2 id="turbo-rotate-title">Spread it across <em>dimensions</em></h2>
         <figure class="board turbo-rotation-board">
           <figcaption class="board-label">Same vectors · same ellipsoid <span>Same view, fixed axes</span></figcaption>
@@ -133,7 +138,7 @@
 
     <section class="slide" id="turbo-after-table" aria-labelledby="turbo-after-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">04 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">04 / 08</span></p>
         <h2 id="turbo-after-title">Now each coordinate <em>shares the work</em></h2>
         <figure class="board turbo-table-board">
           <figcaption class="board-label">The same vectors after rotation <span>Illustrative coordinates</span></figcaption>
@@ -164,6 +169,199 @@
                 <span class="turbo-enemy">Quantization can use its limited bits more evenly.</span>
               </li>
             </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="turbo-random-bases" aria-labelledby="turbo-bases-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">05 / 08</span></p>
+        <h2 id="turbo-bases-title">Build the random <em>rotation</em></h2>
+        <figure class="code-callouts">
+          <figcaption>exps/turboquant.py · random_rotation and random_projection_matrix</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>random_matrix = np.random.randn(
+    dims, dims
+).astype(np.float32)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Draw a random square matrix">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Start with random directions</strong><p>One row and column for each vector dimension.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>q, _ = np.linalg.qr(random_matrix)
+return q</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Use QR decomposition to make the directions orthogonal">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Make an orthogonal rotation</strong><p>It changes coordinates without changing vector lengths or angles.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>projections = np.random.randn(
+    dims, dims
+).astype(np.float32)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Generate extra random projection directions">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Also make projection tests</strong><p>These provide more sign bits after the rotation.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="turbo-rotate-corpus" aria-labelledby="turbo-corpus-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">06 / 08</span></p>
+        <h2 id="turbo-corpus-title">Rotate the corpus; find its <em>new mean</em></h2>
+        <figure class="code-callouts">
+          <figcaption>TurboQuantIndex.index · transform the documents</figcaption>
+          <pre class="callout-signature"><code>rotated_vectors = np.empty((rows, orig_dims), dtype=np.float32)</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>rotation = random_rotation(orig_dims)
+means = np.zeros(orig_dims, dtype=np.float32)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Keep the rotation and prepare a mean accumulator">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>One rotation for the whole index</strong><p>Save it so queries use this same coordinate frame.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>transformed = vector @ rotation
+rotated_vectors[row] = transformed
+means += transformed</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Rotate each document and add it to the mean">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Transform every document</strong><p>Accumulate the mean in the rotated space, not the original one.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>means /= rows</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Finish computing the rotated corpus mean">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Find the new center</strong><p>Later, subtract this mean before turning coordinates into bits.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="turbo-pack-documents" aria-labelledby="turbo-pack-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">07 / 08</span></p>
+        <h2 id="turbo-pack-title">Turn rotated vectors into <em>signatures</em></h2>
+        <figure class="code-callouts">
+          <figcaption>TurboQuantIndex.index · sign and pack each document</figcaption>
+          <pre class="callout-signature"><code>packed_index = np.empty((rows, (2 * orig_dims + 7) // 8), dtype=np.uint8)</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>centered = rotated_vector - means</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Subtract the rotated corpus mean">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Center each rotated vector</strong><p>Each sign now says which side of the corpus mean it lies on.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>bits = np.concatenate([
+    centered &gt;= 0,
+    centered @ projections &gt;= 0,
+])</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Combine coordinate signs with random projection signs">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Build two groups of bits</strong><p>One sign per rotated coordinate, plus one per random projection.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>packed_index[row] = np.packbits(bits)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Pack the signature into the index row">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Store a compact signature</strong><p>The two groups together make about <code>2 × dimensions</code> bits.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="turbo-query-search" aria-labelledby="turbo-query-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / TurboQuant <span class="folio">08 / 08</span></p>
+        <h2 id="turbo-query-title">Hash the query; count <em>differences</em></h2>
+        <figure class="code-callouts">
+          <figcaption>TurboQuantIndex.query · encode, compare, rank</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>transformed = (
+    query_vector[:len(self.means)] @ self.rotation
+    - self.means
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Apply the saved rotation and mean to the query">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Match the index transformation</strong><p>Rotate first, then center with the corpus mean.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>packed_query = np.packbits(np.concatenate([
+    transformed &gt;= 0,
+    transformed @ self.projections &gt;= 0,
+]))</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Create the query's packed sign signature">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Make the query code</strong><p>It has the same bit positions as every indexed document.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>distances = np.bitwise_count(
+    np.bitwise_xor(self.packed_index, packed_query)
+).sum(axis=1)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Count mismatched bits against every document">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Hamming distance</strong><p>XOR marks disagreements; bit count gives one distance per document.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>ranked_indexes = np.argsort(
+    distances, kind="stable"
+)[:top_k]
+return [
+    (rank, self.doc_ids[int(index)], float(distances[index]))
+    for rank, index in enumerate(ranked_indexes, start=1)
+]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="3" data-reveal="3" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="3" data-reveal="3" data-unrevealed data-event="Return documents with the fewest signature differences">
+              <span class="callout-number" aria-hidden="true">4</span>
+              <div><strong>Smallest distance wins</strong><p>Return the closest signatures, mapped back to document IDs.</p></div>
+            </div>
           </div>
         </figure>
       </div>

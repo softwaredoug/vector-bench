@@ -12,10 +12,15 @@
   <script src="deck.js" defer></script>
 </head>
 <body class="deck productquant-deck">
+  <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="callout-loop" d="M244 7 C278 3 296 17 294 45 C300 73 289 93 251 93 L51 96 C19 97 4 85 6 58 C2 25 13 11 43 8 Z" pathLength="1" vector-effect="non-scaling-stroke"/>
+    </defs>
+  </svg>
   <main aria-label="Product quantization">
     <section class="slide" id="pq-find-clusters" aria-labelledby="pq-clusters-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">01 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">01 / 08</span></p>
         <h1 id="pq-clusters-title">Group nearby <em>vectors</em></h1>
         <figure class="board pca-board pq-board">
           <figcaption class="board-label">The same oblong 3D vector space <span>One codebook · three example clusters</span></figcaption>
@@ -59,7 +64,7 @@
 
     <section class="slide" id="pq-assign-codes" aria-labelledby="pq-codes-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">02 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">02 / 08</span></p>
         <h2 id="pq-codes-title">Replace a vector with <em>one code</em></h2>
         <figure class="board pca-board pq-board">
           <figcaption class="board-label">Nearest centroid wins <span>Full-vector quantization · 3D example</span></figcaption>
@@ -102,7 +107,7 @@
 
     <section class="slide" id="pq-first-subvector" aria-labelledby="pq-first-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">03 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">03 / 08</span></p>
         <h2 id="pq-first-title">Six dimensions · two <em>codebooks</em></h2>
         <figure class="board pq-subvector-board">
           <figcaption class="board-label">Slide A · Encode the first three coordinates <span>Three values → one code</span></figcaption>
@@ -153,7 +158,7 @@
 
     <section class="slide" id="pq-second-subvector" aria-labelledby="pq-second-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">04 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">04 / 08</span></p>
         <h2 id="pq-second-title">Repeat for the <em>next three</em></h2>
         <figure class="board pq-subvector-board">
           <figcaption class="board-label">Slide B · Encode the remaining coordinates <span>Two codes · one vector</span></figcaption>
@@ -194,6 +199,213 @@
             <li data-step="2" data-reveal="2" data-unrevealed data-event="Cluster the second subvector into codebook B">Train codebook B</li>
             <li data-step="3" data-reveal="3" data-unrevealed data-event="Replace the final three values with code B2">Store B₂; finish</li>
           </ol>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="pq-train-codebooks" aria-labelledby="pq-train-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">05 / 08</span></p>
+        <h2 id="pq-train-title">Train a codebook for <em>each slice</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ProductQuantIndex.index · exps/productquant.py · excerpt</figcaption>
+          <pre class="callout-signature"><code>subvector_dims = orig_dims // dimensions</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>samples = np.empty(
+    (num_samples, dimensions, subvector_dims),
+    dtype=np.float32,
+)
+for idx, vector in enumerate(vectors[:num_samples]):
+    samples[idx] = vector.reshape(-1, subvector_dims)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Reshape training vectors into equal-sized subvectors">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Split each vector</strong><p>This 6D demo uses two 3D slices; the 384D default uses 192 2D slices.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>for dim in range(dimensions):
+    sub_vector_space = samples[:, dim, :]
+    kmeans = fit_kmeans(sub_vector_space)
+    all_kmeans.append(kmeans)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Fit an independent K-means codebook for each subspace">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Train one codebook per slice</strong><p>Each K-means model learns 256 centroid vectors for its own subspace.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>def fit_kmeans(sub_vector_space):
+    kmeans = KMeans(
+        n_clusters=NUM_CENTROIDS,
+        n_init=10,
+        random_state=42,
+    )
+    kmeans.fit(sub_vector_space)
+    return kmeans</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Fit centroids from subvector samples">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>The codebook is the centroids</strong><p>Nearby subvectors share one representative from this learned set.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="pq-encode-documents" aria-labelledby="pq-encode-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">06 / 08</span></p>
+        <h2 id="pq-encode-title">Encode vectors with <em>centroid IDs</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ProductQuantIndex.index · per-document encoding</figcaption>
+          <pre class="callout-signature"><code>as_fit_to_centroid = []</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>for doc_id, vector in zip(doc_ids, vectors):
+    as_subvector = vector.reshape(-1, subvector_dims)
+    index_doc_ids.append(
+        doc_id.decode() if isinstance(doc_id, bytes)
+        else str(doc_id)
+    )
+    subspace_codes = []</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Take one document and split it the same way">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Split the document vector</strong><p>Use the same subvector width as during codebook training; preserve its ID.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>for dim in range(dimensions):
+    kmeans = all_kmeans[dim]
+    closest = kmeans.predict(
+        as_subvector[dim, :].reshape(1, -1)
+    )
+    subspace_codes.append(closest[0])</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Find the nearest centroid ID in each subspace">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Replace each slice with its code</strong><p>For example, <code>[A₁, B₂]</code>: one centroid ID per subspace.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>as_fit_to_centroid.append(subspace_codes)
+
+fit_to_centroids = np.array(
+    as_fit_to_centroid, dtype=np.int32
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Store aligned code IDs in the compressed index">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Store codes, not full vectors</strong><p>The document row becomes a short list of integer centroid IDs.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="pq-query-lookup" aria-labelledby="pq-query-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">07 / 08</span></p>
+        <h2 id="pq-query-title">Score every centroid for the <em>query</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ProductQuantIndex.query · lookup table</figcaption>
+          <pre class="callout-signature"><code>query_as_subvectors = query_vector.reshape(
+    self.dimensions, -1
+)</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>all_centroids = []
+for dim in range(self.dimensions):
+    all_centroids.append(
+        self.trained_kmeans[dim].cluster_centers_
+    )
+all_centroids = np.array(all_centroids)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Gather each subspace's trained centroid vectors">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Reuse the codebooks</strong><p>Each query slice is compared only with centroids from its matching subspace.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>lookup = np.empty(
+    (self.dimensions, NUM_CENTROIDS),
+    dtype=np.float32,
+)
+for dim in range(self.dimensions):
+    subvector = query_as_subvectors[dim]
+    centroids = all_centroids[dim]
+    lookup[dim] = subvector @ centroids.T</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Compute query-to-centroid dot products">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Build a small lookup table</strong><p>One row per subspace; one score for each of its 256 centroid choices.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="pq-rank-documents" aria-labelledby="pq-rank-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">08 / 08</span></p>
+        <h2 id="pq-rank-title">Add the lookup scores and <em>rank</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ProductQuantIndex.query · document scoring</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>dim_keys = np.arange(self.dimensions)[None, :],
+scores = lookup[
+    dim_keys, self.fit_to_centroids
+][0].sum(axis=1)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Sum the query scores at each document's stored centroid IDs">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>One lookup per slice</strong><p>Use each document’s code to pick one score from each lookup row, then add them.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>ranked_indexes = np.argsort(
+    -scores, kind="stable"
+)
+if top_k is not None:
+    ranked_indexes = ranked_indexes[:top_k]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Sort approximate scores and keep the requested results">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Keep the top scores</strong><p>Ranking is approximate because each subvector stands in for its centroid.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>return [
+    (rank, self.doc_ids[int(document_index)],
+     float(scores[int(document_index)]))
+    for rank, document_index in enumerate(ranked_indexes, start=1)
+]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Return ranks, document IDs, and approximate scores">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Return the ranked documents</strong><p>Code IDs recover the document rows; the lookup sums provide their scores.</p></div>
+            </div>
+          </div>
         </figure>
       </div>
     </section>

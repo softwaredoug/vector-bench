@@ -157,7 +157,7 @@ Show just the `VectorIndex` scaffold from `exps/naive_search.py`, with blank `in
 
 These technique decks are separate pages named after their corresponding
 `exps/` scripts. PCA, binary quantization, TurboQuant, and product quantization
-have visualization slides; the remaining links are placeholders.
+have visualization and annotated code slides; the remaining links are placeholders.
 
 
 ## [Principal Component Analysis](../slides/pca.html) (`pca`)
@@ -206,6 +206,20 @@ have visualization slides; the remaining links are placeholders.
 - Test which side of each hyperplane contains the vector; append a `1` or `0`.
 - Finish with a small binary hash. Explain that a real index uses many more bits.
 
+### [Build document signatures](../slides/binaryquant.html#binary-index-bits)
+
+- Center each vector, take signs of coordinates and random projections, then
+  pack the bits into one stored signature.
+
+### [Encode and search a query](../slides/binaryquant.html#binary-query-bits)
+
+- Reuse the corpus mean and projection matrix to produce the query signature.
+
+### [Compare signatures](../slides/binaryquant.html#binary-hamming-search)
+
+- XOR each document signature with the query, count differing bits, and rank
+  by smallest Hamming distance.
+
 ## [TurboQuant](../slides/turboquant.html) (`turboquant`)
 
 ### [Find the high-variance coordinate](../slides/turboquant.html#turbo-before-table)
@@ -229,6 +243,26 @@ have visualization slides; the remaining links are placeholders.
 - Return to the table with the same vector IDs after rotation.
 - Highlight the more balanced coordinate variances and the easier quantization.
 
+### [Build a random rotation](../slides/turboquant.html#turbo-random-bases)
+
+- Generate a Gaussian matrix and use QR decomposition to produce an orthogonal
+  rotation. Also make the random projection matrix.
+
+### [Rotate documents and compute their mean](../slides/turboquant.html#turbo-rotate-corpus)
+
+- Apply the same rotation to every document and accumulate the mean in rotated
+  coordinates.
+
+### [Pack document signatures](../slides/turboquant.html#turbo-pack-documents)
+
+- Subtract the rotated mean, take signs of coordinates and random projections,
+  then pack the bits into the index.
+
+### [Hash and search a query](../slides/turboquant.html#turbo-query-search)
+
+- Apply the saved rotation and mean, build the matching query signature, then
+  rank documents by XOR/popcount Hamming distance.
+
 ## [Product Quantization](../slides/productquant.html) (`productquant`)
 
 ### [Group nearby vectors](../slides/productquant.html#pq-find-clusters)
@@ -251,6 +285,25 @@ have visualization slides; the remaining links are placeholders.
 - Keep A₁, slice dimensions 3–5, and reveal codebook B.
 - Replace the final three values with B₂; the compact representation is `[A₁, B₂]`.
 
+### [Train a codebook for each slice](../slides/productquant.html#pq-train-codebooks)
+
+- Reshape training vectors into equal-sized subvectors.
+- Fit an independent K-means codebook for each subspace.
+
+### [Encode each document](../slides/productquant.html#pq-encode-documents)
+
+- Predict the nearest centroid ID in each codebook and store one integer code
+  per subvector.
+
+### [Build query-to-centroid lookups](../slides/productquant.html#pq-query-lookup)
+
+- Split the query the same way and dot it with every centroid in each codebook.
+
+### [Score and rank documents](../slides/productquant.html#pq-rank-documents)
+
+- Use each stored code to select a lookup score, sum across subvectors, and
+  return the highest-scoring document IDs.
+
 ## [Scalar int8 quantization](../slides/int8quant.html) (`int8quant`)
 
 Show floating-point coordinates scaled and rounded into signed 8-bit values;
@@ -260,11 +313,6 @@ compare memory use and approximate dot-product ranking.
 
 Show uneven value ranges mapped through quantization boundaries to compact
 codes, then compare approximate scores with the original values.
-
-## [Centered binary quantization](../slides/binaryquant.html) (`binaryquant`)
-
-Center vectors around their mean, turn coordinates and projections into bits,
-and rank candidates by Hamming distance.
 
 ## [Random-projection hashing](../slides/random_projections.html) (`random_projections`)
 

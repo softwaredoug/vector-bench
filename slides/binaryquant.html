@@ -12,10 +12,15 @@
   <script src="deck.js" defer></script>
 </head>
 <body class="deck binaryquant-deck">
+  <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="callout-loop" d="M244 7 C278 3 296 17 294 45 C300 73 289 93 251 93 L51 96 C19 97 4 85 6 58 C2 25 13 11 43 8 Z" pathLength="1" vector-effect="non-scaling-stroke"/>
+    </defs>
+  </svg>
   <main aria-label="Binary quantization">
     <section class="slide" id="binary-hyperplanes" aria-labelledby="binary-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">01 / 02</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">01 / 05</span></p>
         <h1 id="binary-title">Cut the cloud with <em>hyperplanes</em></h1>
         <figure class="board pca-board">
           <figcaption class="board-label">Centered vector space <span>3 example projections</span></figcaption>
@@ -72,7 +77,7 @@
 
     <section class="slide" id="binary-hash" aria-labelledby="binary-hash-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">02 / 02</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">02 / 05</span></p>
         <h2 id="binary-hash-title">Turn one vector into <em>bits</em></h2>
         <figure class="board pca-board">
           <figcaption class="board-label">Same cloud · same cuts <span>Side of plane → bit</span></figcaption>
@@ -128,6 +133,145 @@
                 </code>
               </div>
               <p class="binary-footnote" data-reveal="3" data-unrevealed>A real index uses many more sign bits.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="binary-index-bits" aria-labelledby="binary-index-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">03 / 05</span></p>
+        <h2 id="binary-index-title">Turn each document into <em>bits</em></h2>
+        <figure class="code-callouts">
+          <figcaption>BinaryQuantVectorIndex.index · exps/binaryquant.py · excerpt</figcaption>
+          <pre class="callout-signature"><code>rows, orig_dims = vectors.shape</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>means = np.asarray(vectors).mean(axis=0)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Find the corpus mean for each coordinate">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Center the vectors</strong><p>Mean subtraction makes zero the sign boundary for each coordinate.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>projections = random_projection_matrix(
+    orig_dims, num_projections=orig_dims * 16
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Create sixteen random projection tests per coordinate">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Add random directions</strong><p>Each projection produces one more sign bit.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>centered = vector - means
+bits = np.concatenate([
+    centered &gt;= 0,
+    (centered @ projections) &gt;= 0,
+])</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Take signs of coordinates and random projections">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>One test, one bit</strong><p>First coordinate signs, then signs after projection.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>packed = np.packbits(bits)
+all_packed.append(packed)
+all_packed = np.stack(all_packed, axis=0)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="3" data-reveal="3" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="3" data-reveal="3" data-unrevealed data-event="Pack the document signature into bytes">
+              <span class="callout-number" aria-hidden="true">4</span>
+              <div><strong>Pack the signature</strong><p>Store the resulting bit string compactly in the index.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="binary-query-bits" aria-labelledby="binary-query-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">04 / 05</span></p>
+        <h2 id="binary-query-title">Encode the query <em>the same way</em></h2>
+        <figure class="code-callouts">
+          <figcaption>BinaryQuantVectorIndex.query · exps/binaryquant.py · excerpt</figcaption>
+          <pre class="callout-signature"><code>def query(self, query_vector, top_k=MAX_TOP_K):</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>centered = query_vector[:len(self.means)] - self.means</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Center the query with the saved corpus mean">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Reuse the corpus mean</strong><p>The query and documents must share the same zero point.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>packed = np.packbits(
+    np.concatenate([
+        centered &gt;= 0,
+        centered @ self.projections &gt;= 0,
+    ])
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Build and pack the query's sign signature">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Use the same sign tests</strong><p>Same dimensions, same projections, same bit positions.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="binary-hamming-search" aria-labelledby="binary-search-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">05 / 05</span></p>
+        <h2 id="binary-search-title">Count <em>Hamming distance</em></h2>
+        <figure class="code-callouts">
+          <figcaption>BinaryQuantVectorIndex.query · compare and rank</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>xord = np.bitwise_xor(
+    self.packed_index, packed
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="XOR the query signature with each document signature">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Different bits become 1</strong><p>XOR marks every position where the two signatures disagree.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>scores = np.bitwise_count(xord).sum(axis=1)
+ranked_indexes = np.argsort(scores, kind="stable")</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Count different bits and sort by smallest Hamming distance">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Fewest differences ranks first</strong><p>Small Hamming distance means the signatures are more alike.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>ranked_indexes = ranked_indexes[:top_k]
+return [
+    (rank, self.doc_ids[int(index)], float(scores[index]))
+    for rank, index in enumerate(ranked_indexes, start=1)
+]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Return the nearest binary codes as document IDs">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Return the closest signatures</strong><p>Map the best code matches back to their document IDs.</p></div>
             </div>
           </div>
         </figure>
