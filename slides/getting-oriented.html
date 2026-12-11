@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Getting Oriented · Build Your Own Vector Database</title>
   <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="getting-oriented.css">
   <script src="deck.js?v=shared-bottom-navigation" defer></script>
 </head>
 <body class="deck">
@@ -389,39 +390,29 @@
       <div class="page">
         <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">07 / 10</span></p>
         <h2 id="benchmark-summary-title">Read the benchmark <em>summary</em></h2>
-        <figure class="code-callouts">
-          <figcaption>Periodic benchmark output · example</figcaption>
-          <pre class="callout-signature"><code>Summary: queries=50 q_latency=0.002768s q_recall=0.7544 qps=5.00</code></pre>
-          <div class="code-callout">
-            <div class="callout-code">
-              <pre><code>q_latency=0.002768s</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
-            </div>
-            <div class="callout-note" data-step="0" data-reveal="0" data-event="Read q latency as the average time for one query">
-              <span class="callout-number" aria-hidden="true">1</span>
-              <div><strong>Average query latency</strong><p>About 2.77 milliseconds per query.</p></div>
-            </div>
+        <figure class="board benchmark-summary-board">
+          <figcaption class="board-label">Benchmark metrics <span>Periodic summary · example run</span></figcaption>
+          <div class="terminal benchmark-summary-output">
+            <p class="board-label">Output</p>
+            <pre tabindex="0"><code><span>Summary: queries=50 q_latency=0.002768s q_recall=0.7544 qps=5.00</span>
+<span>Summary: queries=100 q_latency=0.002740s q_recall=0.7362 qps=5.00</span>
+<span>Summary: queries=200 q_latency=0.002664s q_recall=0.7638 qps=5.00</span>
+<span>Summary: queries=250 q_latency=0.002659s q_recall=0.7558 qps=5.00</span></code></pre>
           </div>
-          <div class="code-callout">
-            <div class="callout-code">
-              <pre><code>q_recall=0.7544</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+          <dl class="benchmark-metrics">
+            <div>
+              <dt><code>q_latency</code></dt>
+              <dd>Mean latency per completed query—not p50. Here, about 2.77 ms.</dd>
             </div>
-            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Read q recall as average recall at the requested top k">
-              <span class="callout-number" aria-hidden="true">2</span>
-              <div><strong>Average recall@top_k</strong><p>About 75% of the exact top results were found, on average.</p></div>
+            <div>
+              <dt><code>q_recall</code></dt>
+              <dd>Mean share of exact top-<code>top_k</code> results found. <code>top_k</code> defaults to 50.</dd>
             </div>
-          </div>
-          <div class="code-callout">
-            <div class="callout-code">
-              <pre><code>qps=5.00</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            <div>
+              <dt><code>qps</code></dt>
+              <dd>Throughput: completed queries per second.</dd>
             </div>
-            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Read qps as completed queries per second">
-              <span class="callout-number" aria-hidden="true">3</span>
-              <div><strong>Throughput</strong><p>Five queries completed per second during this run.</p></div>
-            </div>
-          </div>
+          </dl>
         </figure>
       </div>
     </section>

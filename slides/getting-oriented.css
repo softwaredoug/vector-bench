@@ -1,0 +1,25 @@
+.benchmark-summary-board { display: grid; gap: .75rem; }
+.benchmark-summary-output { margin: 0; }
+.benchmark-summary-output pre { font-size: clamp(.58rem, .95vw, .82rem); line-height: 1.5; }
+.benchmark-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+  margin: 0;
+}
+.benchmark-metrics > div {
+  min-width: 0;
+  padding: .7rem .8rem;
+  border: 1px solid var(--sage-line);
+  border-radius: .6rem;
+  background: var(--card);
+}
+.benchmark-metrics dt { color: var(--accent); font: 600 .8rem/1.3 var(--mono); }
+.benchmark-metrics dd { margin: .3rem 0 0; color: var(--muted); font-size: .83rem; line-height: 1.4; }
+.benchmark-metrics dd code { color: var(--ink); }
+
+@media (max-width: 44rem) {
+  .benchmark-summary-board { padding: .8rem; }
+  .benchmark-summary-output pre { font-size: .6rem; }
+  .benchmark-metrics { grid-template-columns: 1fr; }
+}
