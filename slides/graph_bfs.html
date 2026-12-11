@@ -210,50 +210,12 @@
     <section class="slide" id="use-the-beam" aria-labelledby="beam-use-title">
       <div class="page">
         <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Graph beam search <span class="folio">07 / 07</span></p>
-        <h2 id="beam-use-title">Use the beam to <em>build and search</em></h2>
+        <h2 id="beam-use-title">Search with <em>beam_search</em></h2>
         <figure class="code-callouts">
-          <figcaption>GraphIndex.index and GraphIndex.query · exps/graph_bfs.py · sketches</figcaption>
-          <div class="code-callout">
-            <div class="callout-code">
-              <pre><code>links = beam_search(
-    vector, vectors, graph, ef_build, [0]
-)
-for _, neighbor in links:
-    if neighbor != new_node:
-        link_both_ways(graph, new_node, neighbor)</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
-            </div>
-            <div class="callout-note" data-step="0" data-reveal="0" data-event="Use a beam to find neighbors for a new document vector">
-              <span class="callout-number" aria-hidden="true">1</span>
-              <div><strong>Find links during indexing</strong><p>Search with the new document’s vector; link the returned neighbors both ways.</p></div>
-            </div>
-          </div>
-          <div class="code-callout">
-            <div class="callout-code">
-              <pre><code>matches = beam_search(
+          <figcaption>GraphIndex.query · exps/graph_bfs.py · search</figcaption>
+          <pre class="callout-signature"><code>matches = beam_search(
     query, vectors, graph, DEFAULT_EF_SEARCH, [42]
 )</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
-            </div>
-            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Search the graph with the query vector">
-              <span class="callout-number" aria-hidden="true">2</span>
-              <div><strong>Find matches at query time</strong><p>Search with the query vector. A wider beam can explore more paths but costs more work.</p></div>
-            </div>
-          </div>
-          <div class="code-callout">
-            <div class="callout-code">
-              <pre><code>top = matches.sorted[:top_k]
-return [
-    (rank, doc_ids[node], score)
-    for rank, (score, node) in enumerate(top)
-]</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
-            </div>
-            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Rank retained candidates and return only top k document IDs">
-              <span class="callout-number" aria-hidden="true">3</span>
-              <div><strong>Return the top documents</strong><p><code>ef</code> is how many candidates can be kept; <code>top_k</code> is how many answers are requested.</p></div>
-            </div>
-          </div>
         </figure>
       </div>
     </section>
