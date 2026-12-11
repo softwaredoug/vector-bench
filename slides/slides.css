@@ -314,6 +314,31 @@ html:has(.deck) { scroll-snap-type: y proximity; scroll-padding-bottom: var(--na
 .bench-results { overflow-wrap: anywhere; }
 .bench-results caption { text-align: left; padding-block: .35rem; }
 .bench-results tfoot { color: var(--accent); font-weight: 650; }
+.community-board { display: grid; justify-items: center; gap: .85rem; }
+.community-board img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 50vh;
+  border: 1px solid var(--sage-line);
+  border-radius: .65rem;
+  box-shadow: var(--shadow);
+}
+.community-caption { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; }
+.community-caption p { color: var(--muted); font-size: 1.05rem; line-height: 1.4; }
+.community-caption strong { color: var(--ink); }
+.community-link {
+  display: inline-flex;
+  justify-content: center;
+  padding: .7rem 1rem;
+  border-radius: .55rem;
+  background: var(--green);
+  color: var(--card);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.community-link:hover { background: var(--accent); }
 .scores { display: grid; align-content: start; gap: .25rem; font-size: .78rem; }
 .scores code { display: flex; justify-content: space-between; gap: .5rem; }
 .scores small { color: var(--muted); font-size: .78rem; }
@@ -452,6 +477,9 @@ html:has(.deck) { scroll-snap-type: y proximity; scroll-padding-bottom: var(--na
     18%, 82% { opacity: 1; }
     100% { opacity: 0; top: calc(100% - .5rem); }
   }
+  .community-board img { max-height: 35vh; }
+  .community-caption { flex-direction: column; text-align: center; }
+  .community-link { width: 100%; }
   .nav-count { display: none; }
 }
 

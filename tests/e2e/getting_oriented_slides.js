@@ -16,8 +16,18 @@ async (page) => {
     && setupText.includes("Python 3.11+"),
   "Show clone, install, and Python version requirements");
 
+  await page.goto(url("join-community"));
+  const community = page.locator("#join-community");
+  check(await community.getByRole("heading", { name: "Join the course community" }).isVisible(),
+    "Invite everyone to the course community");
+  check(await community.getByRole("link", { name: "Join the course Slack" })
+    .getAttribute("href") === "https://join.slack.com/t/relevancy/shared_invite/zt-3yfvcl05y-NTqqXlPpKC6OscJYUw7~uA",
+  "Link to the course Slack invite");
+  check(await community.locator("img").getAttribute("src") === "slack.png",
+    "Use the provided Slack image as the centerpiece");
+
   await page.goto(url("start-the-index"));
-  check(await page.locator(".slide").count() === 8, "Add the codebase setup slide");
+  check(await page.locator(".slide").count() === 9, "Add the codebase setup and community slides");
   const heading = page.locator("#start-the-index h2");
   const title = (await heading.innerText()).replace(/\s+/g, " ").trim();
   check(title === "Build the index", `Expected “Build the index”; got “${title}”`);
