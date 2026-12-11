@@ -3,7 +3,21 @@ async (page) => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
-  await page.goto(`http://localhost:8000/slides/getting-oriented.html?e2e=${Date.now()}#start-the-index`);
+  const url = (anchor) =>
+    `http://localhost:8000/slides/getting-oriented.html?e2e=${Date.now()}#${anchor}`;
+
+  await page.goto(url("setup-codebase"));
+  const setup = page.locator("#setup-codebase");
+  check(await setup.getByRole("heading", { name: "Set up the codebase" }).isVisible(),
+    "Start the section with codebase setup");
+  const setupText = await setup.innerText();
+  check(setupText.includes("git clone https://github.com/softwaredoug/vector-bench.git")
+    && setupText.includes("uv sync")
+    && setupText.includes("Python 3.11+"),
+  "Show clone, install, and Python version requirements");
+
+  await page.goto(url("start-the-index"));
+  check(await page.locator(".slide").count() === 8, "Add the codebase setup slide");
   const heading = page.locator("#start-the-index h2");
   const title = (await heading.innerText()).replace(/\s+/g, " ").trim();
   check(title === "Build the index", `Expected “Build the index”; got “${title}”`);

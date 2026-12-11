@@ -14,9 +14,35 @@
     </defs>
   </svg>
   <main aria-label="Getting oriented">
+    <section class="slide" id="setup-codebase" aria-labelledby="setup-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 08</span></p>
+        <h1 id="setup-title">Set up the <em>codebase</em></h1>
+        <div class="terminal">
+          <p class="board-label">Terminal · Clone and install</p>
+          <pre tabindex="0"><code><span>git clone https://github.com/softwaredoug/vector-bench.git</span>
+<span>cd vector-bench</span>
+<span>uv sync</span>
+<span>uv run prepare --help</span></code></pre>
+        </div>
+        <figure class="board summary-board">
+          <figcaption class="board-label">Ready to work <span>Python 3.11+</span></figcaption>
+          <div class="summary-fields">
+            <article class="summary-field">
+              <strong>Python requirement</strong>
+              <p>The project supports Python 3.11 and newer.</p>
+            </article>
+            <article class="summary-field">
+              <strong>One install command</strong>
+              <p><code>uv sync</code> creates the project environment and installs dependencies from the lockfile, including development tools.</p>
+            </article>
+          </div>
+        </figure>
+      </div>
+    </section>
     <section class="slide" id="embed-the-corpus" aria-labelledby="embed-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">02 / 08</span></p>
         <h1 id="embed-title">Embed the <em>corpus</em></h1>
         <div class="terminal">
           <p class="board-label">Terminal · Prepare Doug’s blog dataset</p>
@@ -83,7 +109,7 @@
 
     <section class="slide" id="compute-ground-truth" aria-labelledby="truth-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">02 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">03 / 08</span></p>
         <h2 id="truth-title">Compute <em>ground truth</em></h2>
         <div class="terminal">
           <p class="board-label">Terminal · Same prepare run</p>
@@ -171,7 +197,7 @@
 
     <section class="slide" id="start-the-index" aria-labelledby="start-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">03 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">04 / 08</span></p>
         <h2 id="start-title">Build the <em>index</em></h2>
         <div class="terminal">
           <p class="board-label">Terminal · Run the baseline</p>
@@ -251,7 +277,7 @@
 
     <section class="slide" id="run-the-benchmark" aria-labelledby="benchmark-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">04 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">05 / 08</span></p>
         <h2 id="benchmark-title">Run the <em>benchmark</em></h2>
         <div class="terminal">
           <p class="board-label">Terminal · Same benchmark run</p>
@@ -322,7 +348,7 @@
     </section>
     <section class="slide" id="prefix-truncation" aria-labelledby="prefix-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">05 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">06 / 08</span></p>
         <h2 id="prefix-title">Meet <em>VectorIndex</em></h2>
         <div class="terminal" data-step="0" data-event="The VectorIndex scaffold">
           <p class="board-label">Prefix truncation · Python sketch</p>
@@ -339,7 +365,7 @@
 
     <section class="slide" id="index-with-truncation" aria-labelledby="prefix-index-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">06 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">07 / 08</span></p>
         <h2 id="prefix-index-title">Index the <em>vector prefixes</em></h2>
         <figure class="code-callouts">
           <figcaption>VectorIndex.index · Python sketch</figcaption>
@@ -385,7 +411,7 @@ def index(doc_ids, vectors, dimensions=100):</code></pre>
 
     <section class="slide" id="query-with-truncation" aria-labelledby="prefix-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">07 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">08 / 08</span></p>
         <h2 id="prefix-query-title">Search the <em>vector prefixes</em></h2>
         <figure class="code-callouts">
           <figcaption>VectorIndex.query · Python sketch</figcaption>
