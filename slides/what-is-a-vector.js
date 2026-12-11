@@ -91,4 +91,32 @@
     more.dataset.unrevealed = "";
     more.textContent = "…";
   }
+
+  const scan = document.querySelector("#scan-the-database");
+  if (scan) {
+    const toVector = (values) => values.split(",").map(Number);
+    const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+    const query = toVector(scan.querySelector("[data-cosine-query]").dataset.cosineQuery);
+    const magnitude = (vector) => Math.hypot(...vector);
+    const ranked = [...scan.querySelectorAll("tr[data-cosine-vector]")].map((row) => {
+      const vector = toVector(row.dataset.cosineVector);
+      const similarity = dot(query, vector) / (magnitude(query) * magnitude(vector));
+      row.querySelector("[data-cosine-score]").textContent = similarity.toFixed(3);
+      return { row, similarity };
+    }).sort((a, b) => b.similarity - a.similarity);
+
+    const top = scan.querySelector("[data-true-top-k]");
+    for (const { row, similarity } of ranked.slice(0, 3)) {
+      const item = document.createElement("li");
+      const title = document.createElement("span");
+      title.textContent = row.dataset.cosineTitle;
+      const separator = document.createElement("span");
+      separator.className = "database-true-top-separator";
+      separator.textContent = " · ";
+      const score = document.createElement("code");
+      score.textContent = similarity.toFixed(3);
+      item.append(title, separator, score);
+      top.append(item);
+    }
+  }
 })();

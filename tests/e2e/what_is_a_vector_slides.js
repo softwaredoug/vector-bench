@@ -67,7 +67,7 @@ async (page) => {
   await page.getByRole("button", { name: "Previous animation step" }).click();
   check(await extra.count() === 0, "Rewind to three dimensions");
 
-  check(await page.locator(".slide").count() === 14, "Add query embedding, eyeball comparison, database scan, normalization, and NumPy code slides");
+  check(await page.locator(".slide").count() === 15, "Add query embedding, eyeball comparison, database scan, normalization, and NumPy code slides");
   await page.getByRole("button", { name: "Next slide" }).click();
   check(new URL(page.url()).hash === "#embed-a-query", "Show a query coming in");
   const query = page.locator("#embed-a-query");
@@ -106,7 +106,7 @@ async (page) => {
   check(await eyeball.locator(".vector-match-paris[data-active-step]").isVisible(),
     "Highlight the Paris passage row");
 
-  check(await page.locator(".slide").count() === 14, "Follow search with vector, normalization, and NumPy examples");
+  check(await page.locator(".slide").count() === 15, "Follow search with vector, normalization, and NumPy examples");
   await page.getByRole("button", { name: "Next slide" }).click();
   check(new URL(page.url()).hash === "#represent-a-vector", "Continue from the visual match to a 1D NumPy array");
   const oneD = page.locator("#represent-a-vector");
@@ -221,11 +221,41 @@ async (page) => {
   const expected = ["Paris", "London", "Stockholm", "Millions of vectors", "Paris museums"];
   const activeRead = () => scan.locator("[data-active-step][data-read]");
   check(await read(activeRead()) === expected[0], "Start at the first row");
+  check((await activeRead().locator("[data-cosine-score]").textContent()).trim() === "1.000",
+    "Calculate and show cosine similarity for the first passage");
+  check(await scan.locator('tr[data-read="London"] [data-cosine-score]').isHidden(),
+    "Keep later passage scores hidden until the scan reaches them");
   for (const name of expected.slice(1)) {
     await forward.click();
     check(await read(activeRead()) === name, `Scan the ${name} row`);
+    if (name !== "Millions of vectors") {
+      const score = scan.locator(`tr[data-read="${name}"] [data-cosine-score]`);
+      check(await score.isVisible() && Number.isFinite(Number(await score.textContent())),
+        `Calculate cosine similarity for ${name} as the scan reaches it`);
+    }
   }
   await forward.click();
-  check(await scan.getByText("Check every row", { exact: true }).isVisible(), "Finish the linear scan");
-  check(await scan.getByText("Keep the closest match", { exact: true }).isVisible(), "Return the best match");
+  const exactTop = scan.locator("[data-true-top-k]");
+  check(await exactTop.isVisible(), "Reveal the exact top three after scanning the rows");
+  check((await exactTop.locator("li").allTextContents()).map((name) => name.split(" · ")[0]).join()
+    === "Paris is the capital of France.,Paris is home to the Louvre.,London sits on the Thames.",
+  "Rank the illustrated passages by their full-vector cosine scores");
+
+  await page.getByRole("button", { name: "Next slide" }).click();
+  check(new URL(page.url()).hash === "#vector-index-recall", "Show index results and compare them with the true top k");
+  const recall = page.locator("#vector-index-recall");
+  check(await recall.locator(".recall-query").isVisible() && await recall.locator(".abstract-vector-index").isVisible(),
+    "Send the query vector into an abstract vector index");
+  check(await recall.locator(".recall-returned").isHidden(), "Wait to show results until the index returns them");
+  check(await recall.locator(".recall-ground-truth").isHidden(), "Hold the true top k at the bottom until after retrieval");
+  await forward.click();
+  check(await recall.locator(".recall-returned").isVisible(), "Return top k document IDs from the index");
+  await forward.click();
+  check(await recall.locator(".recall-ground-truth").isVisible(), "Bring the true top k up from below");
+  check((await recall.locator(".recall-ground-truth .recall-id-list code").allTextContents()).join()
+    === "000001,000123,000002", "Use the exact top-three ordering shown by the cosine scan");
+  await forward.click();
+  check(await recall.locator(".recall-summary").isVisible(), "Compare returned IDs and compute recall");
+  check((await recall.locator(".recall-summary").innerText()).includes("Recall@3 = 2/3"),
+    "Calculate recall from the two shared IDs out of three true results");
 }

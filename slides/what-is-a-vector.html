@@ -14,7 +14,7 @@
   <main aria-label="WTF is a vector?">
     <section class="slide" id="vectors-in-space" aria-labelledby="vectors-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">01 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">01 / 15</span></p>
         <h1 id="vectors-title">WTF is a <em>vector?</em></h1>
         <figure class="board">
           <figcaption class="board-label">Query · “What is Paris?” <span>Illustrative 3D embeddings</span></figcaption>
@@ -47,7 +47,7 @@
     </section>
     <section class="slide" id="read-the-embeddings" aria-labelledby="embeddings-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">02 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">02 / 15</span></p>
         <h2 id="embeddings-title"><em>… as a table</em></h2>
         <figure class="board">
           <figcaption class="board-label">Passage → embedding <span>Same vectors as the plot</span></figcaption>
@@ -95,7 +95,7 @@
     </section>
     <section class="slide" id="embed-a-query" aria-labelledby="query-embedding-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">03 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">03 / 15</span></p>
         <h2 id="query-embedding-title">The query gets a <em>vector too</em></h2>
         <figure class="board">
           <figcaption class="board-label">Query → embedding <span>Same dimensions as the passages</span></figcaption>
@@ -135,7 +135,7 @@
     </section>
     <section class="slide" id="eyeball-a-match" aria-labelledby="eyeball-match-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">04 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">04 / 15</span></p>
         <h2 id="eyeball-match-title">Which passage <em>looks closest?</em></h2>
         <figure class="board vector-match-board">
           <figcaption class="board-label">Query vector <span>Passage vectors</span></figcaption>
@@ -173,7 +173,7 @@
     </section>
     <section class="slide" id="represent-a-vector" aria-labelledby="represent-vector-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">05 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">05 / 15</span></p>
         <h2 id="represent-vector-title">A vector is a <em>1D array</em></h2>
         <figure class="code-callouts">
           <figcaption>One query embedding · NumPy sketch</figcaption>
@@ -195,7 +195,7 @@ query.shape  # (3,)</code></pre>
     </section>
     <section class="slide" id="normalize-a-vector" aria-labelledby="normalize-vector-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">06 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">06 / 15</span></p>
         <h2 id="normalize-vector-title">Normalize it to the <em>unit sphere</em></h2>
         <figure class="board normalization-board">
           <figcaption class="board-label">Same direction · length becomes 1 <span>Divide every dimension by the magnitude</span></figcaption>
@@ -248,7 +248,7 @@ query.shape  # (3,)</code></pre>
     </section>
     <section class="slide" id="index-vectors-in-a-matrix" aria-labelledby="index-matrix-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">07 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">07 / 15</span></p>
         <h2 id="index-matrix-title">Indexed vectors make a <em>matrix</em></h2>
         <figure class="code-callouts">
           <figcaption>Brute-force vector database · NumPy sketch</figcaption>
@@ -274,7 +274,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="normalize-arrays" aria-labelledby="normalize-arrays-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">08 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">08 / 15</span></p>
         <h2 id="normalize-arrays-title">Normalize <em>every vector</em></h2>
         <figure class="code-callouts">
           <figcaption>Unit-length vectors · NumPy</figcaption>
@@ -297,7 +297,7 @@ query /= np.linalg.norm(query)</code></pre>
     </section>
     <section class="slide" id="normalized-vectors" aria-labelledby="normalized-vectors-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">09 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">09 / 15</span></p>
         <h2 id="normalized-vectors-title">Now every row has <em>length one</em></h2>
         <figure class="code-callouts">
           <figcaption>Normalized corpus vectors · NumPy sketch</figcaption>
@@ -322,7 +322,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="cosine-similarity" aria-labelledby="cosine-similarity-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">10 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">10 / 15</span></p>
         <h2 id="cosine-similarity-title"><em>Cosine similarity</em> compares directions</h2>
         <figure class="board cosine-board">
           <figcaption class="board-label">Two normalized vectors <span>Both lie on the unit sphere</span></figcaption>
@@ -359,7 +359,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="different-directions" aria-labelledby="different-directions-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">11 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">11 / 15</span></p>
         <h2 id="different-directions-title">Different directions, <em>lower similarity</em></h2>
         <figure class="board cosine-board">
           <figcaption class="board-label">Perpendicular normalized vectors <span>90° apart on the unit sphere</span></figcaption>
@@ -397,7 +397,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="numpy-dot-product" aria-labelledby="numpy-dot-product-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">12 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">12 / 15</span></p>
         <h2 id="numpy-dot-product-title">Compare one query to <em>one row</em></h2>
         <figure class="code-callouts">
           <figcaption>Query ↔ Paris vector · NumPy</figcaption>
@@ -418,7 +418,7 @@ similarity = np.dot(query, vectors[0])       # Paris row
     </section>
     <section class="slide" id="all-vector-similarities" aria-labelledby="all-vector-similarities-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">13 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">13 / 15</span></p>
         <h2 id="all-vector-similarities-title">Compare the query to <em>every row</em></h2>
         <figure class="code-callouts">
           <figcaption>Brute-force similarity search · NumPy</figcaption>
@@ -439,42 +439,93 @@ scores.shape  # (N,)</code></pre>
     </section>
     <section class="slide" id="scan-the-database" aria-labelledby="scan-database-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">14 / 14</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">14 / 15</span></p>
         <h2 id="scan-database-title"><em>Not reasonable</em> to brute force</h2>
         <figure class="board">
           <figcaption class="board-label">Vector database <span>Illustrative rows · millions omitted</span></figcaption>
           <div class="database-scan-layout">
-            <div class="database-query node">
+            <div class="database-query node" data-cosine-query="0.72,-0.19,0.64">
               <span class="tag">Query vector</span>
               <strong><code>[0.72, −0.19, 0.64, …]</code></strong>
             </div>
             <div class="database-scan-arrow" aria-hidden="true">↓</div>
             <div class="node">
               <table class="corpus-table database-table" aria-label="Illustrative vector database with millions of rows">
-                <thead><tr><th scope="col">Row</th><th scope="col">Stored text</th><th scope="col">Vector</th></tr></thead>
+                <thead><tr><th scope="col">Row</th><th scope="col">Stored text</th><th class="database-vector-column" scope="col">Vector</th><th class="database-cosine-column" scope="col">Cosine similarity</th></tr></thead>
                 <tbody>
-                  <tr class="database-scan-step" data-step="0" data-read="Paris" data-event="Compare the query with the first stored vector">
-                    <th scope="row">000001</th><td>Paris is the capital of France.</td><td><code>[0.78, −0.22, 0.70, …]</code></td>
+                  <tr class="database-scan-step" data-step="0" data-read="Paris" data-document-id="000001" data-cosine-title="Paris is the capital of France." data-cosine-vector="0.78,-0.22,0.70" data-event="Scan the Paris passage and calculate its cosine similarity">
+                    <th scope="row">000001</th><td>Paris is the capital of France.</td><td class="database-vector-column"><code>[0.78, −0.22, 0.70, …]</code></td><td class="database-cosine-column"><code data-cosine-score data-step="0" data-reveal="0"></code></td>
                   </tr>
-                  <tr class="database-scan-step" data-step="1" data-read="London" data-event="Compare the query with the next stored vector">
-                    <th scope="row">000002</th><td>London sits on the Thames.</td><td><code>[0.08, 0.43, 0.19, …]</code></td>
+                  <tr class="database-scan-step" data-step="1" data-read="London" data-document-id="000002" data-cosine-title="London sits on the Thames." data-cosine-vector="0.08,0.43,0.19" data-event="Scan the London passage and calculate its cosine similarity">
+                    <th scope="row">000002</th><td>London sits on the Thames.</td><td class="database-vector-column"><code>[0.08, 0.43, 0.19, …]</code></td><td class="database-cosine-column"><code data-cosine-score data-step="1" data-reveal="1" data-unrevealed></code></td>
                   </tr>
-                  <tr class="database-scan-step" data-step="2" data-read="Stockholm" data-event="Continue the scan through stored vectors">
-                    <th scope="row">000003</th><td>Stockholm has a beautiful archipelago.</td><td><code>[−0.10, 0.54, 0.16, …]</code></td>
+                  <tr class="database-scan-step" data-step="2" data-read="Stockholm" data-document-id="000003" data-cosine-title="Stockholm has a beautiful archipelago." data-cosine-vector="-0.10,0.54,0.16" data-event="Scan the Stockholm passage and calculate its cosine similarity">
+                    <th scope="row">000003</th><td>Stockholm has a beautiful archipelago.</td><td class="database-vector-column"><code>[−0.10, 0.54, 0.16, …]</code></td><td class="database-cosine-column"><code data-cosine-score data-step="2" data-reveal="2" data-unrevealed></code></td>
                   </tr>
                   <tr class="database-ellipsis" data-step="3" data-read="Millions of vectors" data-event="Scan the millions of rows omitted from this diagram">
-                    <th scope="row">…</th><td>Millions of vectors</td><td><code>…</code></td>
+                    <th scope="row">…</th><td>Millions of vectors</td><td class="database-vector-column"><code>…</code></td><td class="database-cosine-column"><code>—</code></td>
                   </tr>
-                  <tr class="database-scan-step" data-step="4" data-read="Paris museums" data-event="Compare the query with another Paris passage near the end of the database">
-                    <th scope="row">N</th><td>Paris is home to the Louvre.</td><td><code>[0.47, −0.37, 0.47, …]</code></td>
+                  <tr class="database-scan-step" data-step="4" data-read="Paris museums" data-document-id="000123" data-cosine-title="Paris is home to the Louvre." data-cosine-vector="0.47,-0.37,0.47" data-event="Scan the Paris museums passage and calculate its cosine similarity">
+                    <th scope="row">000123</th><td>Paris is home to the Louvre.</td><td class="database-vector-column"><code>[0.47, −0.37, 0.47, …]</code></td><td class="database-cosine-column"><code data-cosine-score data-step="4" data-reveal="4" data-unrevealed></code></td>
                   </tr>
                 </tbody>
               </table>
-              <div class="database-scan-finish" data-step="5" data-reveal="5" data-unrevealed data-event="Check every row and keep the closest match">
-                <strong>Check every row</strong>
-                <span>Keep the closest match</span>
+              <div class="database-scan-finish" data-step="5" data-reveal="5" data-unrevealed data-event="Rank the scanned examples by full-vector cosine similarity">
+                <div><strong>True top 3</strong><span>Exact cosine · illustrated rows</span></div>
+                <ol class="database-true-top" data-true-top-k></ol>
               </div>
             </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="vector-index-recall" aria-labelledby="vector-index-recall-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">15 / 15</span></p>
+        <h2 id="vector-index-recall-title">An index returns candidates; <em>recall checks them</em></h2>
+        <figure class="board recall-board">
+          <figcaption class="board-label">Query time <span>Compare the result with the true top k</span></figcaption>
+          <div class="recall-flow">
+            <div class="node recall-query" data-step="0" data-event="Send the query vector into the index">
+              <span class="tag">Query vector</span>
+              <strong>What is the capital of Paris?</strong>
+              <code>[0.72, −0.19, 0.64]</code>
+            </div>
+            <span class="recall-flow-arrow" aria-hidden="true">→</span>
+            <div class="node abstract-vector-index" data-step="0">
+              <span class="tag">Vector index</span>
+              <svg viewBox="0 0 200 112" role="img" aria-labelledby="abstract-index-title">
+                <title id="abstract-index-title">An abstract index of connected vector records</title>
+                <path d="M38 56 78 27 123 43 164 20 M38 56 78 86 123 68 164 91 M78 27 78 86 M123 43 123 68 M123 43 164 20 M123 68 164 91"></path>
+                <circle cx="38" cy="56" r="7"></circle><circle cx="78" cy="27" r="7"></circle>
+                <circle cx="78" cy="86" r="7"></circle><circle cx="123" cy="43" r="7"></circle>
+                <circle cx="123" cy="68" r="7"></circle><circle cx="164" cy="20" r="7"></circle>
+                <circle cx="164" cy="91" r="7"></circle>
+              </svg>
+              <span>Search for nearby vectors</span>
+            </div>
+            <span class="recall-flow-arrow recall-output-arrow" data-step="1" data-reveal="1" data-unrevealed aria-hidden="true">→</span>
+            <div class="node recall-returned" data-step="1" data-reveal="1" data-unrevealed data-event="Return the index's top three document IDs">
+              <span class="tag">Returned top 3 IDs</span>
+              <ol class="recall-id-list">
+                <li class="recall-shared-id" data-step="3"><code>000001</code></li>
+                <li><code>000004</code></li>
+                <li class="recall-shared-id" data-step="3"><code>000123</code></li>
+              </ol>
+            </div>
+          </div>
+          <div class="node recall-ground-truth" data-step="2" data-reveal="2" data-unrevealed data-event="Bring the exact top three up from the full scan">
+            <span class="tag">True top 3 from the full scan</span>
+            <span class="recall-rise-arrow" aria-hidden="true">↑</span>
+            <ol class="recall-id-list">
+              <li class="recall-shared-id" data-step="3"><code>000001</code></li>
+              <li class="recall-shared-id" data-step="3"><code>000123</code></li>
+              <li><code>000002</code></li>
+            </ol>
+          </div>
+          <div class="recall-summary" data-step="3" data-reveal="3" data-unrevealed data-event="Compare returned IDs with the true top three to calculate recall">
+            <span>2 of the 3 true matches were returned</span>
+            <strong>Recall@3 = 2/3</strong>
           </div>
         </figure>
       </div>
