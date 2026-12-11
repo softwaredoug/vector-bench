@@ -249,7 +249,7 @@
             </div>
             <div class="callout-note" data-step="0" data-reveal="0" data-event="Find the corpus mean for each coordinate">
               <span class="callout-number" aria-hidden="true">1</span>
-              <div><strong>Center the vectors</strong><p>Mean subtraction makes zero the sign boundary for each coordinate.</p></div>
+              <div><strong>Center the vectors</strong></div>
             </div>
           </div>
           <div class="code-callout">
@@ -261,21 +261,29 @@
             </div>
             <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Create sixteen random projection tests per coordinate">
               <span class="callout-number" aria-hidden="true">2</span>
-              <div><strong>Add random directions</strong><p>Each projection produces one more sign bit.</p></div>
+              <div><strong>Generate random hyperplanes</strong></div>
             </div>
           </div>
           <div class="code-callout">
             <div class="callout-code">
               <pre><code>centered = vector - means
-bits = np.concatenate([
-    centered &gt;= 0,
-    (centered @ projections) &gt;= 0,
-])</code></pre>
+coordinate_bits = centered &gt;= 0</code></pre>
               <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
             </div>
-            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Take signs of coordinates and random projections">
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Add one sign bit for each centered coordinate">
               <span class="callout-number" aria-hidden="true">3</span>
-              <div><strong>One test, one bit</strong><p>First coordinate signs, then signs after projection.</p></div>
+              <div><strong>Coordinate sign check</strong><p>Each centered coordinate contributes a 1/0 bit.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>hyperplane_bits = (centered @ projections) &gt;= 0
+bits = np.concatenate([coordinate_bits, hyperplane_bits])</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="3" data-reveal="3" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="3" data-reveal="3" data-unrevealed data-event="Project the centered vector onto each random hyperplane and record its sign">
+              <span class="callout-number" aria-hidden="true">4</span>
+              <div><strong>Project into hyperplanes</strong><p>Every index vector gets a 1/0 for each hyperplane.</p></div>
             </div>
           </div>
           <div class="code-callout">
@@ -283,10 +291,10 @@ bits = np.concatenate([
               <pre><code>packed = np.packbits(bits)
 all_packed.append(packed)
 all_packed = np.stack(all_packed, axis=0)</code></pre>
-              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="3" data-reveal="3" data-unrevealed><use href="#callout-loop"/></svg>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="4" data-reveal="4" data-unrevealed><use href="#callout-loop"/></svg>
             </div>
-            <div class="callout-note" data-step="3" data-reveal="3" data-unrevealed data-event="Pack the document signature into bytes">
-              <span class="callout-number" aria-hidden="true">4</span>
+            <div class="callout-note" data-step="4" data-reveal="4" data-unrevealed data-event="Pack the document signature into bytes">
+              <span class="callout-number" aria-hidden="true">5</span>
               <div><strong>Pack the signature</strong><p>Store the resulting bit string compactly in the index.</p></div>
             </div>
           </div>
@@ -313,16 +321,13 @@ all_packed = np.stack(all_packed, axis=0)</code></pre>
           <div class="code-callout">
             <div class="callout-code">
               <pre><code>packed = np.packbits(
-    np.concatenate([
-        centered &gt;= 0,
-        centered @ self.projections &gt;= 0,
-    ])
+    centered @ self.projections &gt;= 0
 )</code></pre>
               <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
             </div>
-            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Build and pack the query's sign signature">
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Project the centered query onto the same hyperplanes and pack the resulting signs">
               <span class="callout-number" aria-hidden="true">2</span>
-              <div><strong>Use the same sign tests</strong><p>Same dimensions, same projections, same bit positions.</p></div>
+              <div><strong>Project into the same hyperplanes</strong><p>The query gets one 1/0 for each hyperplane, matching the index signature.</p></div>
             </div>
           </div>
         </figure>
