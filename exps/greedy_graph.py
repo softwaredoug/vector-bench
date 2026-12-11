@@ -4,6 +4,7 @@ import h5py
 
 from dataclasses import dataclass
 from .serve import MAX_TOP_K, serve
+from .utils.settings import env_int
 import sys
 
 
@@ -44,6 +45,7 @@ class GraphIndex:
         vectors: h5py.Dataset,
     ) -> "GraphIndex":
         rows, _ = vectors.shape
+        links_per_insert = env_int("GREEDY_LINKS_PER_INSERT", 10)
 
         all_doc_ids = []
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
@@ -64,8 +66,7 @@ class GraphIndex:
             # Brute force find closest
             sim_to_others = vectors[:len(all_doc_ids) - 1] @ vector
 
-            # Take top 10
-            adjacents = np.argsort(sim_to_others)[-10:]  # Get the indices of the top 10 closest vectors
+            adjacents = np.argsort(sim_to_others)[-links_per_insert:]
             for adj_idx in adjacents:
                 adjacencies[adj_idx].append(curr_idx)
                 adjacencies[curr_idx].append(adj_idx)
@@ -85,7 +86,7 @@ class GraphIndex:
 
         results = []
         seen = set()
-        for _ in range(1000):
+        for _ in range(env_int("GREEDY_RESTARTS", 1000)):
             random_start = np.random.randint(0, len(self.vectors))
             closest_sim, closest_idx = greedy_search(query_vector, random_start, self.vectors, self.adjacencies)
             if closest_idx in seen:

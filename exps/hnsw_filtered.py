@@ -6,6 +6,7 @@ import h5py
 from dataclasses import dataclass
 from .serve import MAX_TOP_K, serve
 from .utils.heap import MaxHeap
+from .utils.settings import env_int
 import sys
 import random
 
@@ -173,7 +174,8 @@ def add_to_probes(probes: list[int],
                   probe_adjacencies: list[list[int]],
                   vectors: np.ndarray,
                   vector: np.ndarray,
-                  idx: int):
+                  idx: int,
+                  max_links: int = DEFAULT_M):
     """Adds to probes with a greedy search."""
     probe_vectors = vectors[probes]
     _, best_index = greedy_search(vector, 0,
@@ -184,8 +186,8 @@ def add_to_probes(probes: list[int],
     probe_adjacencies[best_index].append(len(probes) - 1)  # Add the new probe as adjacency for the best index
 
     probe_vectors = vectors[probes]
-    probe_adjacencies[best_index] = trim_adjacency(vector, probe_vectors, probe_adjacencies[best_index], DEFAULT_M)
-    probe_adjacencies[-1] = trim_adjacency(vector, probe_vectors, probe_adjacencies[-1], DEFAULT_M)
+    probe_adjacencies[best_index] = trim_adjacency(vector, probe_vectors, probe_adjacencies[best_index], max_links)
+    probe_adjacencies[-1] = trim_adjacency(vector, probe_vectors, probe_adjacencies[-1], max_links)
 
     return probes, probe_adjacencies
 
@@ -206,6 +208,8 @@ class ACORNIndex:
         vectors: h5py.Dataset,
     ) -> "ACORNIndex":
         rows, _ = vectors.shape
+        ef_construction = env_int("GRAPH_EF_CONSTRUCTION", DEFAULT_EF_CONSTRUCTION)
+        max_links = env_int("GRAPH_M", DEFAULT_M)
 
         all_doc_ids = []
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
@@ -232,17 +236,18 @@ class ACORNIndex:
             curr_adjacents = beam_search(vector, all_vectors[:len(all_doc_ids)],
                                          adjacencies_l0,
                                          start_indices=start_indices,
-                                         ef=DEFAULT_EF_CONSTRUCTION + 1)
+                                         ef=ef_construction + 1)
             connect(curr_adjacents,
                     curr_idx,
                     vectors=all_vectors[:len(all_doc_ids)],
                     adjacency=adjacencies_l0,
-                    m=DEFAULT_M)
+                    m=max_links)
             if random.random() < 0.1 and curr_idx not in probes:  # Randomly add to probes with a 10% chance
                 probes, probe_adjacencies = add_to_probes(probes, probe_adjacencies,
                                                           vectors=all_vectors[:len(all_doc_ids)],
                                                           vector=vector,
-                                                          idx=curr_idx)
+                                                          idx=curr_idx,
+                                                          max_links=max_links)
 
         return ACORNIndex(
             doc_ids=all_doc_ids,
@@ -277,7 +282,7 @@ class ACORNIndex:
                                  filters_match=filters_match,
                                  start_indices=start_indices,
                                  adjacencies=self.adjacencies_l0,
-                                 ef=DEFAULT_EF_SEARCH)
+                                 ef=env_int("GRAPH_EF_SEARCH", DEFAULT_EF_SEARCH))
         results = []
         for rank, (score, idx) in enumerate(top_nodes.sorted):
             doc_id = self.doc_ids[idx]

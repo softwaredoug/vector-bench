@@ -8,6 +8,7 @@ import numpy as np
 from tqdm import tqdm
 
 from .serve import MAX_TOP_K, serve
+from .utils.settings import env_int
 
 
 def random_projection_matrix(dims: int, num_projections: int) -> np.ndarray:
@@ -33,7 +34,8 @@ class BinaryQuantVectorIndex:
         rows, orig_dims = vectors.shape
 
         means = np.asarray(vectors).mean(axis=0)
-        projections = random_projection_matrix(orig_dims, num_projections=orig_dims * 16)
+        count = env_int("BINARYQUANT_PROJECTIONS", orig_dims * 16, minimum=0)
+        projections = random_projection_matrix(orig_dims, num_projections=count)
         all_packed = []
         index_doc_ids = []
 

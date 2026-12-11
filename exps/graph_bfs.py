@@ -5,6 +5,7 @@ import h5py
 from dataclasses import dataclass
 from .serve import MAX_TOP_K, serve
 from .utils.heap import MaxHeap
+from .utils.settings import env_int
 import sys
 
 
@@ -69,6 +70,7 @@ class GraphIndex:
         vectors: h5py.Dataset,
     ) -> "GraphIndex":
         rows, _ = vectors.shape
+        ef_construction = env_int("GRAPH_EF_CONSTRUCTION", DEFAULT_EF_CONSTRUCTION)
 
         all_doc_ids = []
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
@@ -88,7 +90,7 @@ class GraphIndex:
             curr_adjacents = beam_search(vector, all_vectors[:len(all_doc_ids)],
                                          adjacencies,
                                          start_indices=start_indices,
-                                         ef=DEFAULT_EF_CONSTRUCTION + 1)
+                                         ef=ef_construction + 1)
             # Connect all adjacent nodes to the new node and vice versa
             for _, idx in curr_adjacents:
                 if idx == curr_idx:
@@ -114,7 +116,8 @@ class GraphIndex:
         top_nodes = beam_search(query_vector,
                                 start_indices=start_indices,
                                 vectors=self.vectors,
-                                adjacencies=self.adjacencies, ef=DEFAULT_EF_SEARCH)
+                                adjacencies=self.adjacencies,
+                                ef=env_int("GRAPH_EF_SEARCH", DEFAULT_EF_SEARCH))
         results = []
         for rank, (score, idx) in enumerate(top_nodes.sorted):
             doc_id = self.doc_ids[idx]

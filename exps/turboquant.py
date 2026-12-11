@@ -13,6 +13,7 @@ from tqdm import tqdm
 
 from .isotropy import buffered_limits, coordinate_variances, graph_coords, graph_eigen
 from .serve import MAX_TOP_K, serve
+from .utils.settings import env_int
 
 
 # The benchmark provides full-size embeddings, but this demo intentionally
@@ -32,8 +33,9 @@ def random_rotation(dims: int) -> np.ndarray:
 
 
 def random_projection_matrix(dims: int) -> np.ndarray:
-    """Generate one random projection vector for each output dimension."""
-    return np.random.randn(dims, dims).astype(np.float32)
+    """Generate random projection vectors (one per input dimension by default)."""
+    count = env_int("TURBOQUANT_PROJECTIONS", dims, minimum=0)
+    return np.random.randn(dims, count).astype(np.float32)
 
 
 class ProductQuantization:
@@ -128,7 +130,7 @@ class TurboQuantIndex:
 
         means /= rows
         packed_index = np.empty(
-            (rows, (2 * orig_dims + 7) // 8), dtype=np.uint8
+            (rows, (orig_dims + projections.shape[1] + 7) // 8), dtype=np.uint8
         )
         for row, rotated_vector in enumerate(rotated_vectors):
             centered = rotated_vector - means

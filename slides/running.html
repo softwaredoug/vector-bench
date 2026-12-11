@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Running the Experiments · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="running.css">
+</head>
+<body class="index-body">
+  <main class="page index-page run-guide">
+    <header>
+      <p class="eyebrow"><span class="dot"></span> Workshop / Benchmarks</p>
+      <h1>Run the experiments</h1>
+      <p class="lede">Run these commands from the repository root with <code>uv</code> installed and both WANDS HDF5 files in that directory.</p>
+      <p>Prefix a command with <code>NAME=value</code> to override a setting for just that run. The benchmark passes the environment to the experiment process. Run without the prefix to use the defaults.</p>
+      <a class="text-link" href="index.html">↖ Slide index</a>
+    </header>
+    <section id="prepare" aria-labelledby="prepare-title">
+      <h2 id="prepare-title">Getting oriented</h2>
+      <p>Already have both files? Start with the <a href="#naive">exact baseline</a>. Otherwise, prepare the WANDS corpus and query ground truth:</p>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run prepare --dataset wands \</span>
+<span>  --index-out corpus_minilm_wands.hd5 --queries-out queries_minilm_wands.hd5</span></code></pre></div>
+    </section>
+    <section id="pca" aria-labelledby="pca-title">
+      <h2 id="pca-title">PCA</h2>
+      <p><code>PCA_DIMENSIONS</code> sets the number of principal components (default: 60). <code>PCA_NUM_SAMPLES</code> caps the training rows (default: 100,000).</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.pca</span></code></pre>
+        <p class="board-label">Example · 128 components, up to 5,000 training rows</p>
+        <pre tabindex="0"><code><span>PCA_DIMENSIONS=128 PCA_NUM_SAMPLES=5000 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.pca</span></code></pre>
+      </div>
+    </section>
+    <section id="binaryquant" aria-labelledby="binaryquant-title">
+      <h2 id="binaryquant-title">Binary quantization</h2>
+      <p><code>BINARYQUANT_PROJECTIONS</code> sets the number of extra random-projection bits (default: 16 times the input dimensions). Set it to <code>0</code> for centered coordinate sign bits only.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.binaryquant</span></code></pre>
+        <p class="board-label">Example · coordinate sign bits only</p>
+        <pre tabindex="0"><code><span>BINARYQUANT_PROJECTIONS=0 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.binaryquant</span></code></pre>
+      </div>
+    </section>
+    <section id="productquant" aria-labelledby="productquant-title">
+      <h2 id="productquant-title">Product quantization</h2>
+      <p><code>PQ_SUBVECTORS</code> sets the number of equal slices (default: 192; must divide the embedding width). <code>PQ_CENTROIDS</code> sets the entries per codebook (default: 256). <code>PQ_NUM_SAMPLES</code> caps the training rows (default: 1,000); there must be at least as many training rows as centroids.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.productquant</span></code></pre>
+        <p class="board-label">Example · 48 slices and 64 centroids per slice</p>
+        <pre tabindex="0"><code><span>PQ_SUBVECTORS=48 PQ_CENTROIDS=64 PQ_NUM_SAMPLES=2000 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.productquant</span></code></pre>
+      </div>
+    </section>
+    <section id="turboquant" aria-labelledby="turboquant-title">
+      <h2 id="turboquant-title">TurboQuant</h2>
+      <p><code>TURBOQUANT_PROJECTIONS</code> sets the number of extra projection bits after rotation (default: one per input dimension). <code>0</code> keeps only the rotated coordinate sign bits.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.turboquant</span></code></pre>
+        <p class="board-label">Example · 128 extra projection bits</p>
+        <pre tabindex="0"><code><span>TURBOQUANT_PROJECTIONS=128 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.turboquant</span></code></pre>
+      </div>
+    </section>
+    <section id="greedy-graph" aria-labelledby="greedy-title">
+      <h2 id="greedy-title">Greedy proximity-graph walk</h2>
+      <p><code>GREEDY_LINKS_PER_INSERT</code> sets how many existing neighbors to link to at insertion (default: 10; not a per-node cap). <code>GREEDY_RESTARTS</code> sets the number of random starts per query (default: 1,000).</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.greedy_graph</span></code></pre>
+        <p class="board-label">Example · 6 links per insert and 50 starts per query</p>
+        <pre tabindex="0"><code><span>GREEDY_LINKS_PER_INSERT=6 GREEDY_RESTARTS=50 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.greedy_graph</span></code></pre>
+      </div>
+    </section>
+    <section id="graph-bfs" aria-labelledby="graph-bfs-title">
+      <h2 id="graph-bfs-title">Graph beam search</h2>
+      <p><code>GRAPH_EF_CONSTRUCTION</code> sets the build-time beam width (default: 12). <code>GRAPH_EF_SEARCH</code> sets the query-time beam width (default: 64). This variant does not cap each node’s degree.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.graph_bfs</span></code></pre>
+        <p class="board-label">Example · wider beams at build and query time</p>
+        <pre tabindex="0"><code><span>GRAPH_EF_CONSTRUCTION=24 GRAPH_EF_SEARCH=128 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.graph_bfs</span></code></pre>
+      </div>
+    </section>
+    <section id="graph-trimmed" aria-labelledby="graph-trimmed-title">
+      <h2 id="graph-trimmed-title">Degree-limited graph</h2>
+      <p><code>GRAPH_M</code> caps outgoing links per node (default: 16). <code>GRAPH_EF_CONSTRUCTION</code> and <code>GRAPH_EF_SEARCH</code> set the build and query beam widths (defaults: 16 and 64).</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.graph_trimmed</span></code></pre>
+        <p class="board-label">Example · fewer links, wider beams</p>
+        <pre tabindex="0"><code><span>GRAPH_M=8 GRAPH_EF_CONSTRUCTION=32 GRAPH_EF_SEARCH=128 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.graph_trimmed</span></code></pre>
+      </div>
+    </section>
+    <section id="hnsw" aria-labelledby="hnsw-title">
+      <h2 id="hnsw-title">Two-layer HNSW-style search</h2>
+      <p><code>GRAPH_M</code> caps outgoing links per node in both layers. <code>GRAPH_EF_CONSTRUCTION</code> sets the base-layer build beam width, and <code>GRAPH_EF_SEARCH</code> sets the base-layer query beam width. All three default to 64.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.hnsw</span></code></pre>
+        <p class="board-label">Example · 16 links per node and wider base-layer beams</p>
+        <pre tabindex="0"><code><span>GRAPH_M=16 GRAPH_EF_CONSTRUCTION=96 GRAPH_EF_SEARCH=128 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.hnsw</span></code></pre>
+      </div>
+    </section>
+    <section id="acorn" aria-labelledby="acorn-title">
+      <h2 id="acorn-title">ACORN-style filtered search</h2>
+      <p>The same graph settings apply: <code>GRAPH_M</code> caps links, and <code>GRAPH_EF_CONSTRUCTION</code> and <code>GRAPH_EF_SEARCH</code> set the base-layer build and query beam widths (all default to 64). The experiment simulates a filter with a random mask; it does not apply a real <code>source:news</code> filter, and the supplied WANDS ground truth is unfiltered.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.hnsw_filtered</span></code></pre>
+        <p class="board-label">Example · 16 links per node and a wider query beam</p>
+        <pre tabindex="0"><code><span>GRAPH_M=16 GRAPH_EF_CONSTRUCTION=96 GRAPH_EF_SEARCH=128 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.hnsw_filtered</span></code></pre>
+      </div>
+    </section>
+    <section id="ivf" aria-labelledby="ivf-title">
+      <h2 id="ivf-title">Inverted-file clustering (IVF)</h2>
+      <p><code>IVF_CLUSTERS</code> sets the number of partitions (default: 10). <code>IVF_NUM_SAMPLES</code> caps the training rows (default: 1,000); there must be at least as many training rows as clusters. This implementation always probes one partition.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.ivf</span></code></pre>
+        <p class="board-label">Example · 32 partitions trained on up to 5,000 rows</p>
+        <pre tabindex="0"><code><span>IVF_CLUSTERS=32 IVF_NUM_SAMPLES=5000 \</span>
+<span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.ivf</span></code></pre>
+      </div>
+    </section>
+    <section id="naive" aria-labelledby="naive-title">
+      <h2 id="naive-title">Exact brute-force search</h2>
+      <p>No index hyperparameters: this baseline scores every full vector. Use benchmark flags such as <code>--top-k 10</code> before <code>--</code> to change how many results to request and evaluate.</p>
+      <div class="terminal">
+        <p class="board-label">Defaults</p>
+        <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
+<span>  -- python -m exps.naive</span></code></pre>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

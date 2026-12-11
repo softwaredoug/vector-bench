@@ -7,6 +7,7 @@ import numpy as np
 from tqdm import tqdm
 
 from .serve import MAX_TOP_K, serve
+from .utils.settings import env_int
 from sklearn.cluster import KMeans
 
 
@@ -22,8 +23,8 @@ NUM_CENTROIDS = 256
 NUM_SAMPLES = 1000
 
 
-def fit_kmeans(sub_vector_space):
-    kmeans = KMeans(n_clusters=NUM_CENTROIDS,
+def fit_kmeans(sub_vector_space, num_centroids=NUM_CENTROIDS):
+    kmeans = KMeans(n_clusters=num_centroids,
                     n_init=10,  # pyright: ignore[reportArgumentType]
                     random_state=42)
     kmeans.fit(sub_vector_space)
@@ -53,9 +54,11 @@ class ProductQuantIndex:
     def index(
         doc_ids: h5py.Dataset,
         vectors: h5py.Dataset,
-        dimensions: int = DEFAULT_DIMENSIONS,
+        dimensions: int | None = None,
     ) -> "ProductQuantIndex":
         """Build an index from original document vectors."""
+        if dimensions is None:
+            dimensions = env_int("PQ_SUBVECTORS", DEFAULT_DIMENSIONS)
         if dimensions <= 0:
             raise ValueError("dimensions must be greater than zero")
 
@@ -64,11 +67,10 @@ class ProductQuantIndex:
             raise ValueError(
                 f"dimensions must equally divide the original dimensions ({orig_dims})"
             )
-        num_samples = NUM_SAMPLES
-        if rows < NUM_SAMPLES:
-            print(f"Warning: number of rows ({rows}) is less than NUM_SAMPLES ({NUM_SAMPLES}). "
-                  f"Using {rows} samples instead.")
-            num_samples = rows
+        num_samples = min(rows, env_int("PQ_NUM_SAMPLES", NUM_SAMPLES))
+        num_centroids = env_int("PQ_CENTROIDS", NUM_CENTROIDS)
+        if num_centroids > num_samples:
+            raise ValueError("PQ_CENTROIDS cannot exceed the number of training rows")
         subvector_dims = orig_dims // dimensions
         index_doc_ids = []
         samples = np.empty(shape=(num_samples, dimensions, subvector_dims), dtype=np.float32)
@@ -82,7 +84,7 @@ class ProductQuantIndex:
         # Create a kmeans for each subvector dimension
         for dim in range(dimensions):
             sub_vector_space = samples[:, dim, :]
-            kmeans = fit_kmeans(sub_vector_space)
+            kmeans = fit_kmeans(sub_vector_space, num_centroids)
             all_kmeans.append(kmeans)
 
         # Fit to samples first
@@ -134,7 +136,7 @@ class ProductQuantIndex:
         #     all_centroids,
         #  )
         # Above is a fancy way of doing:
-        lookup = np.empty((self.dimensions, NUM_CENTROIDS), dtype=np.float32)
+        lookup = np.empty(all_centroids.shape[:2], dtype=np.float32)
         for dim in range(self.dimensions):
             subvector = query_as_subvectors[dim]
             centroids = all_centroids[dim]

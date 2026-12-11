@@ -8,6 +8,7 @@ import numpy as np
 from tqdm import tqdm
 
 from .serve import MAX_TOP_K, serve
+from .utils.settings import env_int
 from sklearn.cluster import KMeans
 
 
@@ -43,11 +44,10 @@ class ClusterIndex:
     ) -> "ClusterIndex":
         """Build an index from original document vectors."""
         rows, orig_dims = vectors.shape
-        num_samples = NUM_SAMPLES
-        if rows < NUM_SAMPLES:
-            print(f"Warning: number of rows ({rows}) is less than NUM_SAMPLES ({NUM_SAMPLES}). "
-                  f"Using {rows} samples instead.")
-            num_samples = rows
+        num_samples = min(rows, env_int("IVF_NUM_SAMPLES", NUM_SAMPLES))
+        num_clusters = env_int("IVF_CLUSTERS", 10)
+        if num_clusters > num_samples:
+            raise ValueError("IVF_CLUSTERS cannot exceed the number of training rows")
         index_doc_ids = []
         samples = np.empty(shape=(num_samples, orig_dims), dtype=np.float32)
 
@@ -55,7 +55,7 @@ class ClusterIndex:
         for idx, vector in enumerate(vectors[:num_samples]):
             samples[idx] = vector
 
-        kmeans = fit_kmeans(samples, num_clusters=10)
+        kmeans = fit_kmeans(samples, num_clusters=num_clusters)
         # Assign each vector a centraid
 
         # Fit to samples first

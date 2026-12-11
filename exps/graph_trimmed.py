@@ -5,6 +5,7 @@ import h5py
 from dataclasses import dataclass
 from .serve import MAX_TOP_K, serve
 from .utils.heap import MaxHeap
+from .utils.settings import env_int
 import sys
 
 
@@ -107,6 +108,8 @@ class GraphTrimmedIndex:
         vectors: h5py.Dataset,
     ) -> "GraphTrimmedIndex":
         rows, _ = vectors.shape
+        ef_construction = env_int("GRAPH_EF_CONSTRUCTION", DEFAULT_EF_CONSTRUCTION)
+        max_links = env_int("GRAPH_M", DEFAULT_M)
 
         all_doc_ids = []
         all_vectors = np.empty((rows, vectors.shape[1]), dtype=np.float32)
@@ -127,12 +130,12 @@ class GraphTrimmedIndex:
             curr_adjacents = beam_search(vector, all_vectors[:len(all_doc_ids)],
                                          adjacencies_l0,
                                          start_indices=start_indices,
-                                         ef=DEFAULT_EF_CONSTRUCTION + 1)
+                                         ef=ef_construction + 1)
             connect(curr_adjacents,
                     curr_idx,
                     vectors=all_vectors[:len(all_doc_ids)],
                     adjacency=adjacencies_l0,
-                    m=DEFAULT_M)
+                    m=max_links)
 
         return GraphTrimmedIndex(
             doc_ids=all_doc_ids,
@@ -154,7 +157,7 @@ class GraphTrimmedIndex:
                                 vectors=self.vectors,
                                 start_indices=start_indices,
                                 adjacencies=self.adjacencies_l0,
-                                ef=DEFAULT_EF_SEARCH)
+                                ef=env_int("GRAPH_EF_SEARCH", DEFAULT_EF_SEARCH))
         results = []
         for rank, (score, idx) in enumerate(top_nodes.sorted):
             doc_id = self.doc_ids[idx]
