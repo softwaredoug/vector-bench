@@ -1,0 +1,4 @@
+.beam5-stage .frontier-queue li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.beam5-stage .frontier-queue b { overflow-wrap: anywhere; }
+.beam5-stage .beam5-expanded { background: #e8ece4; color: var(--muted); }
+.beam5-stage .beam5-next { border-color: var(--accent); }
