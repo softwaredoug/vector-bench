@@ -4,7 +4,7 @@ async (page) => {
     if (!condition) throw new Error(message);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const response = await page.goto("http://localhost:8000/slides/hnsw.html");
+  const response = await page.goto(`http://localhost:8000/slides/hnsw.html?e2e=${Date.now()}`);
   check(response.ok(), "The HNSW deck should load");
   const forward = page.getByRole("button", { name: "Next animation step" });
   const back = page.getByRole("button", { name: "Previous animation step" });
@@ -146,4 +146,20 @@ async (page) => {
   check(await search.getByText("Top hit: Montmartre", { exact: true }).isVisible(),
     "Refine below and find the match that is absent upstairs");
   check(await search.locator(".insert-link:visible").count() === 3, "Leave the index unchanged");
+
+  check(await page.locator(".slide").count() === 9, "Put three annotated code slides after all six visuals");
+  for (const [anchor, phrase] of [
+    ["add-probes", "random.random() < 0.1"],
+    ["connect-probes", "probe_adjacencies[best_index].append"],
+    ["search-upper-then-base", "start_indices=start_indices"],
+  ]) {
+    check(await next.isEnabled(), "Continue from the visual story into the code");
+    await next.click();
+    check(new URL(page.url()).hash === `#${anchor}`, `Open ${anchor}`);
+    const codeSlide = page.locator(`#${anchor}`);
+    check(await codeSlide.locator(".callout-code pre:visible").count() === 3,
+      "Show annotated code blocks");
+    check((await codeSlide.locator("pre code").allInnerTexts()).join("\n").includes(phrase),
+      `Explain ${phrase}`);
+  }
 }

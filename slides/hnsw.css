@@ -156,3 +156,27 @@
   }
   @keyframes hnsw-lift { from { transform: translateY(var(--lift)); } to { transform: none; } }
 }
+
+@media (max-width: 44rem) {
+  #add-probes .code-callouts,
+  #connect-probes .code-callouts,
+  #search-upper-then-base .code-callouts {
+    --callout-gap: .65rem;
+  }
+  :is(#add-probes, #connect-probes, #search-upper-then-base) .code-callout {
+    row-gap: 0;
+    margin-bottom: 0;
+  }
+  :is(#add-probes, #connect-probes, #search-upper-then-base) .callout-code pre {
+    padding-block: .3rem;
+    font-size: .7rem;
+    line-height: 1.2;
+  }
+  :is(#add-probes, #connect-probes, #search-upper-then-base) .callout-note {
+    gap: .35rem;
+    padding-block: .1rem;
+    font-size: .78rem;
+    line-height: 1.2;
+  }
+  :is(#add-probes, #connect-probes, #search-upper-then-base) .callout-note p { margin-top: 0; }
+}

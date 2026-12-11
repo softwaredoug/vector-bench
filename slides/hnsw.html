@@ -21,6 +21,7 @@
       <radialGradient id="pca-point" cx="34%" cy="29%" r="68%">
         <stop offset="0" stop-color="#a2c6b2"/><stop offset=".45" stop-color="#568f78"/><stop offset="1" stop-color="#255a49"/>
       </radialGradient>
+      <path id="callout-loop" d="M14 2 C96 1 201 3 283 2 C294 2 298 5 298 11 L298 89 C298 95 293 98 281 98 C198 97 102 99 15 98 C6 98 2 95 2 89 L2 11 C2 5 6 2 14 2Z" vector-effect="non-scaling-stroke"/>
     </defs>
   </svg>
   <main aria-label="Two-layer HNSW-style search">
@@ -302,6 +303,157 @@
               <g class="hnsw-guides"></g><g class="hnsw-shortcuts"></g><g class="hnsw-probes"></g>
               <g class="hnsw-elevated"></g><g class="hnsw-query-steps"></g>
             </svg>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="add-probes" aria-labelledby="add-probes-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">07 / 09</span></p>
+        <h2 id="add-probes-title">Build a sparse <em>upper graph</em></h2>
+        <figure class="code-callouts">
+          <figcaption>HNSWIndex.index · exps/hnsw.py · probe construction</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>probes = [0, 1]
+probe_adjacencies = [[1], [0]]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Seed a second graph with two existing document rows">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>The upper graph is a subset</strong><p>Probe IDs point back to rows in the same vector matrix.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>if random.random() &lt; 0.1 and curr_idx not in probes:
+    probes, probe_adjacencies = add_to_probes(
+        probes, probe_adjacencies,
+        vectors, vector, curr_idx
+    )</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Give each new base node a small chance to also become an upper-layer probe">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Promote only some inserts</strong><p>This teaching implementation uses a 10% random chance.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>probe_adjacencies[best] = trim_adjacency(
+    vector, probe_vectors,
+    probe_adjacencies[best], M
+)
+probe_adjacencies[-1] = trim_adjacency(
+    vector, probe_vectors, probe_adjacencies[-1], M
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Keep the sparse probe adjacency lists within the degree limit">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Keep the shortcut graph sparse</strong><p>Probe links are trimmed to the same per-node limit <code>M</code>.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="connect-probes" aria-labelledby="connect-probes-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">08 / 09</span></p>
+        <h2 id="connect-probes-title">Connect a probe to its <em>best neighbor</em></h2>
+        <figure class="code-callouts">
+          <figcaption>add_to_probes · exps/hnsw.py · upper-layer links</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>probe_vectors = vectors[probes]
+_, best_index = greedy_search(
+    vector, 0, probe_vectors, probe_adjacencies
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Search the existing upper graph using the new vector">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Search the probes</strong><p>Use a greedy walk to find the closest existing upper node.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>probes.append(idx)  # idx is a base-row ID
+probe_adjacencies.append([best_index])
+probe_adjacencies[best_index].append(
+    len(probes) - 1  # a probe-list position
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Add the base row to the probe list and link it to its best upper neighbor">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Keep both kinds of index</strong><p><code>idx</code> is a base-row ID; <code>best_index</code> is a position in <code>probes</code>.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>probe_vectors = vectors[probes]
+probe_adjacencies[best_index] = trim_adjacency(
+    vector, probe_vectors, probe_adjacencies[best_index], M
+)
+probe_adjacencies[-1] = trim_adjacency(
+    vector, probe_vectors, probe_adjacencies[-1], M
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Link in both directions, then trim both probe lists">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Add a short-cut edge</strong><p>The upper graph links probes, while every probe still names its base vector.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="search-upper-then-base" aria-labelledby="search-code-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">09 / 09</span></p>
+        <h2 id="search-code-title">Greedy above, <em>beam below</em></h2>
+        <figure class="code-callouts">
+          <figcaption>HNSWIndex.query · exps/hnsw.py · two-stage search</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>_, best_probe_idx = greedy_search(
+    query, 0, vectors[probes], probe_adjacencies
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Greedily navigate only the sparse upper graph">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Find a good region quickly</strong><p>The upper layer keeps only a small set of probe nodes.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>start_indices = [probes[best_probe_idx]]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Map the winning probe position back to its document row">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Drop to the matching base node</strong><p>Both layers share the same vector rows; the probe list maps between them.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>top_nodes = beam_search(
+    query, vectors, adjacencies_l0,
+    ef=DEFAULT_EF_SEARCH,
+    start_indices=start_indices,
+)
+for rank, (score, idx) in enumerate(top_nodes.sorted):
+    results.append((rank, doc_ids[idx], score))
+    if len(results) >= top_k:
+        break</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Reuse beam search on the base graph, seeded from the upper layer">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Refine with the beam</strong><p>Greedy chooses one entry; the base search explores a bounded frontier and returns top-k.</p></div>
+            </div>
           </div>
         </figure>
       </div>

@@ -446,6 +446,18 @@ This handoff is the general HNSW insertion pattern. The two-layer teaching
 experiment uses the upper-to-base handoff at query time; its base insertion
 starts at a fixed node, and a random subset of inserts also join the probe graph.
 
+Finish with annotated code:
+
+- [Build a sparse upper graph](../slides/hnsw.html#add-probes): the upper layer
+  is a small subset of base-row IDs; this implementation promotes about 10% of
+  inserts.
+- [Connect a probe to its best neighbor](../slides/hnsw.html#connect-probes):
+  greedily find an upper neighbor, store a probe-list position as the edge,
+  then trim the probe adjacency lists.
+- [Greedy above, beam below](../slides/hnsw.html#search-upper-then-base): run
+  `greedy_search` on `vectors[probes]`, map the winning probe position back to
+  a base-row ID, then seed the existing `beam_search` on the full graph.
+
 # Part 3 - Cluster-based vector search
 
 Use learned centroids to organize vectors, route queries to promising groups,
