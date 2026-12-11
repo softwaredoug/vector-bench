@@ -27,7 +27,7 @@
   <main aria-label="Two-layer HNSW-style search">
     <section class="slide" id="add-a-shortcut-layer" aria-labelledby="shortcut-layer-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">01 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">01 / 06</span></p>
         <h1 id="shortcut-layer-title">Add a <em>shortcut layer</em></h1>
         <figure class="board">
           <figcaption class="board-label">One corpus <span>Two graphs · shared nodes</span></figcaption>
@@ -66,7 +66,7 @@
     </section>
     <section class="slide" id="interstate-and-surface-roads" aria-labelledby="roadmap-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">02 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">02 / 06</span></p>
         <h2 id="roadmap-title">Interstate first, <em>local roads last</em></h2>
         <figure class="board">
           <figcaption class="board-label">Seattle → Portland <span>Schematic map</span></figcaption>
@@ -193,7 +193,7 @@
     </section>
     <section class="slide" id="walk-the-upper-graph" aria-labelledby="upper-walk-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">03 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">03 / 06</span></p>
         <h2 id="upper-walk-title">Insertion: <em>walk the upper graph</em></h2>
         <figure class="board">
           <figcaption class="board-label">New document · “Paris museums” <span>HNSW insertion pattern · find an entry</span></figcaption>
@@ -219,7 +219,7 @@
     </section>
     <section class="slide" id="insert-from-a-better-entry" aria-labelledby="lower-walk-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">04 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">04 / 06</span></p>
         <h2 id="lower-walk-title">Start lower, <em>closer to the answer</em></h2>
         <figure class="board">
           <figcaption class="board-label">New document · “Paris museums” <span>HNSW insertion pattern · refine and link</span></figcaption>
@@ -244,7 +244,7 @@
     </section>
     <section class="slide" id="promote-a-new-node" aria-labelledby="promote-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">05 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">05 / 06</span></p>
         <h2 id="promote-title">This node <em>gets promoted</em></h2>
         <figure class="board">
           <figcaption class="board-label">New document · “Paris museums” <span>Upper layer by chance</span></figcaption>
@@ -283,7 +283,7 @@
     </section>
     <section class="slide" id="search-both-layers" aria-labelledby="two-layer-search-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">06 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">06 / 06</span></p>
         <h2 id="two-layer-search-title">Search high, <em>finish low</em></h2>
         <figure class="board">
           <figcaption class="board-label">Query · “What is Montmartre?” <span>Greedy above · beam below</span></figcaption>
@@ -309,7 +309,7 @@
     </section>
     <section class="slide" id="add-probes" aria-labelledby="add-probes-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">07 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">07 / 09</span></p>
         <h2 id="add-probes-title">Build a sparse <em>upper graph</em></h2>
         <figure class="code-callouts">
           <figcaption>HNSWIndex.index · exps/hnsw.py · probe construction</figcaption>
@@ -359,7 +359,7 @@ probe_adjacencies[-1] = trim_adjacency(
     </section>
     <section class="slide" id="connect-probes" aria-labelledby="connect-probes-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">08 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">08 / 09</span></p>
         <h2 id="connect-probes-title">Connect a probe to its <em>best neighbor</em></h2>
         <figure class="code-callouts">
           <figcaption>add_to_probes · exps/hnsw.py · upper-layer links</figcaption>
@@ -411,7 +411,7 @@ probe_adjacencies[-1] = trim_adjacency(
     </section>
     <section class="slide" id="search-upper-then-base" aria-labelledby="search-code-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Two-layer HNSW <span class="folio">09 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Two-layer HNSW <span class="folio">09 / 09</span></p>
         <h2 id="search-code-title">Greedy above, <em>beam below</em></h2>
         <figure class="code-callouts">
           <figcaption>HNSWIndex.query · exps/hnsw.py · two-stage search</figcaption>

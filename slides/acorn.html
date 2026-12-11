@@ -26,7 +26,7 @@
   <main aria-label="ACORN filtered graph search">
     <section class="slide" id="filter-the-graph" aria-labelledby="acorn-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">01 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · ACORN <span class="folio">01 / 06</span></p>
         <h1 id="acorn-title">What if we want to <em>filter</em> to only “news” articles?</h1>
         <figure class="board acorn-board">
           <figcaption class="board-label">Article vectors in a proximity graph <span>Same 3D cloud as graph search</span></figcaption>
@@ -54,7 +54,7 @@
     </section>
     <section class="slide" id="filter-empties-the-beam" aria-labelledby="acorn-filter-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">02 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · ACORN <span class="folio">02 / 06</span></p>
         <h2 id="acorn-filter-title">Most of the beam is <em>not news</em></h2>
         <figure class="board acorn-board">
           <figcaption class="board-label">Query · “What is Paris?” <span><code>ef_search = 5</code> · most candidates fail <code>source:news</code></span></figcaption>
@@ -79,7 +79,7 @@
     </section>
     <section class="slide" id="two-hop-expansion" aria-labelledby="two-hop-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">03 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · ACORN <span class="folio">03 / 06</span></p>
         <h2 id="two-hop-title">Skip the result, <em>not its links</em></h2>
         <figure class="board acorn-board">
           <figcaption class="board-label">One expansion · <code>source:news</code> <span>Same 3D graph</span></figcaption>
@@ -104,7 +104,7 @@
     </section>
     <section class="slide" id="keep-the-beam-eligible" aria-labelledby="eligible-beam-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">04 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · ACORN <span class="folio">04 / 06</span></p>
         <h2 id="eligible-beam-title">Save beam slots <em>for news</em></h2>
         <figure class="board acorn-board">
           <figcaption class="board-label">Query · “What is Paris?” <span>Same graph and entry · <code>ef_search = 5</code></span></figcaption>
@@ -126,7 +126,7 @@
     </section>
     <section class="slide" id="filter-during-expansion" aria-labelledby="acorn-expansion-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">05 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · ACORN <span class="folio">05 / 06</span></p>
         <h2 id="acorn-expansion-title">Filter while <em>expanding</em></h2>
         <figure class="code-callouts">
           <figcaption>acorn_search · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw_filtered.py">exps/hnsw_filtered.py</a> · excerpts</figcaption>
@@ -178,7 +178,7 @@
     </section>
     <section class="slide" id="wire-the-filtered-query" aria-labelledby="acorn-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">06 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · ACORN <span class="folio">06 / 06</span></p>
         <h2 id="acorn-query-title">Same HNSW entry, <em>filtered base search</em></h2>
         <figure class="code-callouts">
           <figcaption>ACORNIndex.query · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw_filtered.py">exps/hnsw_filtered.py</a> · sketch</figcaption>

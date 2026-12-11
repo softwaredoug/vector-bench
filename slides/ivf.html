@@ -23,7 +23,7 @@
   <main aria-label="Inverted-file search">
     <section class="slide" id="ivf-train" aria-labelledby="ivf-train-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">01 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Addendum / IVF <span class="folio">01 / 06</span></p>
         <h1 id="ivf-train-title">IVF: find the <em>centroids</em></h1>
         <figure class="board ivf-board">
           <figcaption class="board-label">Inverted-file search · Index time <span>Same 3D cloud · three K-means centroids</span></figcaption>
@@ -47,7 +47,7 @@
     </section>
     <section class="slide" id="ivf-partition" aria-labelledby="ivf-partition-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">02 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Addendum / IVF <span class="folio">02 / 06</span></p>
         <h2 id="ivf-partition-title">One <em>inverted list</em> per centroid</h2>
         <figure class="board ivf-board">
           <figcaption class="board-label">Index time · From assignments to lists <span>Centroid → document rows</span></figcaption>
@@ -70,7 +70,7 @@
     </section>
     <section class="slide" id="ivf-route" aria-labelledby="ivf-route-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">03 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Addendum / IVF <span class="folio">03 / 06</span></p>
         <h2 id="ivf-route-title">Route first. <em>Score second.</em></h2>
         <figure class="board ivf-board">
           <figcaption class="board-label">Query time · Probe one list <span>“What is Paris?” · illustrative embedding</span></figcaption>
@@ -99,7 +99,7 @@
     </section>
     <section class="slide" id="ivf-probes" aria-labelledby="ivf-probes-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">04 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Addendum / IVF <span class="folio">04 / 06</span></p>
         <h2 id="ivf-probes-title">More probes, <em>fewer misses</em></h2>
         <figure class="board ivf-board">
           <figcaption class="board-label">Query time · Same query, wider search <span>Recall measured against a full scan</span></figcaption>
@@ -121,7 +121,7 @@
     </section>
     <section class="slide" id="ivf-index-code" aria-labelledby="ivf-index-code-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">05 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Addendum / IVF <span class="folio">05 / 06</span></p>
         <h2 id="ivf-index-code-title">Train, assign, <em>keep the rows</em></h2>
         <figure class="code-callouts">
           <figcaption>ClusterIndex.index · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py" target="_blank" rel="noopener noreferrer">exps/ivf.py</a> · simplified</figcaption>
@@ -170,7 +170,7 @@ for vector in vectors:
     </section>
     <section class="slide" id="ivf-query-code" aria-labelledby="ivf-query-code-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">06 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Addendum / IVF <span class="folio">06 / 06</span></p>
         <h2 id="ivf-query-code-title">Filter rows, then <em>rank</em></h2>
         <figure class="code-callouts">
           <figcaption>ClusterIndex.query · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py" target="_blank" rel="noopener noreferrer">exps/ivf.py</a> · simplified</figcaption>

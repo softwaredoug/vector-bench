@@ -14,7 +14,7 @@
   <main aria-label="WTF is a vector?">
     <section class="slide" id="vectors-in-space" aria-labelledby="vectors-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">01 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">01 / 15</span></p>
         <h1 id="vectors-title">WTF is a <em>vector?</em></h1>
         <figure class="board">
           <figcaption class="board-label">Query · “What is Paris?” <span>Illustrative 3D embeddings</span></figcaption>
@@ -47,7 +47,7 @@
     </section>
     <section class="slide" id="read-the-embeddings" aria-labelledby="embeddings-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">02 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">02 / 15</span></p>
         <h2 id="embeddings-title"><em>… as a table</em></h2>
         <figure class="board">
           <figcaption class="board-label">Passage → embedding <span>Same vectors as the plot</span></figcaption>
@@ -95,7 +95,7 @@
     </section>
     <section class="slide" id="embed-a-query" aria-labelledby="query-embedding-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">03 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">03 / 15</span></p>
         <h2 id="query-embedding-title">The query gets a <em>vector too</em></h2>
         <figure class="board">
           <figcaption class="board-label">Query → embedding <span>Same dimensions as the passages</span></figcaption>
@@ -135,7 +135,7 @@
     </section>
     <section class="slide" id="eyeball-a-match" aria-labelledby="eyeball-match-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">04 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">04 / 15</span></p>
         <h2 id="eyeball-match-title">Which passage <em>looks closest?</em></h2>
         <figure class="board vector-match-board">
           <figcaption class="board-label">Query vector <span>Passage vectors</span></figcaption>
@@ -173,7 +173,7 @@
     </section>
     <section class="slide" id="represent-a-vector" aria-labelledby="represent-vector-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">05 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">05 / 15</span></p>
         <h2 id="represent-vector-title">A vector is a <em>1D array</em></h2>
         <figure class="code-callouts">
           <figcaption>One query embedding · NumPy sketch</figcaption>
@@ -195,7 +195,7 @@ query.shape  # (3,)</code></pre>
     </section>
     <section class="slide" id="normalize-a-vector" aria-labelledby="normalize-vector-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">06 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">06 / 15</span></p>
         <h2 id="normalize-vector-title">Normalize it to the <em>unit sphere</em></h2>
         <figure class="board normalization-board">
           <figcaption class="board-label">Same direction · length becomes 1 <span>Divide every dimension by the magnitude</span></figcaption>
@@ -248,7 +248,7 @@ query.shape  # (3,)</code></pre>
     </section>
     <section class="slide" id="index-vectors-in-a-matrix" aria-labelledby="index-matrix-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">07 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">07 / 15</span></p>
         <h2 id="index-matrix-title">Indexed vectors make a <em>matrix</em></h2>
         <figure class="code-callouts">
           <figcaption>Brute-force vector database · NumPy sketch</figcaption>
@@ -274,7 +274,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="normalize-arrays" aria-labelledby="normalize-arrays-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">08 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">08 / 15</span></p>
         <h2 id="normalize-arrays-title">Normalize <em>every vector</em></h2>
         <figure class="code-callouts">
           <figcaption>Unit-length vectors · NumPy</figcaption>
@@ -297,7 +297,7 @@ query /= np.linalg.norm(query)</code></pre>
     </section>
     <section class="slide" id="normalized-vectors" aria-labelledby="normalized-vectors-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">09 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">09 / 15</span></p>
         <h2 id="normalized-vectors-title">Now every row has <em>length one</em></h2>
         <figure class="code-callouts">
           <figcaption>Normalized corpus vectors · NumPy sketch</figcaption>
@@ -322,7 +322,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="cosine-similarity" aria-labelledby="cosine-similarity-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">10 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">10 / 15</span></p>
         <h2 id="cosine-similarity-title"><em>Cosine similarity</em> compares directions</h2>
         <figure class="board cosine-board">
           <figcaption class="board-label">Two normalized vectors <span>Both lie on the unit sphere</span></figcaption>
@@ -359,7 +359,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="different-directions" aria-labelledby="different-directions-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">11 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">11 / 15</span></p>
         <h2 id="different-directions-title">Different directions, <em>lower similarity</em></h2>
         <figure class="board cosine-board">
           <figcaption class="board-label">Perpendicular normalized vectors <span>90° apart on the unit sphere</span></figcaption>
@@ -397,7 +397,7 @@ vectors.shape  # (N, 3)</code></pre>
     </section>
     <section class="slide" id="numpy-dot-product" aria-labelledby="numpy-dot-product-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">12 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">12 / 15</span></p>
         <h2 id="numpy-dot-product-title">Compare one query to <em>one row</em></h2>
         <figure class="code-callouts">
           <figcaption>Query ↔ Paris vector · NumPy</figcaption>
@@ -418,7 +418,7 @@ similarity = np.dot(query, vectors[0])       # Paris row
     </section>
     <section class="slide" id="all-vector-similarities" aria-labelledby="all-vector-similarities-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">13 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">13 / 15</span></p>
         <h2 id="all-vector-similarities-title">Compare the query to <em>every row</em></h2>
         <figure class="code-callouts">
           <figcaption>Brute-force similarity search · NumPy</figcaption>
@@ -439,7 +439,7 @@ scores.shape  # (N,)</code></pre>
     </section>
     <section class="slide" id="scan-the-database" aria-labelledby="scan-database-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">14 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">14 / 15</span></p>
         <h2 id="scan-database-title"><em>Not reasonable</em> to brute force</h2>
         <figure class="board">
           <figcaption class="board-label">Vector database <span>Illustrative rows · millions omitted</span></figcaption>
@@ -481,7 +481,7 @@ scores.shape  # (N,)</code></pre>
     </section>
     <section class="slide" id="vector-index-recall" aria-labelledby="vector-index-recall-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">15 / 15</span></p>
+        <p class="eyebrow"><span class="dot"></span> 00 / WTF is a vector? <span class="folio">15 / 15</span></p>
         <h2 id="vector-index-recall-title">An index returns candidates; <em>recall checks them</em></h2>
         <figure class="board recall-board">
           <figcaption class="board-label">Query time <span>Compare the result with the true top k</span></figcaption>

@@ -20,7 +20,7 @@
   <main aria-label="Binary quantization">
     <section class="slide" id="binary-hyperplanes" aria-labelledby="binary-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">01 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">01 / 07</span></p>
         <h1 id="binary-title">Cut the cloud with <em>hyperplanes</em></h1>
         <figure class="board pca-board">
           <figcaption class="board-label">Centered vector space <span>3 example projections</span></figcaption>
@@ -77,7 +77,7 @@
 
     <section class="slide" id="binary-hash" aria-labelledby="binary-hash-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">02 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">02 / 07</span></p>
         <h2 id="binary-hash-title">Turn one vector into <em>bits</em></h2>
         <figure class="board pca-board">
           <figcaption class="board-label">Same cloud · same cuts <span>Side of plane → bit</span></figcaption>
@@ -140,7 +140,7 @@
     </section>
     <section class="slide" id="binary-hash-table" aria-labelledby="binary-hash-table-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">03 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">03 / 07</span></p>
         <h2 id="binary-hash-table-title">Compute the <em>same bits</em></h2>
         <figure class="board">
           <figcaption class="board-label">Unit vectors · dot product in [−1, 1] <span>Negative → 0 · Otherwise → 1</span></figcaption>
@@ -184,7 +184,7 @@
     </section>
     <section class="slide" id="binary-compare-index" aria-labelledby="binary-compare-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">04 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">04 / 07</span></p>
         <h2 id="binary-compare-title">Rank passages by <em>shared bits</em></h2>
         <figure class="board binary-comparison-board">
           <figcaption class="board-label">A tiny binary index <span>Same Paris examples</span></figcaption>
@@ -237,7 +237,7 @@
     </section>
     <section class="slide" id="binary-index-bits" aria-labelledby="binary-index-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">05 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">05 / 07</span></p>
         <h2 id="binary-index-title">Turn each document into <em>bits</em></h2>
         <figure class="code-callouts">
           <figcaption>BinaryQuantVectorIndex.index · exps/binaryquant.py · excerpt</figcaption>
@@ -303,7 +303,7 @@ all_packed = np.stack(all_packed, axis=0)</code></pre>
     </section>
     <section class="slide" id="binary-query-bits" aria-labelledby="binary-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">06 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">06 / 07</span></p>
         <h2 id="binary-query-title">Encode the query <em>the same way</em></h2>
         <figure class="code-callouts">
           <figcaption>BinaryQuantVectorIndex.query · exps/binaryquant.py · excerpt</figcaption>
@@ -335,7 +335,7 @@ all_packed = np.stack(all_packed, axis=0)</code></pre>
     </section>
     <section class="slide" id="binary-hamming-search" aria-labelledby="binary-search-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">07 / 07</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Quantization + Dimensionality Reduction · Binary quantization <span class="folio">07 / 07</span></p>
         <h2 id="binary-search-title">Count <em>Hamming distance</em></h2>
         <figure class="code-callouts">
           <figcaption>BinaryQuantVectorIndex.query · compare and rank</figcaption>
