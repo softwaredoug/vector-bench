@@ -12,7 +12,7 @@
   <main aria-label="Toolbelt: covariance">
     <section class="slide" id="dimensions-move-together" aria-labelledby="covariance-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">01 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">01 / 06</span></p>
         <h1 id="covariance-title">When dimensions <em>move together</em></h1>
         <figure class="board covariance-board">
           <figcaption class="board-label">A tiny, centered toy dataset <span>Each row is one vector</span></figcaption>
@@ -47,7 +47,7 @@
 
     <section class="slide" id="measure-the-overlap" aria-labelledby="measure-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">02 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">02 / 06</span></p>
         <h2 id="measure-title">Turn co-movement into <em>a number</em></h2>
         <figure class="board covariance-board">
           <figcaption class="board-label">Covariance of Dimensions 1 and 2 <span>Population formula · divide by N</span></figcaption>
@@ -75,7 +75,7 @@
 
     <section class="slide" id="read-the-matrix" aria-labelledby="matrix-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">03 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">03 / 06</span></p>
         <h2 id="matrix-title">A matrix shows <em>every pair</em></h2>
         <figure class="board covariance-board">
           <figcaption class="board-label">Covariance matrix <span>Same four toy vectors</span></figcaption>
@@ -101,7 +101,7 @@
 
     <section class="slide" id="reduce-with-evidence" aria-labelledby="reduce-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">04 / 04</span></p>
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">04 / 06</span></p>
         <h2 id="reduce-title">Redundancy can become a <em>compression win</em></h2>
         <figure class="board covariance-board">
           <figcaption class="board-label">From observation to an engineering choice <span>Smaller vectors · cheaper storage and scoring</span></figcaption>
@@ -123,6 +123,94 @@
             <p><strong>Keep the quality check:</strong> index the reduced vectors, then measure recall against the full-vector baseline. Less storage is useful only if retrieval still finds the right neighbors.</p>
           </div>
           <p class="covariance-note" data-step="2" data-reveal="2" data-event="Summarize covariance as a tool for finding possible redundancy, not proof of safe removal">Covariance is a clue—not proof that a dimension is safe to remove. Measure the trade-off on representative queries.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="numpy-covariance" aria-labelledby="numpy-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">05 / 06</span></p>
+        <h2 id="numpy-title">Compute it with <em>NumPy</em></h2>
+        <figure class="board covariance-board numpy-board">
+          <figcaption class="board-label">One row per sample · one column per dimension <span>Same toy data · population covariance</span></figcaption>
+          <div class="numpy-layout">
+            <div class="numpy-code" aria-label="Annotated Python code">
+              <pre tabindex="0"><code><span class="numpy-comment"># Each row is one vector; each column is one dimension.</span>
+<span>import numpy as np</span>
+<span data-step="0" data-event="Build a matrix with four vector rows and three dimension columns">X = np.array([</span>
+<span>    [-2, -4,  2],</span>
+<span>    [-1, -2, -1],</span>
+<span>    [ 1,  2,  1],</span>
+<span>    [ 2,  4, -2],</span>
+<span>])</span>
+<span class="numpy-blank"> </span>
+<span data-step="1" data-event="Ask NumPy to treat columns as variables and divide by the number of samples">cov = np.cov(X, rowvar=False, bias=True)</span></code></pre>
+            </div>
+            <div class="numpy-explanation">
+              <article class="numpy-callout" data-step="0" data-event="Explain the input layout: four observations by three dimensions">
+                <span class="tag">Input shape · (4, 3)</span>
+                <p>Four samples, three dimensions. The columns are D1, D2, and D3.</p>
+              </article>
+              <article class="numpy-callout" data-step="1" data-event="Explain rowvar false and bias true">
+                <span class="tag"><code>rowvar=False</code></span>
+                <p>Each <strong>column</strong> is a variable. Without this, NumPy treats each row as a variable.</p>
+                <span class="tag"><code>bias=True</code></span>
+                <p>Divide by <em>N</em> to match our population-covariance example. NumPy’s default divides by <em>N−1</em>.</p>
+              </article>
+              <div class="numpy-output" data-step="2" data-reveal="2" data-event="Read the 3 by 3 covariance matrix: row and column correspond to dimensions">
+                <span class="tag">Result · one row and column per dimension</span>
+                <pre><code>[[ 2.5,  5. , -1.5],
+ [ 5. , 10. , -3. ],
+ [-1.5, -3. ,  2.5]]</code></pre>
+                <p><code>cov[0, 1] == 5</code>: D1’s covariance with D2.</p>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="project-onto-eigenvector" aria-labelledby="eigenvector-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">06 / 06</span></p>
+        <h2 id="eigenvector-title">Find the shared direction</h2>
+        <figure class="board covariance-board eigen-board">
+          <figcaption class="board-label">Covariance → leading eigenvector <span>Largest-variance direction · rounded values</span></figcaption>
+          <div class="eigen-flow">
+            <article class="eigen-stage eigen-matrix" data-step="0" data-event="Start with the covariance matrix from the NumPy example">
+              <span class="tag">1 · Covariance matrix</span>
+              <table class="covariance-matrix" aria-label="Covariance matrix for dimensions one, two, and three">
+                <tbody>
+                  <tr><th scope="row">D1</th><td>2.5</td><td>5.0</td><td>−1.5</td></tr>
+                  <tr><th scope="row">D2</th><td>5.0</td><td>10.0</td><td>−3.0</td></tr>
+                  <tr><th scope="row">D3</th><td>−1.5</td><td>−3.0</td><td>2.5</td></tr>
+                </tbody>
+              </table>
+              <p>Large D1↔D2 covariance: those coordinates move together.</p>
+            </article>
+            <span class="eigen-arrow" aria-hidden="true">→</span>
+            <article class="eigen-stage eigen-vector" data-step="1" data-reveal="1" data-event="Reveal the leading eigenvector, whose larger weights point along the shared D1 and D2 variation">
+              <span class="tag">2 · Leading eigenvector</span>
+              <strong class="eigen-vector-value">v₁ ≈ [<b>0.43</b>, <b>0.86</b>, −0.29]</strong>
+              <p class="eigen-value">Eigenvalue λ₁ ≈ 13.52</p>
+              <div class="eigen-weight"><span>D1</span><i style="--weight: 43%"></i><code>0.43</code></div>
+              <div class="eigen-weight"><span>D2</span><i style="--weight: 86%"></i><code>0.86</code></div>
+              <div class="eigen-weight"><span>D3</span><i class="negative" style="--weight: 29%"></i><code>−0.29</code></div>
+              <p>Correlated D1 and D2 get the largest weights.</p>
+            </article>
+            <span class="eigen-arrow" aria-hidden="true">→</span>
+            <article class="eigen-stage eigen-deflation" data-step="2" data-reveal="2" data-event="Show the residual covariance after removing the leading eigenvector contribution">
+              <span class="tag">3 · Residual covariance</span>
+              <table class="covariance-matrix eigen-residual" aria-label="Residual covariance matrix after removing the leading eigenvector contribution">
+                <thead><tr><th></th><th scope="col">D1</th><th scope="col">D2</th><th scope="col">D3</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">D1</th><td>0.03</td><td>0.05</td><td>0.18</td></tr>
+                  <tr><th scope="row">D2</th><td>0.05</td><td>0.10</td><td>0.37</td></tr>
+                  <tr><th scope="row">D3</th><td>0.18</td><td>0.37</td><td>1.35</td></tr>
+                </tbody>
+              </table>
+              <p>D1↔D2 covariance drops from <strong>5.00</strong> to <strong>0.05</strong>.</p>
+            </article>
+          </div>
         </figure>
       </div>
     </section>

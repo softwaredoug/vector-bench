@@ -64,6 +64,50 @@
 .quality-checkmark { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--green); color: white; font-weight: 700; }
 .quality-check p { color: var(--muted); }
 .quality-check strong { color: var(--ink); }
+.numpy-board { gap: .7rem; }
+.numpy-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: stretch; gap: .8rem; }
+.numpy-code {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: clamp(.75rem, 1.7vw, 1.25rem);
+  border-radius: .7rem;
+  background: var(--green);
+  color: var(--card);
+}
+.numpy-code pre { margin: 0; overflow-x: auto; font: 400 clamp(.68rem, 1.2vw, .94rem)/1.6 var(--mono); }
+.numpy-code code > span { display: block; padding-inline: .45rem; white-space: pre; }
+.numpy-code .numpy-comment { color: var(--mint); }
+.numpy-code [data-active-step] { border-radius: .25rem; background: #426256; }
+.numpy-blank { height: .55rem; }
+.numpy-explanation { display: grid; align-content: center; gap: .55rem; }
+.numpy-callout, .numpy-output { display: grid; gap: .3rem; padding: .65rem .75rem; border: 1px solid var(--sage-line); border-radius: .6rem; background: var(--card); }
+.numpy-callout .tag, .numpy-output .tag { color: var(--accent); }
+.numpy-callout p, .numpy-output p { color: var(--muted); font-size: .83rem; line-height: 1.4; }
+.numpy-callout p + .tag { margin-top: .2rem; }
+.numpy-callout strong { color: var(--ink); }
+.numpy-callout em { color: var(--ink); font-style: normal; font-weight: 700; }
+.numpy-callout code, .numpy-output p code { color: var(--accent); }
+.numpy-output pre { margin: .2rem 0; overflow-x: auto; color: var(--ink); font: 400 clamp(.58rem, 1vw, .78rem)/1.5 var(--mono); }
+.numpy-output pre code { white-space: pre; }
+.eigen-board { gap: .75rem; }
+.eigen-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .65rem; }
+.eigen-stage { display: grid; align-content: start; gap: .55rem; min-width: 0; padding: .75rem; border: 1px solid var(--sage-line); border-radius: .65rem; background: var(--card); }
+.eigen-stage > .tag { color: var(--accent); }
+.eigen-stage > p { color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.eigen-matrix .covariance-matrix { font-size: clamp(.74rem, 1.25vw, 1rem); }
+.eigen-matrix .covariance-matrix th, .eigen-matrix .covariance-matrix td { padding: .35rem .25rem; }
+.eigen-arrow { align-self: center; color: var(--accent); font: 500 1.25rem var(--mono); }
+.eigen-vector-value { color: var(--ink); font: 500 clamp(.72rem, 1vw, .9rem)/1.4 var(--mono); overflow-wrap: anywhere; }
+.eigen-vector-value b { color: var(--accent); }
+.eigen-stage .eigen-value { padding-block: .25rem; border-block: 1px solid var(--sage-line); }
+.eigen-weight { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 2.5rem; align-items: center; gap: .35rem; color: var(--muted); font: .72rem var(--mono); }
+.eigen-weight i { display: block; height: .55rem; width: var(--weight); min-width: .18rem; border-radius: 1rem; background: #668a78; }
+.eigen-weight i.negative { background: #bd8069; }
+.eigen-weight code { text-align: right; }
+.eigen-residual { font-size: clamp(.67rem, 1vw, .82rem); }
+.eigen-residual th, .eigen-residual td { padding: .3rem .2rem; }
+.eigen-deflation > p:last-child strong { color: var(--accent); }
 
 @media (max-width: 44rem) {
   .covariance-table th, .covariance-table td { padding: .45rem .35rem; }
@@ -71,6 +115,10 @@
   .covariance-result { grid-template-columns: 1fr; }
   .covariance-result p { grid-column: 1; }
   .matrix-layout, .reduction-flow { grid-template-columns: 1fr; }
+  .numpy-layout { grid-template-columns: 1fr; }
+  .numpy-code { padding: .7rem; }
+  .eigen-flow { grid-template-columns: 1fr; }
+  .eigen-arrow { justify-self: center; transform: rotate(90deg); }
   .covariance-matrix { margin-inline: auto; }
   .reduction-arrow { justify-self: center; transform: rotate(90deg); }
 }
