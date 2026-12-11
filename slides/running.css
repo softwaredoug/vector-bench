@@ -2,5 +2,6 @@
 .run-guide header p:not(.eyebrow) { line-height: 1.5; margin-bottom: 1rem; }
 .run-guide section { margin-top: 2.5rem; scroll-margin-top: 1rem; }
 .run-guide section h2 { margin: 0 0 .6rem; font-size: clamp(1.55rem, 4vw, 2.35rem); letter-spacing: -.04em; }
+.run-guide section h3 { margin: 1rem 0 .5rem; scroll-margin-top: 1rem; }
 .run-guide section > p { margin-bottom: .85rem; line-height: 1.55; }
 .run-guide .terminal pre + .board-label { margin-top: .9rem; }

@@ -14,6 +14,8 @@
       <h1>Run the experiments</h1>
       <p class="lede">Run these commands from the repository root with <code>uv</code> installed and both WANDS HDF5 files in that directory.</p>
       <p>Prefix a command with <code>NAME=value</code> to override a setting for just that run. The benchmark passes the environment to the experiment process. Run without the prefix to use the defaults.</p>
+      <p>For a quick check, each experiment’s <strong>Debugging</strong> command uses <code>--test</code>. It builds a local index, repeatedly queries it with a randomly selected indexed vector, and prints the query’s document ID, each result’s index score, and its full-vector cosine similarity. No HTTP server, port, or query file is needed. Stop with <kbd>Ctrl+C</kbd>.</p>
+      <p>The examples use <code>--index-size 1000</code> to index only the first 1,000 documents. Omit it to use the full corpus. You can prefix a debugging command with the same environment settings as a benchmark run.</p>
       <a class="text-link" href="index.html">↖ Slide index</a>
     </header>
     <section id="prepare" aria-labelledby="prepare-title">
@@ -21,6 +23,8 @@
       <p>Already have both files? Start with the <a href="#naive">exact baseline</a>. Otherwise, prepare the WANDS corpus and query ground truth:</p>
       <div class="terminal"><pre tabindex="0"><code><span>uv run prepare --dataset wands \</span>
 <span>  --index-out corpus_minilm_wands.hd5 --queries-out queries_minilm_wands.hd5</span></code></pre></div>
+      <h3>Debugging</h3>
+      <p><code>prepare</code> writes the data files; it does not run an index. Once the corpus is ready, use the <a href="#naive-debugging">exact baseline’s debugging command</a> to self-query it.</p>
     </section>
     <section id="pca" aria-labelledby="pca-title">
       <h2 id="pca-title">PCA</h2>
@@ -34,6 +38,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.pca</span></code></pre>
       </div>
+      <h3 id="pca-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.pca --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="binaryquant" aria-labelledby="binaryquant-title">
       <h2 id="binaryquant-title">Binary quantization</h2>
@@ -47,6 +53,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.binaryquant</span></code></pre>
       </div>
+      <h3 id="binaryquant-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.binaryquant --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="productquant" aria-labelledby="productquant-title">
       <h2 id="productquant-title">Product quantization</h2>
@@ -60,6 +68,9 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.productquant</span></code></pre>
       </div>
+      <h3 id="productquant-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.productquant --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
+      <p>If you use fewer than 256 documents, lower <code>PQ_CENTROIDS</code> to fit the available training rows.</p>
     </section>
     <section id="turboquant" aria-labelledby="turboquant-title">
       <h2 id="turboquant-title">TurboQuant</h2>
@@ -73,6 +84,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.turboquant</span></code></pre>
       </div>
+      <h3 id="turboquant-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.turboquant --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="greedy-graph" aria-labelledby="greedy-title">
       <h2 id="greedy-title">Greedy proximity-graph walk</h2>
@@ -86,6 +99,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.greedy_graph</span></code></pre>
       </div>
+      <h3 id="greedy-graph-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.greedy_graph --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="graph-bfs" aria-labelledby="graph-bfs-title">
       <h2 id="graph-bfs-title">Graph beam search</h2>
@@ -99,6 +114,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.graph_bfs</span></code></pre>
       </div>
+      <h3 id="graph-bfs-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.graph_bfs --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="graph-trimmed" aria-labelledby="graph-trimmed-title">
       <h2 id="graph-trimmed-title">Degree-limited graph</h2>
@@ -112,6 +129,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.graph_trimmed</span></code></pre>
       </div>
+      <h3 id="graph-trimmed-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.graph_trimmed --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="hnsw" aria-labelledby="hnsw-title">
       <h2 id="hnsw-title">Two-layer HNSW-style search</h2>
@@ -125,6 +144,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.hnsw</span></code></pre>
       </div>
+      <h3 id="hnsw-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.hnsw --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="acorn" aria-labelledby="acorn-title">
       <h2 id="acorn-title">ACORN-style filtered search</h2>
@@ -138,6 +159,9 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.hnsw_filtered</span></code></pre>
       </div>
+      <h3 id="acorn-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.hnsw_filtered --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
+      <p>The simulated filter can exclude the query document, so a missing self-match is not necessarily a search bug.</p>
     </section>
     <section id="ivf" aria-labelledby="ivf-title">
       <h2 id="ivf-title">Inverted-file clustering (IVF)</h2>
@@ -151,6 +175,8 @@
 <span>  uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.ivf</span></code></pre>
       </div>
+      <h3 id="ivf-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.ivf --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
     </section>
     <section id="naive" aria-labelledby="naive-title">
       <h2 id="naive-title">Exact brute-force search</h2>
@@ -160,6 +186,9 @@
         <pre tabindex="0"><code><span>uv run vector-bench --index corpus_minilm_wands.hd5 --queries queries_minilm_wands.hd5 \</span>
 <span>  -- python -m exps.naive</span></code></pre>
       </div>
+      <h3 id="naive-debugging">Debugging</h3>
+      <div class="terminal"><pre tabindex="0"><code><span>uv run python -m exps.naive --index corpus_minilm_wands.hd5 --test --index-size 1000</span></code></pre></div>
+      <p>The loop also periodically exercises this variant’s in-memory updates. It does not change the HDF5 file.</p>
     </section>
   </main>
 </body>
