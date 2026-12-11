@@ -17,7 +17,7 @@ def test_pages_build_stages_slides_and_validates_local_links(tmp_path):
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert (site / "index.html").is_file()
-    assert 'href="slides/"' in (site / "index.html").read_text()
-    assert (site / "slides" / "index.html").is_file()
-    assert (site / "slides" / "graph_bfs.html").is_file()
-    assert (site / "slides" / "fonts" / "manrope.woff2").is_file()
+    assert 'href="what-is-a-vector.html"' in (site / "index.html").read_text()
+    assert (site / "graph_bfs.html").is_file()
+    assert (site / "fonts" / "manrope.woff2").is_file()
+    assert not (site / "slides").exists()

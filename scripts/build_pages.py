@@ -10,7 +10,6 @@ from urllib.parse import unquote, urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SLIDES_SOURCE = REPO_ROOT / "slides"
-ROOT_INDEX = REPO_ROOT / "index.html"
 CSS_URL = re.compile(r"url\(\s*(['\"]?)(.*?)\1\s*\)", re.IGNORECASE)
 
 
@@ -71,8 +70,7 @@ def build(output: Path) -> None:
     if output.exists() and any(output.iterdir()):
         raise SystemExit(f"Refusing to overwrite non-empty output directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT_INDEX, output / "index.html")
-    shutil.copytree(SLIDES_SOURCE, output / "slides", dirs_exist_ok=True)
+    shutil.copytree(SLIDES_SOURCE, output, dirs_exist_ok=True)
     check_local_links(output)
 
 

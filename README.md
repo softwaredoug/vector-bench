@@ -13,7 +13,7 @@ From the repository root, run `python -m http.server 8000`, then open
 is needed for the slides.
 
 The published workshop is available at
-[softwaredoug.github.io/vector-bench/slides/](https://softwaredoug.github.io/vector-bench/slides/).
+[softwaredoug.github.io/vector-bench/](https://softwaredoug.github.io/vector-bench/).
 GitHub Pages deploys it from `main` via the Pages workflow.
 
 ## The student's CLI
