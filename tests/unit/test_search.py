@@ -186,21 +186,27 @@ def test_none_update_procedure_preserves_the_selected_vector():
 def test_summary_marks_warmup_statistics(capsys):
     _log_summary(
         [("q1", 0.1, 1.0)],
-        [0.05],
-        10,
-        [0.1, 0.3],
-        [0.2],
         0.0,
-        None,
         warmup=True,
     )
 
     summary = capsys.readouterr().err.rstrip()
+    assert "avg_query_latency=0.100000s" in summary
     assert "avg_query_recall=1.0000" in summary
-    assert "avg_update_req_latency=0.050000s" in summary
-    assert "avg_update_doc_latency=0.005000s" in summary
-    assert "bpq_skips=0 bpu_skips=0" in summary
-    assert "upd_drift=0.200000s sch_drift=0.200000s" in summary
+    assert "qps=" in summary
+    for field in (
+        "updates=",
+        "avg_update_req_latency=",
+        "avg_update_doc_latency=",
+        "ups=",
+        "pq=",
+        "pu=",
+        "upd_drift=",
+        "sch_drift=",
+        "bpq_skips=",
+        "bpu_skips=",
+    ):
+        assert field not in summary
     assert summary.endswith("(warmup)")
 
 

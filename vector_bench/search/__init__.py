@@ -182,28 +182,14 @@ class SearchBenchmarkLoop:
             if self.verbose is None and loop.time() >= self.next_summary_due:
                 _log_summary(
                     self.stats_results,
-                    self.stats_update_latencies,
-                    self.stats_update_documents,
-                    self.stats_query_drifts,
-                    self.stats_update_drifts,
                     self.benchmark_started,
-                    self.in_flight,
-                    bpq_skips=self.bpq_skips,
-                    bpu_skips=self.bpu_skips,
                     warmup=not self.warmup_complete,
                 )
                 self.next_summary_due += 10
 
         _log_summary(
             self.stats_results,
-            self.stats_update_latencies,
-            self.stats_update_documents,
-            self.stats_query_drifts,
-            self.stats_update_drifts,
             self.benchmark_started,
-            self.in_flight,
-            bpq_skips=self.bpq_skips,
-            bpu_skips=self.bpu_skips,
             warmup=not self.warmup_complete,
         )
         return self.results
@@ -413,19 +399,11 @@ def _log_result(
 
 def _log_summary(
     results: list[tuple[str, float, float]],
-    update_latencies: list[float],
-    update_documents: int,
-    query_drifts: list[float],
-    update_drifts: list[float],
     benchmark_started: float,
-    in_flight,
-    bpq_skips: int = 0,
-    bpu_skips: int = 0,
     warmup: bool = False,
 ) -> None:
-    """Print rolling query and update statistics when detail logs are off."""
+    """Print the core rolling query statistics when detail logs are off."""
     elapsed = perf_counter() - benchmark_started
-    pending_queries, pending_updates = _pending_counts(in_flight)
     query_latency = (
         f"{sum(result[1] for result in results) / len(results):.6f}s"
         if results
@@ -436,37 +414,10 @@ def _log_summary(
         if results
         else "N/A"
     )
-    update_request_latency = (
-        f"{sum(update_latencies) / len(update_latencies):.6f}s"
-        if update_latencies
-        else "N/A"
-    )
-    update_document_latency = (
-        f"{sum(update_latencies) / update_documents:.6f}s"
-        if update_documents
-        else "N/A"
-    )
     qps = len(results) / elapsed if elapsed else 0.0
-    ups = update_documents / elapsed if elapsed else 0.0
-    query_drift = (
-        f"{sum(query_drifts) / len(query_drifts):.6f}s"
-        if query_drifts
-        else "N/A"
-    )
-    update_drift = (
-        f"{sum(update_drifts) / len(update_drifts):.6f}s"
-        if update_drifts
-        else "N/A"
-    )
     print(
         f"Summary: queries={len(results)} avg_query_latency={query_latency} "
-        f"avg_query_recall={query_recall} qps={qps:.2f}, "
-        f"updates={update_documents} "
-        f"avg_update_req_latency={update_request_latency} "
-        f"avg_update_doc_latency={update_document_latency} ups={ups:.2f}, "
-        f"pq={pending_queries} pu={pending_updates} "
-        f"upd_drift={update_drift} sch_drift={query_drift} "
-        f"bpq_skips={bpq_skips} bpu_skips={bpu_skips}"
+        f"avg_query_recall={query_recall} qps={qps:.2f}"
         + (" (warmup)" if warmup else ""),
         file=sys.stderr,
     )
