@@ -465,9 +465,21 @@ or represent vectors compactly.
 
 ## [Inverted-file clustering / IVF](../slides/ivf.html) (`ivf`)
 
-Partition vectors around centroids, route a query to selected clusters, and
-scan only those partitions. Show the speed/recall trade-off as more clusters
-are searched.
+- [Find the centroids](../slides/ivf.html#ivf-train): reuse the tilted 3D cloud.
+  Seed three centers, assign by distance, move to the group means, and show
+  the converged K-means partition.
+- [One inverted list per centroid](../slides/ivf.html#ivf-partition): turn
+  document-to-centroid labels into centroid-to-row lists. Keep full vectors.
+- [Route first. Score second.](../slides/ivf.html#ivf-route): route “What is
+  Paris?” by Euclidean distance to the centroids, then rank documents in the
+  nearest partition by full-vector dot product.
+- [More probes, fewer misses](../slides/ivf.html#ivf-probes): open one, two,
+  then all three lists for the same query. Compare vectors scored and recall@3
+  against the full scan. The second list recovers the best match.
+- Walk through [`ClusterIndex.index`](../slides/ivf.html#ivf-index-code) and
+  [`ClusterIndex.query`](../slides/ivf.html#ivf-query-code). The experiment fits
+  ten centroids and probes one. It filters an aligned label array instead of
+  storing explicit posting lists.
 
 ## Additional retrieval references
 

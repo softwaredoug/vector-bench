@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inverted-file search (IVF) · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="pca.css">
+  <link rel="stylesheet" href="ivf.css">
+  <script src="vector-space.js" defer></script>
+  <script src="ivf.js" defer></script>
+  <script src="deck.js" defer></script>
+</head>
+<body class="deck ivf-deck">
+  <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="callout-loop" d="M14 2 C96 1 201 3 283 2 C294 2 298 5 298 11 L298 89 C298 95 293 98 281 98 C198 97 102 99 15 98 C6 98 2 95 2 89 L2 11 C2 5 6 2 14 2Z" vector-effect="non-scaling-stroke"/>
+      <radialGradient id="pca-point" cx="34%" cy="29%" r="68%">
+        <stop offset="0" stop-color="#a2c6b2"/><stop offset=".45" stop-color="#568f78"/><stop offset="1" stop-color="#255a49"/>
+      </radialGradient>
+    </defs>
+  </svg>
+  <main aria-label="Inverted-file search">
+    <section class="slide" id="ivf-train" aria-labelledby="ivf-train-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">01 / 06</span></p>
+        <h1 id="ivf-train-title">IVF: find the <em>centroids</em></h1>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">Inverted-file search · Index time <span>Same 3D cloud · three K-means centroids</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud" data-until="2" data-reveal="0"></g>
+              <g class="pca-wire pca-wire-front"></g><g class="ivf-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <ol class="ivf-steps">
+              <li data-step="0" data-event="Start with the full vector cloud"><strong>Start with the cloud</strong></li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="Seed three centers"><strong>Seed three centers</strong></li>
+              <li data-step="2" data-reveal="2" data-unrevealed data-event="Assign each point to its nearest center"><strong>Assign to nearest</strong><p>Color marks membership.</p></li>
+              <li data-step="3" data-reveal="3" data-unrevealed data-event="Move each center to the mean of its assigned points"><strong>Move to the mean</strong><p>One new center per group.</p></li>
+              <li data-step="4" data-reveal="4" data-unrevealed data-event="Repeat assignments and means until stable"><strong>Repeat until stable</strong><p>Save the three centroids.</p></li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="ivf-partition" aria-labelledby="ivf-partition-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">02 / 06</span></p>
+        <h2 id="ivf-partition-title">One <em>inverted list</em> per centroid</h2>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">Index time · From assignments to lists <span>Centroid → document rows</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud" hidden></g>
+              <g class="pca-wire pca-wire-front"></g><g class="ivf-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <div class="ivf-panel">
+              <p data-step="0" data-event="Give each document one centroid ID">Assign each document to <strong>one</strong> centroid.</p>
+              <div class="ivf-assignments" data-reveal="0" data-until="1" data-ivf-assignments></div>
+              <div class="ivf-list-stack" data-step="1" data-reveal="1" data-unrevealed data-event="Invert the assignments into one list per centroid" data-ivf-lists></div>
+              <p data-step="2" data-reveal="2" data-unrevealed data-event="Keep full vectors for scoring">The list tells you <strong>which rows to scan</strong>. The full vectors are still stored.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="ivf-route" aria-labelledby="ivf-route-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">03 / 06</span></p>
+        <h2 id="ivf-route-title">Route first. <em>Score second.</em></h2>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">Query time · Probe one list <span>“What is Paris?” · illustrative embedding</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud" hidden></g>
+              <g class="pca-wire pca-wire-front"></g><g class="ivf-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <div class="ivf-panel">
+              <p data-step="0" data-event="Put the query in the same vector space"><strong>◆ q</strong> lands in the same space.</p>
+              <div data-step="1" data-reveal="1" data-unrevealed data-event="Compare Euclidean distances to all three centroids">
+                <p class="ivf-kicker">Distance to centroid ↓</p>
+                <div class="ivf-distance-list" data-ivf-distances></div>
+              </div>
+              <p data-step="2" data-reveal="2" data-unrevealed data-event="Open the nearest list; skip the other rows" data-ivf-scan></p>
+              <div data-step="3" data-reveal="3" data-unrevealed data-event="Rank the candidates by full-vector dot product">
+                <p class="ivf-kicker">Top 3 by document dot product</p>
+                <ol class="ivf-rank" data-ivf-results></ol>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="ivf-probes" aria-labelledby="ivf-probes-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">04 / 06</span></p>
+        <h2 id="ivf-probes-title">More probes, <em>fewer misses</em></h2>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">Query time · Same query, wider search <span>Recall measured against a full scan</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud" hidden></g>
+              <g class="pca-wire pca-wire-front"></g><g class="ivf-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <div class="ivf-panel">
+              <p><code>nlist</code> = 3 partitions<br><code>nprobe</code> = lists opened per query</p>
+              <div class="ivf-outcomes" data-ivf-outcomes></div>
+              <p class="ivf-fine">Wider probing scores more rows. The Python demo uses 10 clusters and always probes one.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="ivf-index-code" aria-labelledby="ivf-index-code-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">05 / 06</span></p>
+        <h2 id="ivf-index-code-title">Train, assign, <em>keep the rows</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ClusterIndex.index · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py" target="_blank" rel="noopener noreferrer">exps/ivf.py</a> · simplified</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>n = min(len(vectors), NUM_SAMPLES)
+samples = np.asarray(vectors[:n], dtype=np.float32)
+kmeans = fit_kmeans(samples, num_clusters=10)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Fit ten centroids on up to the first thousand vectors">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Train on a sample</strong><p>Fit ten centroids using up to the first 1,000 full vectors.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>labels = []
+for vector in vectors:
+    center = kmeans.predict(vector.reshape(1, -1))[0]
+    labels.append(center)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Assign every corpus row to its nearest centroid">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Label every row</strong><p><code>predict</code> gives the nearest centroid ID. Each row gets exactly one.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>return ClusterIndex(
+    doc_ids=decoded_ids,
+    fit_to_centroids=np.asarray(labels, dtype=np.int32),
+    trained_kmeans=kmeans,
+    vectors=np.asarray(vectors, dtype=np.float32),
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Keep IDs, labels, and full vector rows aligned">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Store labels, not lists</strong><p>This demo keeps IDs, labels, and full float32 vectors in the same row order.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="ivf-query-code" aria-labelledby="ivf-query-code-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">06 / 06</span></p>
+        <h2 id="ivf-query-code-title">Filter rows, then <em>rank</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ClusterIndex.query · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py" target="_blank" rel="noopener noreferrer">exps/ivf.py</a> · simplified</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>center = self.trained_kmeans.predict(
+    query_vector.reshape(1, -1)
+)[0]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Use the trained model to pick the nearest centroid">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Pick one partition</strong><p>Reuse the same K-means model to route the query by Euclidean distance.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>mask = self.fit_to_centroids == center
+rows = np.flatnonzero(mask)
+scores = self.vectors[mask] @ query_vector</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Check every label but score only the matching rows">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Mask, then dot product</strong><p>The demo checks every label, but only scores matching vectors. Posting lists would skip that label scan.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>limit = MAX_TOP_K if top_k is None else top_k
+order = np.argsort(-scores, kind="stable")[:limit]
+return [
+    (rank, self.doc_ids[rows[i]], float(scores[i]))
+    for rank, i in enumerate(order)
+]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Map the highest-scoring candidate positions back to document IDs">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Map local ranks back to IDs</strong><p><code>rows[i]</code> maps a candidate position to its original corpus row.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <div class="animation-controls" role="group" aria-label="Slide animation" aria-describedby="animation-step" hidden>
+    <p class="visually-hidden" id="animation-step" data-event-label role="status"></p>
+    <button type="button" data-event-back aria-label="Previous animation step" title="Previous animation step (←)">←</button>
+    <button type="button" data-event-toggle aria-label="Play animation">▶</button>
+    <button type="button" data-event-forward aria-label="Next animation step" title="Next animation step (→)">→</button>
+  </div>
+  <nav class="deck-nav" aria-label="Slide navigation">
+    <div class="deck-home">
+      <a class="text-link" href="index.html">↖ Index</a>
+      <span class="nav-count" data-count></span>
+    </div>
+    <select aria-label="Jump to slide" data-jump hidden></select>
+    <div class="deck-buttons">
+      <button type="button" data-prev aria-label="Previous slide" title="Previous slide (Page Up)" hidden>↑</button>
+      <button type="button" data-next aria-label="Next slide" title="Next slide (Page Down)" hidden>↓</button>
+      <button type="button" data-fullscreen aria-label="Enter full screen" title="Enter full screen (F)" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11 0h5v-5"/></svg>
+      </button>
+    </div>
+  </nav>
+</body>
+</html>

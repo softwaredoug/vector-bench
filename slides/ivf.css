@@ -1,0 +1,98 @@
+.ivf-deck {
+  --ivf-cluster-a: #376e5c;
+  --ivf-cluster-b: #326881;
+  --ivf-cluster-c: #925922;
+}
+.ivf-c0 { --ivf-tone: var(--ivf-cluster-a); }
+.ivf-c1 { --ivf-tone: var(--ivf-cluster-b); }
+.ivf-c2 { --ivf-tone: var(--ivf-cluster-c); }
+
+.ivf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.65rem, 3vw, 2rem);
+  margin-top: .55rem;
+}
+.ivf-plot { max-height: min(50vh, 27rem); }
+.ivf-plot .pca-cloud[hidden] { display: none; }
+.ivf-dot { fill: var(--ivf-tone); }
+.ivf-centroid rect { fill: var(--card); stroke: var(--ivf-tone); stroke-width: 2; }
+.ivf-centroid text { fill: var(--ivf-tone); font: 700 12px var(--mono); }
+.ivf-centroid.ivf-open rect { fill: var(--ivf-tone); }
+.ivf-centroid.ivf-open text { fill: var(--card); }
+.ivf-trail { fill: none; stroke: var(--ivf-tone); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.ivf-query path { fill: var(--ink); stroke: var(--card); stroke-width: 1.5; }
+.ivf-query text {
+  fill: var(--ink);
+  font: 700 15px var(--mono);
+  stroke: var(--card);
+  stroke-width: 3;
+  paint-order: stroke fill;
+}
+.ivf-probe-line { fill: none; stroke: var(--ivf-tone); stroke-width: 1.6; }
+.ivf-ring { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.ivf-miss { stroke: #a04238; stroke-dasharray: 3 2; stroke-width: 2.2; }
+.slide[data-motion] [data-active-step] .ivf-probe-line {
+  animation: pca-draw 420ms var(--delay) ease-out both;
+}
+.slide[data-motion] [data-active-step] .ivf-moving { animation: ivf-move 650ms ease-out both; }
+.slide[data-motion] [data-active-step] .ivf-ring,
+.slide[data-motion] .ivf-outcome[data-active-step] { animation: reveal-callout 350ms ease-out both; }
+.slide[data-paused] :is(.ivf-probe-line, .ivf-moving, .ivf-ring, .ivf-outcome) {
+  animation-play-state: paused !important;
+}
+@keyframes ivf-move { from { transform: translate(var(--dx), var(--dy)); } }
+
+.ivf-panel, .ivf-steps { display: grid; gap: .55rem; font-size: clamp(.85rem, 1.45vw, 1rem); }
+.ivf-steps { margin: 0; padding: 0; list-style: none; }
+.ivf-steps li { border-left: 2px solid #b9c8bb; padding: .22rem .65rem; }
+.ivf-steps li[data-active-step] { border-color: var(--accent); }
+.ivf-steps p, .ivf-fine { color: var(--muted); }
+.ivf-assignments, .ivf-list-stack { grid-area: 2 / 1; display: grid; gap: .3rem; }
+.ivf-assignments div, .ivf-list {
+  padding: .35rem .55rem;
+  border-left: 3px solid var(--ivf-tone);
+  background: #f2f2ea;
+}
+.ivf-assignments { font-family: var(--mono); }
+.ivf-list, .ivf-distance, .ivf-rank li { display: flex; gap: .55rem; align-items: baseline; }
+.ivf-list span, .ivf-rank span { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.ivf-chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  border-radius: .2rem;
+  background: var(--ivf-tone);
+  color: var(--card);
+  font: 700 .8rem/1.35rem var(--mono);
+}
+.ivf-kicker { color: var(--muted); font: 700 .72rem/1.3 var(--mono); text-transform: uppercase; }
+.ivf-distance-list, .ivf-rank { margin: .25rem 0 0; font-family: var(--mono); }
+.ivf-distance-list { display: grid; gap: .18rem; }
+.ivf-distance strong { color: var(--ivf-tone); font-size: .8em; }
+.ivf-rank { padding-left: 1.5rem; }
+.ivf-rank li { display: list-item; }
+.ivf-rank li span { float: right; }
+.ivf-outcomes { display: grid; }
+.ivf-outcome {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: .45rem;
+  padding: .7rem;
+  border: 1px solid #c8d4c9;
+  border-radius: .5rem;
+  background: #edf1e8;
+}
+.ivf-probe-count { font: 700 .85rem var(--mono); }
+.ivf-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.ivf-metrics strong { display: block; font: 700 clamp(1.3rem, 2.8vw, 2rem)/1.1 var(--mono); }
+.ivf-metrics span, .ivf-fine { font-size: .84em; }
+.ivf-warning { color: #922f2a; }
+.ivf-deck .code-callouts figcaption a { color: inherit; }
+
+@media (max-width: 44rem) {
+  .ivf-layout { grid-template-columns: minmax(0, 1fr); }
+  .ivf-plot { max-height: min(33vh, 20rem); }
+  .ivf-panel, .ivf-steps { gap: .3rem; }
+}
