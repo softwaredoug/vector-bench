@@ -35,6 +35,19 @@
   stroke-width: 2.5;
   stroke-linecap: round;
 }
+.binary-plane-drop {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 5;
+}
+.binary-hyperplane .binary-plane-sign {
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  font-size: 20px;
+  font-weight: 700;
+}
 .binary-selected-vector circle {
   fill: #95621e;
   stroke: var(--paper);
@@ -97,6 +110,23 @@
 .binary-bit-slot > * { grid-area: 1 / 1; font-style: normal; font-weight: inherit; }
 .binary-bit-slot i { color: #9ca79e; }
 .binary-footnote { color: var(--muted); font-size: .82rem; }
+.binary-projection-table {
+  table-layout: fixed;
+  margin-top: .7rem;
+  font-size: clamp(.75rem, 1.45vw, 1.05rem);
+}
+.binary-projection-table th,
+.binary-projection-table td { padding: clamp(.4rem, 1.3vw, .95rem); vertical-align: middle; }
+.binary-projection-table .binary-table-vector { background: var(--sage); color: var(--ink); }
+.binary-projection-table strong + code { display: block; margin-top: .25rem; }
+.binary-table-result { display: inline-block; white-space: nowrap; }
+.binary-table-result b {
+  display: inline-block;
+  padding: .12em .45em;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  font-family: var(--mono);
+}
 .binary-comparison-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(14rem, .85fr);

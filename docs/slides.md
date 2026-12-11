@@ -222,9 +222,19 @@ have visualization and annotated code slides; the remaining links are placeholde
 
 ### [Turn one vector into bits](../slides/binaryquant.html#binary-hash)
 
-- Highlight one vector and draw its ray from the cloud’s center.
-- Test which side of each hyperplane contains the vector; append a `1` or `0`.
+- Normalize one vector and draw its ray from the cloud’s center.
+- Start with no hyperplanes visible. For each bit, show only the current plane
+  without its normal arrow. Draw a dotted perpendicular from the vector tip to
+  the plane, with a `+` or `−` at its midpoint to mark the vector’s side.
+  Append a `1` or `0`, keeping the previous bits visible.
 - Finish with a small binary hash. Explain that a real index uses many more bits.
+
+### [Compute the same bits](../slides/binaryquant.html#binary-hash-table)
+
+- Keep the same unit vector, `v₁`, on the left. Introduce the three unit
+  hyperplane normals in the middle, one per step. On the right, show each dot
+  product (bounded by −1 and 1) and turn its sign into the corresponding bit,
+  keeping the earlier rows visible.
 
 ### [Build document signatures](../slides/binaryquant.html#binary-index-bits)
 

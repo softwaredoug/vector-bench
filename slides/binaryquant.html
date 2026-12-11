@@ -6,9 +6,9 @@
   <title>Binary Quantization · Build Your Own Vector Database</title>
   <link rel="stylesheet" href="slides.css">
   <link rel="stylesheet" href="pca.css">
-  <link rel="stylesheet" href="binaryquant.css">
+  <link rel="stylesheet" href="binaryquant.css?v=projection-table">
   <script src="vector-space.js" defer></script>
-  <script src="binaryquant.js" defer></script>
+  <script src="binaryquant.js?v=unit-projections" defer></script>
   <script src="deck.js?v=shared-bottom-navigation" defer></script>
 </head>
 <body class="deck binaryquant-deck">
@@ -20,7 +20,7 @@
   <main aria-label="Binary quantization">
     <section class="slide" id="binary-hyperplanes" aria-labelledby="binary-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">01 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">01 / 07</span></p>
         <h1 id="binary-title">Cut the cloud with <em>hyperplanes</em></h1>
         <figure class="board pca-board">
           <figcaption class="board-label">Centered vector space <span>3 example projections</span></figcaption>
@@ -77,7 +77,7 @@
 
     <section class="slide" id="binary-hash" aria-labelledby="binary-hash-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">02 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">02 / 07</span></p>
         <h2 id="binary-hash-title">Turn one vector into <em>bits</em></h2>
         <figure class="board pca-board">
           <figcaption class="board-label">Same cloud · same cuts <span>Side of plane → bit</span></figcaption>
@@ -96,14 +96,14 @@
               <g class="pca-wire pca-wire-back"></g>
               <g class="pca-cloud"></g>
               <g class="binary-planes">
-                <g class="binary-hyperplane binary-h1"></g>
-                <g class="binary-hyperplane binary-h2"></g>
-                <g class="binary-hyperplane binary-h3"></g>
+                <g class="binary-hyperplane binary-h1" data-step="1" data-reveal="1" data-until="2" data-unrevealed></g>
+                <g class="binary-hyperplane binary-h2" data-step="2" data-reveal="2" data-until="3" data-unrevealed></g>
+                <g class="binary-hyperplane binary-h3" data-step="3" data-reveal="3" data-unrevealed></g>
               </g>
               <g class="binary-plane-labels">
-                <g class="binary-hyperplane binary-h1"></g>
-                <g class="binary-hyperplane binary-h2"></g>
-                <g class="binary-hyperplane binary-h3"></g>
+                <g class="binary-hyperplane binary-h1" data-step="1" data-reveal="1" data-until="2" data-unrevealed></g>
+                <g class="binary-hyperplane binary-h2" data-step="2" data-reveal="2" data-until="3" data-unrevealed></g>
+                <g class="binary-hyperplane binary-h3" data-step="3" data-reveal="3" data-unrevealed></g>
               </g>
               <g class="pca-wire pca-wire-front"></g>
               <path class="binary-vector-ray" data-step="0" data-reveal="0" data-unrevealed></path>
@@ -111,8 +111,8 @@
               <g class="binary-selected-vector" data-step="0" data-reveal="0" data-unrevealed></g>
             </svg>
             <div class="binary-result">
-              <p class="binary-result-kicker">One centered vector</p>
-              <p class="binary-vector" data-step="0" data-reveal="0" data-unrevealed data-event="Pick one vector from the cloud"><code>v = <span data-vector-coordinates></span></code></p>
+              <p class="binary-result-kicker">One unit vector</p>
+              <p class="binary-vector" data-step="0" data-reveal="0" data-unrevealed data-event="Normalize one vector from the cloud"><code>v₁ = <span data-vector-coordinates></span></code></p>
               <ol class="binary-tests">
                 <li class="binary-h1" data-step="1" data-reveal="1" data-unrevealed data-event="Check which side of H1 contains the vector">
                   <strong>H1</strong><span data-plane-side="0"></span><b data-bit-result="0"></b>
@@ -138,9 +138,53 @@
         </figure>
       </div>
     </section>
+    <section class="slide" id="binary-hash-table" aria-labelledby="binary-hash-table-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">03 / 07</span></p>
+        <h2 id="binary-hash-table-title">Compute the <em>same bits</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">Unit vectors · dot product in [−1, 1] <span>Negative → 0 · Otherwise → 1</span></figcaption>
+          <table class="corpus-table binary-projection-table">
+            <thead>
+              <tr>
+                <th scope="col">Input vector</th>
+                <th scope="col">Hyperplane normal</th>
+                <th scope="col">Dot product → bit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-step="1" data-event="Dot the input vector with the H1 normal to get the first bit">
+                <th class="binary-table-vector" scope="rowgroup" rowspan="3" data-step="0" data-event="Start with the same unit vector">
+                  <strong>v₁</strong><code data-vector-coordinates></code>
+                </th>
+                <td data-reveal="1" data-unrevealed><strong class="binary-h1">H1 · n₁</strong><code data-plane-normal></code></td>
+                <td data-reveal="1" data-unrevealed>
+                  <code>v₁ · n₁ ≈ <span data-plane-dot></span></code>
+                  <span class="binary-table-result">→ <b class="binary-h1" data-plane-bit></b></span>
+                </td>
+              </tr>
+              <tr data-step="2" data-event="Dot the input vector with the H2 normal to get the second bit">
+                <td data-reveal="2" data-unrevealed><strong class="binary-h2">H2 · n₂</strong><code data-plane-normal></code></td>
+                <td data-reveal="2" data-unrevealed>
+                  <code>v₁ · n₂ ≈ <span data-plane-dot></span></code>
+                  <span class="binary-table-result">→ <b class="binary-h2" data-plane-bit></b></span>
+                </td>
+              </tr>
+              <tr data-step="3" data-event="Dot the input vector with the H3 normal to finish the hash">
+                <td data-reveal="3" data-unrevealed><strong class="binary-h3">H3 · n₃</strong><code data-plane-normal></code></td>
+                <td data-reveal="3" data-unrevealed>
+                  <code>v₁ · n₃ ≈ <span data-plane-dot></span></code>
+                  <span class="binary-table-result">→ <b class="binary-h3" data-plane-bit></b></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </figure>
+      </div>
+    </section>
     <section class="slide" id="binary-compare-index" aria-labelledby="binary-compare-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">03 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">04 / 07</span></p>
         <h2 id="binary-compare-title">Rank passages by <em>shared bits</em></h2>
         <figure class="board binary-comparison-board">
           <figcaption class="board-label">A tiny binary index <span>Same Paris examples</span></figcaption>
@@ -193,7 +237,7 @@
     </section>
     <section class="slide" id="binary-index-bits" aria-labelledby="binary-index-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">04 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">05 / 07</span></p>
         <h2 id="binary-index-title">Turn each document into <em>bits</em></h2>
         <figure class="code-callouts">
           <figcaption>BinaryQuantVectorIndex.index · exps/binaryquant.py · excerpt</figcaption>
@@ -251,7 +295,7 @@ all_packed = np.stack(all_packed, axis=0)</code></pre>
     </section>
     <section class="slide" id="binary-query-bits" aria-labelledby="binary-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">05 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">06 / 07</span></p>
         <h2 id="binary-query-title">Encode the query <em>the same way</em></h2>
         <figure class="code-callouts">
           <figcaption>BinaryQuantVectorIndex.query · exps/binaryquant.py · excerpt</figcaption>
@@ -286,7 +330,7 @@ all_packed = np.stack(all_packed, axis=0)</code></pre>
     </section>
     <section class="slide" id="binary-hamming-search" aria-labelledby="binary-search-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">06 / 06</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Binary quantization <span class="folio">07 / 07</span></p>
         <h2 id="binary-search-title">Count <em>Hamming distance</em></h2>
         <figure class="code-callouts">
           <figcaption>BinaryQuantVectorIndex.query · compare and rank</figcaption>
