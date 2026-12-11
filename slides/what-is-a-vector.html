@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WTF is a vector? · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="pca.css">
+  <link rel="stylesheet" href="what-is-a-vector.css">
+  <script src="what-is-a-vector.js" defer></script>
+  <script src="deck.js" defer></script>
+</head>
+<body class="deck">
+  <main aria-label="WTF is a vector?">
+    <section class="slide" id="vectors-in-space" aria-labelledby="vectors-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">01 / 13</span></p>
+        <h1 id="vectors-title">WTF is a <em>vector?</em></h1>
+        <figure class="board">
+          <figcaption class="board-label">Query · “What is Paris?” <span>Illustrative 3D embeddings</span></figcaption>
+          <div class="pca-layout vector-layout">
+            <svg class="vector-plot" viewBox="0 0 620 380" role="img" aria-labelledby="vector-plot-title">
+              <title id="vector-plot-title">Three groups of points in 3D: the Paris query and related passages, other cities, and unrelated anatomy passages</title>
+              <g class="pca-grid"></g>
+              <g class="pca-axes"></g>
+              <g class="vector-clusters" data-step="1" data-reveal="1" data-unrevealed></g>
+              <g class="vector-distances" data-step="2" data-reveal="2" data-unrevealed></g>
+              <g class="vector-points"></g>
+            </svg>
+            <ol class="pca-notes vector-notes">
+              <li data-step="0" data-event="Each point is the embedding of a question or passage">
+                <strong>One point per text</strong>
+                <p>Three numbers give it a position in 3D.</p>
+              </li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="Related passages form groups; the Paris question lies next to the Paris passages">
+                <strong>Similar text groups together</strong>
+                <p>The Paris question lands near the Paris passages.</p>
+              </li>
+              <li data-step="2" data-reveal="2" data-unrevealed data-event="The Paris capital passage is close to the question, while the anatomy passage is far away">
+                <strong>Unrelated text is far away</strong>
+                <p>Paris and brain anatomy land in different places.</p>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="read-the-embeddings" aria-labelledby="embeddings-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">02 / 13</span></p>
+        <h2 id="embeddings-title"><em>… as a table</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">Passage → embedding <span>Same vectors as the plot</span></figcaption>
+          <div class="embedding-layout">
+            <div class="node">
+              <table class="corpus-table embedding-table" aria-label="Example embedding coordinates">
+                <thead>
+                  <tr>
+                    <th scope="col">Text</th>
+                    <th scope="col">
+                      <code class="coordinate-name" data-step="0" data-until="2">x</code>
+                      <code class="dimension-name" data-step="2" data-reveal="2" data-unrevealed>d₁</code>
+                    </th>
+                    <th scope="col">
+                      <code class="coordinate-name" data-step="0" data-until="2">y</code>
+                      <code class="dimension-name" data-step="2" data-reveal="2" data-unrevealed>d₂</code>
+                    </th>
+                    <th scope="col">
+                      <code class="coordinate-name" data-step="0" data-until="2">z</code>
+                      <code class="dimension-name" data-step="2" data-reveal="2" data-unrevealed>d₃</code>
+                    </th>
+                    <th scope="col" class="embedding-more" data-step="1" data-reveal="1" data-until="3" data-unrevealed><code>d₄ … dₙ</code></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <ol class="pca-notes vector-notes">
+              <li data-step="0" data-event="Read the three coordinates from the same vectors as the previous slide">
+                <strong>Three coordinates per point</strong>
+                <p>Nearby points have similar numbers.</p>
+              </li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="Reveal ellipses for the additional coordinates in real embeddings">
+                <strong>Hundreds or thousands of dimensions</strong>
+                <p>MiniLM uses 384 numbers per embedding. Other models can use thousands.</p>
+              </li>
+              <li data-step="2" data-reveal="2" data-unrevealed data-event="Rename the first three coordinates d1, d2, and d3; all entries are dimensions of the vector">
+                <strong>Call them dimensions</strong>
+                <p><code>[d₁, d₂, d₃, d₄, …, dₙ]</code></p>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="embed-a-query" aria-labelledby="query-embedding-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">03 / 13</span></p>
+        <h2 id="query-embedding-title">The query gets a <em>vector too</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">Query → embedding <span>Same dimensions as the passages</span></figcaption>
+          <div class="query-embedding-layout">
+            <div class="query-card node" data-step="0">
+              <span class="tag">Question</span>
+              <strong>What is the capital of Paris?</strong>
+            </div>
+            <div class="query-arrow" data-step="1" data-reveal="1" data-unrevealed aria-hidden="true">→</div>
+            <div class="query-model node" data-step="1" data-reveal="1" data-unrevealed>
+              <span class="tag">Embedding model</span>
+              <strong>MiniLM</strong>
+            </div>
+            <div class="query-arrow" data-step="2" data-reveal="2" data-unrevealed aria-hidden="true">→</div>
+            <div class="query-embedding node" data-step="2" data-reveal="2" data-unrevealed>
+              <span class="tag">Embedding</span>
+              <strong><code>[d₁, d₂, d₃, d₄, …, dₙ]</code></strong>
+              <span><code>[0.72, −0.19, 0.64, …]</code></span>
+            </div>
+          </div>
+          <ol class="pca-notes vector-notes query-embedding-notes">
+            <li data-step="0" data-event="Start with a natural-language question">
+              <strong>Ask a question</strong>
+              <p>“What is the capital of Paris?”</p>
+            </li>
+            <li data-step="1" data-reveal="1" data-unrevealed data-event="Send the question to MiniLM">
+              <strong>Run the embedding model</strong>
+              <p>Use the same model as for the passages.</p>
+            </li>
+            <li data-step="2" data-reveal="2" data-unrevealed data-event="Get a query vector in the same space as the passage vectors">
+              <strong>Get a vector</strong>
+              <p>This MiniLM model outputs 384 numbers.</p>
+            </li>
+          </ol>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="scan-the-database" aria-labelledby="scan-database-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">04 / 13</span></p>
+        <h2 id="scan-database-title"><em>Not reasonable</em> to brute force</h2>
+        <figure class="board">
+          <figcaption class="board-label">Vector database <span>Illustrative rows · millions omitted</span></figcaption>
+          <div class="database-scan-layout">
+            <div class="database-query node">
+              <span class="tag">Query vector</span>
+              <strong><code>[0.72, −0.19, 0.64, …]</code></strong>
+            </div>
+            <div class="database-scan-arrow" aria-hidden="true">↓</div>
+            <div class="node">
+              <table class="corpus-table database-table" aria-label="Illustrative vector database with millions of rows">
+                <thead><tr><th scope="col">Row</th><th scope="col">Stored text</th><th scope="col">Vector</th></tr></thead>
+                <tbody>
+                  <tr class="database-scan-step" data-step="0" data-read="Paris" data-event="Compare the query with the first stored vector">
+                    <th scope="row">000001</th><td>Paris is the capital of France.</td><td><code>[0.78, −0.22, 0.70, …]</code></td>
+                  </tr>
+                  <tr class="database-scan-step" data-step="1" data-read="London" data-event="Compare the query with the next stored vector">
+                    <th scope="row">000002</th><td>London sits on the Thames.</td><td><code>[0.08, 0.43, 0.19, …]</code></td>
+                  </tr>
+                  <tr class="database-scan-step" data-step="2" data-read="Stockholm" data-event="Continue the scan through stored vectors">
+                    <th scope="row">000003</th><td>Stockholm has a beautiful archipelago.</td><td><code>[−0.10, 0.54, 0.16, …]</code></td>
+                  </tr>
+                  <tr class="database-ellipsis" data-step="3" data-read="Millions of vectors" data-event="Scan the millions of rows omitted from this diagram">
+                    <th scope="row">…</th><td>Millions of vectors</td><td><code>…</code></td>
+                  </tr>
+                  <tr class="database-scan-step" data-step="4" data-read="Paris museums" data-event="Compare the query with another Paris passage near the end of the database">
+                    <th scope="row">N</th><td>Paris is home to the Louvre.</td><td><code>[0.47, −0.37, 0.47, …]</code></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="database-scan-finish" data-step="5" data-reveal="5" data-unrevealed data-event="Check every row and keep the closest match">
+                <strong>Check every row</strong>
+                <span>Keep the closest match</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="represent-a-vector" aria-labelledby="represent-vector-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">05 / 13</span></p>
+        <h2 id="represent-vector-title">A vector is a <em>1D array</em></h2>
+        <figure class="code-callouts">
+          <figcaption>One query embedding · NumPy sketch</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>import numpy as np
+
+query = np.array([0.72, -0.19, 0.64])
+query.shape  # (3,)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Create a one-dimensional NumPy array for the query">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>One vector · one dimension per number</strong><p>This is a 3D sketch. A real query may have hundreds of coordinates.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="normalize-a-vector" aria-labelledby="normalize-vector-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">06 / 13</span></p>
+        <h2 id="normalize-vector-title">Normalize it to the <em>unit sphere</em></h2>
+        <figure class="board normalization-board">
+          <figcaption class="board-label">Same direction · length becomes 1 <span>Divide every dimension by the magnitude</span></figcaption>
+          <div class="normalization-layout">
+            <svg class="normalization-plot" viewBox="0 0 340 280" role="img" aria-labelledby="normalization-plot-title">
+              <title id="normalization-plot-title">A vector outside a 3D unit sphere shrinks along the same direction until its endpoint reaches the sphere</title>
+              <g class="normalization-sphere" aria-hidden="true">
+                <ellipse class="sphere-outline" cx="160" cy="200" rx="48" ry="44"></ellipse>
+                <ellipse class="sphere-ring" cx="160" cy="200" rx="20" ry="44"></ellipse>
+                <ellipse class="sphere-ring" cx="160" cy="200" rx="48" ry="16"></ellipse>
+                <path class="sphere-axis" d="M104 200H216 M160 249V151"></path>
+                <text x="207" y="190">unit sphere</text>
+              </g>
+              <g class="normalization-original" data-step="0" data-until="2" data-event="Start with a vector whose magnitude is greater than one">
+                <path d="M160 200L215 46" marker-end="url(#normalization-arrow)"></path>
+                <circle cx="215" cy="46" r="4"></circle>
+                <text x="222" y="48">v</text>
+              </g>
+              <g class="normalization-unit" data-step="2" data-reveal="2" data-unrevealed>
+                <path d="M160 200L215 46" marker-end="url(#normalization-arrow)"></path>
+                <circle cx="215" cy="46" r="4"></circle>
+                <text x="176" y="154">v̂</text>
+              </g>
+              <defs>
+                <marker id="normalization-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0 0L10 5L0 10Z"></path>
+                </marker>
+              </defs>
+            </svg>
+            <div class="normalization-math" aria-label="Vector normalization calculation">
+              <p class="normalization-line" data-step="0" data-event="Begin with the vector [0.9, 1.2, 3.6]">
+                <span class="math-label">Start</span><code>v = [0.9, 1.2, 3.6]</code>
+              </p>
+              <p class="normalization-line" data-step="1" data-reveal="1" data-unrevealed data-event="Compute its magnitude using the square root of the sum of squared dimensions">
+                <span class="math-label">Magnitude</span><code>‖v‖₂ = √(0.9² + 1.2² + 3.6²) = 3.9</code>
+              </p>
+              <p class="normalization-line" data-step="2" data-reveal="2" data-unrevealed data-event="Divide each dimension by 3.9, shrinking the vector onto the unit sphere">
+                <span class="math-label">Divide each dimension</span><code>v̂ = v / ‖v‖₂</code>
+                <code class="math-continuation">= [0.9/3.9, 1.2/3.9, 3.6/3.9]</code>
+              </p>
+              <p class="normalization-line normalization-result" data-step="3" data-reveal="3" data-unrevealed data-event="The normalized vector has magnitude one">
+                <span class="math-label">Normalized</span><code>v̂ = [3/13, 4/13, 12/13]</code>
+                <code class="math-continuation">≈ [0.231, 0.308, 0.923]</code>
+                <strong>‖v̂‖₂ = √(9 + 16 + 144) / 13 = 1</strong>
+              </p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="index-vectors-in-a-matrix" aria-labelledby="index-matrix-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">07 / 13</span></p>
+        <h2 id="index-matrix-title">Indexed vectors make a <em>matrix</em></h2>
+        <figure class="code-callouts">
+          <figcaption>Brute-force vector database · NumPy sketch</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>vectors = np.array([
+    [0.78, -0.22,  0.70],  # Paris
+    [0.08,  0.43,  0.19],  # London
+    [-0.10, 0.54,  0.16],  # Stockholm
+    # ... millions more rows
+])
+vectors.shape  # (N, 3)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Stack all indexed embeddings into a two-dimensional NumPy array">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Rows = indexed vectors</strong><p>One row per passage; one column per dimension.</p></div>
+            </div>
+          </div>
+          <div class="callout-footnote">A brute-force search compares the query vector with every row.</div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="normalize-arrays" aria-labelledby="normalize-arrays-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">08 / 13</span></p>
+        <h2 id="normalize-arrays-title">Normalize <em>every vector</em></h2>
+        <figure class="code-callouts">
+          <figcaption>Unit-length vectors · NumPy</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code># Normalize each row of the corpus matrix
+vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+
+# Normalize the query vector
+query /= np.linalg.norm(query)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Normalize the corpus vectors and query with NumPy">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>One operation for the whole matrix</strong><p>NumPy allows us to operate on the entire array in one operation.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="normalized-vectors" aria-labelledby="normalized-vectors-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">09 / 13</span></p>
+        <h2 id="normalized-vectors-title">Now every row has <em>length one</em></h2>
+        <figure class="code-callouts">
+          <figcaption>Normalized corpus vectors · NumPy sketch</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>vectors = np.array([
+    [ 0.7284, -0.2054, 0.6537],  # Paris
+    [ 0.1678,  0.9017, 0.3984],  # London
+    [-0.1748,  0.9440, 0.2797],  # Stockholm
+    # ... millions more rows
+])
+vectors.shape  # (N, 3)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Show the corpus vectors after normalization">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Each row is unit length</strong><p>The values are rounded; each vector has magnitude ≈ 1.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="cosine-similarity" aria-labelledby="cosine-similarity-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">10 / 13</span></p>
+        <h2 id="cosine-similarity-title"><em>Cosine similarity</em> compares directions</h2>
+        <figure class="board cosine-board">
+          <figcaption class="board-label">Two normalized vectors <span>Both lie on the unit sphere</span></figcaption>
+          <div class="cosine-layout">
+            <svg class="cosine-plot" viewBox="0 0 300 270" role="img" aria-labelledby="cosine-plot-title">
+              <title id="cosine-plot-title">Two similar unit vectors a and b, separated by a small angle on a unit sphere</title>
+              <circle class="unit-sphere" cx="145" cy="150" r="95"></circle>
+              <ellipse class="sphere-meridian" cx="145" cy="150" rx="38" ry="95"></ellipse>
+              <ellipse class="sphere-meridian" cx="145" cy="150" rx="95" ry="32"></ellipse>
+              <path class="cosine-axis" d="M28 150H262 M145 25V260"></path>
+              <path class="cosine-vector vector-a" d="M145 150L145 55" marker-end="url(#cosine-arrow)"></path>
+              <path class="cosine-vector vector-b" d="M145 150L221 93" marker-end="url(#cosine-arrow-b)"></path>
+              <text class="cosine-label label-a" x="132" y="43">a</text>
+              <text class="cosine-label label-b" x="229" y="91">b</text>
+              <text class="sphere-caption" x="184" y="245">unit sphere</text>
+              <defs>
+                <marker id="cosine-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0 0L10 5L0 10Z"></path>
+                </marker>
+                <marker id="cosine-arrow-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0 0L10 5L0 10Z"></path>
+                </marker>
+              </defs>
+            </svg>
+            <div class="cosine-math">
+              <p><span class="math-label">Vector a</span><code>[1, 0, 0]</code></p>
+              <p><span class="math-label">Vector b</span><code>[0.8, 0.6, 0]</code></p>
+              <p><span class="math-label">Dot product</span><code>a · b = (1 × 0.8) + (0 × 0.6) + (0 × 0) = 0.8</code></p>
+              <strong>Cosine similarity = 0.8</strong>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="different-directions" aria-labelledby="different-directions-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">11 / 13</span></p>
+        <h2 id="different-directions-title">Different directions, <em>lower similarity</em></h2>
+        <figure class="board cosine-board">
+          <figcaption class="board-label">Perpendicular normalized vectors <span>90° apart on the unit sphere</span></figcaption>
+          <div class="cosine-layout">
+            <svg class="cosine-plot" viewBox="0 0 300 270" role="img" aria-labelledby="different-directions-plot-title">
+              <title id="different-directions-plot-title">Two perpendicular unit vectors a and c on a unit sphere</title>
+              <circle class="unit-sphere" cx="145" cy="150" r="95"></circle>
+              <ellipse class="sphere-meridian" cx="145" cy="150" rx="38" ry="95"></ellipse>
+              <ellipse class="sphere-meridian" cx="145" cy="150" rx="95" ry="32"></ellipse>
+              <path class="cosine-axis" d="M28 150H262 M145 25V260"></path>
+              <path class="cosine-vector vector-a" d="M145 150L145 55" marker-end="url(#cosine-different-arrow-a)"></path>
+              <path class="cosine-vector vector-c" d="M145 150L240 150" marker-end="url(#cosine-different-arrow-c)"></path>
+              <text class="cosine-label label-a" x="132" y="43">a</text>
+              <text class="cosine-label label-b" x="250" y="155">c</text>
+              <text class="sphere-caption" x="184" y="245">unit sphere</text>
+              <defs>
+                <marker id="cosine-different-arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0 0L10 5L0 10Z"></path>
+                </marker>
+                <marker id="cosine-different-arrow-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0 0L10 5L0 10Z"></path>
+                </marker>
+              </defs>
+            </svg>
+            <div class="cosine-math">
+              <p><span class="math-label">Vector a</span><code>[1, 0, 0]</code></p>
+              <p><span class="math-label">Vector c</span><code>[0, 1, 0]</code></p>
+              <p><span class="math-label">Dot product</span><code>a · c = (1 × 0) + (0 × 1) + (0 × 0) = 0</code></p>
+              <strong>Cosine similarity = 0</strong>
+              <span>At 90°, the vectors have no directional alignment.</span>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="numpy-dot-product" aria-labelledby="numpy-dot-product-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">12 / 13</span></p>
+        <h2 id="numpy-dot-product-title">Compare one query to <em>one row</em></h2>
+        <figure class="code-callouts">
+          <figcaption>Query ↔ Paris vector · NumPy</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>query = np.array([0.7333, -0.1935, 0.6518])  # normalized
+similarity = np.dot(query, vectors[0])       # Paris row
+# ≈ 1.0 — very similar directions</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Take the dot product of a normalized query and one normalized corpus row">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Dot product = cosine similarity</strong><p>When both vectors have length one, their dot product measures how closely their directions align.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="all-vector-similarities" aria-labelledby="all-vector-similarities-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 00 / Vector primer <span class="folio">13 / 13</span></p>
+        <h2 id="all-vector-similarities-title">Compare the query to <em>every row</em></h2>
+        <figure class="code-callouts">
+          <figcaption>Brute-force similarity search · NumPy</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code># One dot product for every row in vectors
+scores = vectors @ query
+scores.shape  # (N,)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Compute one similarity score for every corpus vector">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>One score per vector</strong><p>Then keep the rows with the highest scores as the closest matches.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <div class="animation-controls" role="group" aria-label="Slide animation" aria-describedby="animation-step" hidden>
+    <p class="visually-hidden" id="animation-step" data-event-label role="status"></p>
+    <button type="button" data-event-back aria-label="Previous animation step" title="Previous animation step (←)">←</button>
+    <button type="button" data-event-toggle aria-label="Play animation">▶</button>
+    <button type="button" data-event-forward aria-label="Next animation step" title="Next animation step (→)">→</button>
+  </div>
+  <nav class="deck-nav" aria-label="Slide navigation">
+    <div class="deck-home">
+      <a class="text-link" href="index.html">↖ Index</a>
+      <span class="nav-count" data-count></span>
+    </div>
+    <select aria-label="Jump to slide" data-jump hidden></select>
+    <div class="deck-buttons">
+      <button type="button" data-prev aria-label="Previous slide" title="Previous slide (Page Up)" hidden>↑</button>
+      <button type="button" data-next aria-label="Next slide" title="Next slide (Page Down)" hidden>↓</button>
+      <button type="button" data-fullscreen aria-label="Enter full screen" title="Enter full screen (F)" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+      </button>
+    </div>
+  </nav>
+</body>
+</html>
