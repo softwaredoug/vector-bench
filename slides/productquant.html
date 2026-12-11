@@ -20,7 +20,7 @@
   <main aria-label="Product quantization">
     <section class="slide" id="pq-find-clusters" aria-labelledby="pq-clusters-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">01 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">01 / 10</span></p>
         <h1 id="pq-clusters-title">Group nearby <em>vectors</em></h1>
         <figure class="board pca-board pq-board">
           <figcaption class="board-label">The same oblong 3D vector space <span>One codebook · three example clusters</span></figcaption>
@@ -64,7 +64,7 @@
 
     <section class="slide" id="pq-assign-codes" aria-labelledby="pq-codes-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">02 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">02 / 10</span></p>
         <h2 id="pq-codes-title">Replace a vector with <em>one code</em></h2>
         <figure class="board pca-board pq-board">
           <figcaption class="board-label">Nearest centroid wins <span>Full-vector quantization · 3D example</span></figcaption>
@@ -107,13 +107,13 @@
 
     <section class="slide" id="pq-first-subvector" aria-labelledby="pq-first-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">03 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">03 / 10</span></p>
         <h2 id="pq-first-title">Six dimensions · two <em>codebooks</em></h2>
         <figure class="board pq-subvector-board">
           <figcaption class="board-label">Slide A · Encode the first three coordinates <span>Three values → one code</span></figcaption>
           <div class="pq-subvector-story">
             <div class="pq-vector-stage">
-              <p class="pq-stage-label">Original vector</p>
+              <p class="pq-stage-label">Original vector · Paris passage</p>
               <div class="pq-six-vector">
                 <div class="pq-vector-part pq-part-a" data-step="1" data-reveal="0">
                   <span><small>d₀</small><b>0.12</b></span>
@@ -158,7 +158,7 @@
 
     <section class="slide" id="pq-second-subvector" aria-labelledby="pq-second-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">04 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">04 / 10</span></p>
         <h2 id="pq-second-title">Repeat for the <em>next three</em></h2>
         <figure class="board pq-subvector-board">
           <figcaption class="board-label">Slide B · Encode the remaining coordinates <span>Two codes · one vector</span></figcaption>
@@ -202,9 +202,97 @@
         </figure>
       </div>
     </section>
+    <section class="slide" id="pq-code-index" aria-labelledby="pq-code-index-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">05 / 10</span></p>
+        <h2 id="pq-code-index-title">The index stores <em>centroid IDs</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">A tiny PQ index <span>Same city passages · illustrative codes</span></figcaption>
+          <table class="corpus-table pq-index-table" aria-label="Product quantization codes for Paris, London, and Stockholm">
+            <thead>
+              <tr>
+                <th scope="col">Passage</th>
+                <th scope="col">Codebook A<br>d₀–d₂</th>
+                <th scope="col">Codebook B<br>d₃–d₅</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Paris <small>Paris is the capital of France</small></th>
+                <td><code class="pq-book-token pq-book-a">A₁</code></td>
+                <td><code class="pq-book-token pq-book-b">B₂</code></td>
+              </tr>
+              <tr>
+                <th scope="row">London <small>London sits on the Thames</small></th>
+                <td><code class="pq-book-token pq-book-a">A₁</code></td>
+                <td><code class="pq-book-token pq-book-b">B₀</code></td>
+              </tr>
+              <tr>
+                <th scope="row">Stockholm <small>Stockholm has a beautiful archipelago</small></th>
+                <td><code class="pq-book-token pq-book-a">A₂</code></td>
+                <td><code class="pq-book-token pq-book-b">B₁</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="pq-index-note">Paris and London share <code>A₁</code> in the first slice, but use different centroids in the second. Each passage stores two IDs instead of six coordinates; the centroid vectors are shared in the codebooks.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="pq-encoded-query" aria-labelledby="pq-encoded-query-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">06 / 10</span></p>
+        <h2 id="pq-encoded-query-title">Look up, dot, <em>then add</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">Symmetric PQ scoring <span>Encode the query and the passages</span></figcaption>
+          <div class="pq-query-banner">
+            <strong>What is the capital of Paris?</strong>
+            <span aria-label="Encoded as A1 and B2"><code class="pq-book-token pq-book-a">A₁</code> <code class="pq-book-token pq-book-b">B₂</code></span>
+          </div>
+          <table class="corpus-table pq-index-table pq-score-table" aria-label="Approximate dot product scores for the encoded Paris query">
+            <thead>
+              <tr>
+                <th scope="col">Passage</th>
+                <th scope="col">A₁ · passage A</th>
+                <th scope="col">B₂ · passage B</th>
+                <th scope="col">Approx. dot</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Paris</th>
+                <td data-step="1"><code>A₁</code><b data-reveal="1" data-unrevealed>0.1100</b></td>
+                <td data-step="2"><code>B₂</code><b data-reveal="2" data-unrevealed>0.5050</b></td>
+                <td data-step="3"><b data-reveal="3" data-unrevealed>0.6150</b></td>
+              </tr>
+              <tr>
+                <th scope="row">London</th>
+                <td data-step="1"><code>A₁</code><b data-reveal="1" data-unrevealed>0.1100</b></td>
+                <td data-step="2"><code>B₀</code><b data-reveal="2" data-unrevealed>0.3825</b></td>
+                <td data-step="3"><b data-reveal="3" data-unrevealed>0.4925</b></td>
+              </tr>
+              <tr>
+                <th scope="row">Stockholm</th>
+                <td data-step="1"><code>A₂</code><b data-reveal="1" data-unrevealed>−0.0450</b></td>
+                <td data-step="2"><code>B₁</code><b data-reveal="2" data-unrevealed>−0.0955</b></td>
+                <td data-step="3"><b data-reveal="3" data-unrevealed>−0.1405</b></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="pq-query-work">
+            <p data-step="0" data-until="1" data-event="Encode the Paris query as A1 and B2 using the same codebooks">The query uses the same codebooks as the index.</p>
+            <p data-step="1" data-reveal="1" data-until="2" data-unrevealed data-event="Look up the A centroids and dot their coordinates"><strong>Paris, slice A:</strong> <code>[0.10, 0.30, −0.10] · [0.10, 0.30, −0.10] = 0.1100</code></p>
+            <p data-step="2" data-reveal="2" data-until="3" data-unrevealed data-event="Look up the B centroids and dot their coordinates"><strong>Paris, slice B:</strong> <code>[−0.35, 0.60, 0.15] · [−0.35, 0.60, 0.15] = 0.5050</code></p>
+            <p data-step="3" data-reveal="3" data-unrevealed data-event="Sum the two slice scores to approximate the original full-vector dot product"><strong>Paris:</strong> <code>0.1100 + 0.5050 = 0.6150</code>. Exact for the centroid vectors, approximate for the originals.</p>
+          </div>
+          <p class="pq-index-note">The code walkthrough uses asymmetric scoring: it keeps the query’s original coordinates and looks up centroids only for the passages.</p>
+        </figure>
+      </div>
+    </section>
+
     <section class="slide" id="pq-train-codebooks" aria-labelledby="pq-train-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">05 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">07 / 10</span></p>
         <h2 id="pq-train-title">Train a codebook for <em>each slice</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.index · exps/productquant.py · excerpt</figcaption>
@@ -260,7 +348,7 @@ for idx, vector in enumerate(vectors[:num_samples]):
 
     <section class="slide" id="pq-encode-documents" aria-labelledby="pq-encode-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">06 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">08 / 10</span></p>
         <h2 id="pq-encode-title">Encode vectors with <em>centroid IDs</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.index · per-document encoding</figcaption>
@@ -316,7 +404,7 @@ fit_to_centroids = np.array(
 
     <section class="slide" id="pq-query-lookup" aria-labelledby="pq-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">07 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">09 / 10</span></p>
         <h2 id="pq-query-title">Score every centroid for the <em>query</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.query · lookup table</figcaption>
@@ -361,7 +449,7 @@ for dim in range(self.dimensions):
 
     <section class="slide" id="pq-rank-documents" aria-labelledby="pq-rank-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">08 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">10 / 10</span></p>
         <h2 id="pq-rank-title">Add the lookup scores and <em>rank</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.query · document scoring</figcaption>
