@@ -7,10 +7,11 @@
   <link rel="stylesheet" href="slides.css">
   <link rel="stylesheet" href="pca.css">
   <link rel="stylesheet" href="greedy_graph.css">
-  <link rel="stylesheet" href="acorn.css?v=4">
+  <link rel="stylesheet" href="acorn.css?v=graph-hops">
   <script src="vector-space.js" defer></script>
-  <script src="acorn.js?v=4" defer></script>
-  <script src="greedy_graph.js?v=acorn-beam5-filter-2" defer></script>
+  <script src="acorn.js?v=solution" defer></script>
+  <script src="acorn_hops.js" defer></script>
+  <script src="greedy_graph.js?v=acorn-graph-hops" defer></script>
   <script src="deck.js" defer></script>
 </head>
 <body class="deck">
@@ -19,12 +20,13 @@
       <radialGradient id="pca-point" cx="34%" cy="29%" r="68%">
         <stop offset="0" stop-color="#a2c6b2"/><stop offset=".45" stop-color="#568f78"/><stop offset="1" stop-color="#255a49"/>
       </radialGradient>
+      <path id="callout-loop" d="M14 2 C96 1 201 3 283 2 C294 2 298 5 298 11 L298 89 C298 95 293 98 281 98 C198 97 102 99 15 98 C6 98 2 95 2 89 L2 11 C2 5 6 2 14 2Z" vector-effect="non-scaling-stroke"/>
     </defs>
   </svg>
   <main aria-label="ACORN filtered graph search">
     <section class="slide" id="filter-the-graph" aria-labelledby="acorn-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">01 / 02</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">01 / 06</span></p>
         <h1 id="acorn-title">What if we want to <em>filter</em> to only “news” articles?</h1>
         <figure class="board acorn-board">
           <figcaption class="board-label">Article vectors in a proximity graph <span>Same 3D cloud as graph search</span></figcaption>
@@ -52,7 +54,7 @@
     </section>
     <section class="slide" id="filter-empties-the-beam" aria-labelledby="acorn-filter-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">02 / 02</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">02 / 06</span></p>
         <h2 id="acorn-filter-title">Most of the beam is <em>not news</em></h2>
         <figure class="board acorn-board">
           <figcaption class="board-label">Query · “What is Paris?” <span><code>ef_search = 5</code> · most candidates fail <code>source:news</code></span></figcaption>
@@ -71,6 +73,153 @@
               <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
               <g class="graph-choices"></g><g class="graph-query"></g>
             </svg>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="two-hop-expansion" aria-labelledby="two-hop-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">03 / 06</span></p>
+        <h2 id="two-hop-title">Skip the result, <em>not its links</em></h2>
+        <figure class="board acorn-board">
+          <figcaption class="board-label">One expansion · <code>source:news</code> <span>Same 3D graph</span></figcaption>
+          <div class="pca-layout graph-layout acorn-layout">
+            <svg class="pca-plot graph-plot acorn-graph acorn-hop-plot" data-build-graph="static" data-acorn-hops
+                 viewBox="0 0 536 370" role="img" aria-labelledby="acorn-hop-title">
+              <title id="acorn-hop-title">On the 3D graph, an X marks the yellow historical article. Following its links reveals two purple news articles.</title>
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="graph-edges"></g>
+              <g class="pca-cloud"></g><g class="pca-wire pca-wire-front"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+              <g class="acorn-hop-paths"></g><g class="acorn-hop-markers"></g>
+            </svg>
+            <ol class="pca-notes graph-build-notes">
+              <li data-step="0" data-event="Expand a news article in the beam"><strong>Expand the current node</strong></li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="The direct neighbor fails the news filter and stays out of the beam"><strong>No direct match</strong><p>Don’t queue the historical article.</p></li>
+              <li data-step="2" data-reveal="2" data-unrevealed data-event="Follow the historical article’s links and find two news articles two hops away"><strong>Keep the two-hop matches</strong><p>Read the crossed-out node’s links. Two purple neighbors pass <code>source:news</code>.</p></li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="keep-the-beam-eligible" aria-labelledby="eligible-beam-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">04 / 06</span></p>
+        <h2 id="eligible-beam-title">Save beam slots <em>for news</em></h2>
+        <figure class="board acorn-board">
+          <figcaption class="board-label">Query · “What is Paris?” <span>Same graph and entry · <code>ef_search = 5</code></span></figcaption>
+          <div class="pca-layout graph-layout frontier-layout">
+            <div class="graph-scoreboard"></div>
+            <svg class="pca-plot graph-plot graph-walk acorn-filter-plot" data-frontier data-frontier-start="medulla"
+                 data-frontier-size="5" data-filter-source="news" data-acorn-demo viewBox="0 0 536 370"
+                 role="img" aria-labelledby="eligible-plot-title">
+              <title id="eligible-plot-title">ACORN-style graph traversal highlights two-hop routes and keeps only news articles in a five-slot beam</title>
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="graph-edges"></g>
+              <g class="pca-cloud"></g><g class="pca-wire pca-wire-front"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+              <g class="graph-choices"></g><g class="graph-query"></g>
+            </svg>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="filter-during-expansion" aria-labelledby="acorn-expansion-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">05 / 06</span></p>
+        <h2 id="acorn-expansion-title">Filter while <em>expanding</em></h2>
+        <figure class="code-callouts">
+          <figcaption>acorn_search · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw_filtered.py">exps/hnsw_filtered.py</a> · excerpts</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>for idx, sim in zip(adjacent_to_idx, sims):
+    if idx in visited:
+        continue
+    visited.add(idx)
+    if filters_match[idx]:
+        scored_ef_neighbors.append((np.float32(sim), idx))</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Keep a direct neighbor only if it passes the filter">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Gate entry to the beam</strong><p>The demo computes direct-neighbor scores in a batch, but only matching neighbors become candidates.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>    for neighbor_idx in adjacencies[idx]:
+        if neighbor_idx in visited:
+            continue
+        visited.add(neighbor_idx)
+        if filters_match[neighbor_idx]:
+            neighbor_sim = vectors[neighbor_idx] @ query
+            scored_ef_neighbors.append((np.float32(neighbor_sim), neighbor_idx))</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Inspect neighbors of neighbors even when the first hop fails the filter">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Look one link further</strong><p>This loop is outside the first filter check. Check eligibility before scoring the second hop; <code>visited</code> avoids repeat work.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>for sim, idx in scored_ef_neighbors:
+    adding = True
+    exploration_frontier.pushpop((sim, idx))</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Merge matching candidates into the same bounded beam">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Keep the same beam limit</strong><p>Rank by similarity as before. Looking two hops out costs more adjacency reads, not more beam slots.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="wire-the-filtered-query" aria-labelledby="acorn-query-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">06 / 06</span></p>
+        <h2 id="acorn-query-title">Same HNSW entry, <em>filtered base search</em></h2>
+        <figure class="code-callouts">
+          <figcaption>ACORNIndex.query · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw_filtered.py">exps/hnsw_filtered.py</a> · sketch</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>filters_match = np.random.choice(
+    [True, False], size=len(self.vectors), p=[0.8, 0.2]
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-event="Provide one eligibility bit per vector row">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Pass a row-aligned filter mask</strong><p>The experiment simulates matches randomly. A real <code>source:news</code> filter would build this mask from metadata.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>_, best_probe_idx = greedy_search(
+    query_vector, 0, self.vectors[self.probes],
+    self.probe_adjacencies,
+)
+start_indices = [self.probes[best_probe_idx]]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Use ordinary greedy search on the upper layer to choose an entry">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Reuse the upper-layer routing</strong><p>The best probe gives a starting row in the base graph, even if that row doesn’t match.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>top_nodes = acorn_search(
+    query_vector, self.vectors, filters_match,
+    self.adjacencies_l0, DEFAULT_EF_SEARCH, start_indices,
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Switch the base search to ACORN-style expansion and check seed eligibility before returning results">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Swap in the filtered expansion</strong><p>No graph rebuild in this example. The Python demo seeds the heap without filtering; production code must guard against returning an ineligible seed.</p></div>
+            </div>
           </div>
         </figure>
       </div>

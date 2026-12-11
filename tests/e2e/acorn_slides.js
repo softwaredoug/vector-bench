@@ -5,7 +5,7 @@ async (page) => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
 
   await page.goto(`http://localhost:8000/slides/acorn.html?e2e=${Date.now()}#filter-empties-the-beam`);
-  check(await page.locator(".slide").count() === 2, "Keep the source-key slide before the filtered traversal");
+  check(await page.locator(".slide").count() === 6, "Keep the source-key slide and follow the filtered traversal with a solution");
   check(await page.getByRole("heading", { name: "Most of the beam is not news" }).isVisible(),
     "Frame the slide around the source mismatch");
   const forward = page.getByRole("button", { name: "Next animation step" });

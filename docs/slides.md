@@ -458,6 +458,18 @@ Finish with annotated code:
   `greedy_search` on `vectors[probes]`, map the winning probe position back to
   a base-row ID, then seed the existing `beam_search` on the full graph.
 
+## [Filtered graph search / ACORN-style](../slides/acorn.html) (`hnsw_filtered`)
+
+- [Filter by source](../slides/acorn.html#filter-the-graph): use article metadata
+  to ask for news only. [Post-filtering](../slides/acorn.html#filter-empties-the-beam)
+  leaves just one eligible article in the five-slot beam.
+- [Inspect two hops](../slides/acorn.html#two-hop-expansion): read through an
+  ineligible node without adding it to the beam. [Replay on the same graph](../slides/acorn.html#keep-the-beam-eligible)
+  to find five matching candidates with the same beam width.
+- Walk through [candidate expansion](../slides/acorn.html#filter-during-expansion)
+  and [query routing](../slides/acorn.html#wire-the-filtered-query) in the
+  ACORN-style experiment, including its simulated filter mask and unfiltered seed.
+
 # Part 3 - Cluster-based vector search
 
 Use learned centroids to organize vectors, route queries to promising groups,
@@ -487,11 +499,6 @@ or represent vectors compactly.
 
 Score the full corpus as a baseline, rank the results, and establish the recall
 and latency reference point.
-
-### [Filtered graph search / ACORN-style](../slides/hnsw_filtered.html) (`hnsw_filtered`)
-
-Apply a metadata filter during graph traversal and show why visiting
-neighbor-of-neighbor candidates can help find enough matching results.
 
 ### [Lucene KNN](../slides/pylucene.html) (`pylucene`)
 

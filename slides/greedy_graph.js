@@ -77,7 +77,12 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
       label.textContent = entries;
     });
   }
-  if (buildOnly) return;
+  if (buildOnly) {
+    if (walk.hasAttribute("data-acorn-hops")) {
+      renderAcornHops(walk, neighbors, (node) => project(points[node]), edge, add);
+    }
+    return;
+  }
 
   const query = toWorld([2.95, -.18, .1]);
   const scores = points.map((point) => 1 / (1 + distance(point, query)));
@@ -391,6 +396,13 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
         136: "Market stalls open daily",
       };
       const passage = (node) => passageOverrides[node] ?? passages[(node * 7) % passages.length];
+      if (walk.hasAttribute("data-acorn-demo")) {
+        renderAcornReplay({
+          start, maxSize, neighbors, scores, sourceFor, filterSource, passage,
+          choices, scoreboard, add, edge, mark, html, stepAttrs, format,
+        });
+        return;
+      }
       const expansionLimit = 2;
       const frontier = [{ node: start, score: scores[start], expanded: false }];
       const seen = new Set([start]);
@@ -413,6 +425,9 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
             : incoming.includes(candidate.node) ? "frontier-new-node" : "frontier-waiting-node";
           const sourceClass = filterSource ? ` acorn-source-${sourceFor(candidate.node)}` : "";
           mark(layer, candidate.node, `${type}${sourceClass}`);
+        }
+        if (filterSource) {
+          for (const node of dropped) mark(layer, node, `graph-candidate acorn-source-${sourceFor(node)}`);
         }
         if (expanded !== undefined) {
           mark(layer, expanded, "graph-current", passage(expanded), -9);
@@ -449,6 +464,17 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
           html(row, "span", "frontier-position", isNext ? "Next"
             : candidate.expanded ? "Done" : isNew ? "New" : "");
           html(row, "strong", "", format(candidate.node));
+        }
+        if (filterSource && dropped.length) {
+          const eviction = html(panel, "p", "beam5-drop");
+          eviction.dataset.step = step;
+          eviction.dataset.reveal = step;
+          if (step) eviction.setAttribute("data-unrevealed", "");
+          const leastSimilar = dropped.reduce((lowest, node) =>
+            scores[node] < scores[lowest] ? node : lowest, dropped[0]);
+          html(eviction, "span", "beam5-drop-mark", "↘");
+          html(eviction, "span", "", "Least similar fell out:");
+          html(eviction, "strong", "", passage(leastSimilar));
         }
         const matches = filterSource && done
           ? frontier.filter((candidate) => sourceFor(candidate.node) === filterSource) : [];
