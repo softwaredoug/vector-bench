@@ -107,6 +107,31 @@
 #scan-the-database h2 { margin-bottom: .8rem; }
 #scan-the-database .board { padding-block: .8rem; }
 
+.vector-match-layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, .85fr) minmax(3rem, .35fr) minmax(0, 1.8fr);
+  align-items: center;
+  column-gap: .75rem;
+  margin-top: 1rem;
+}
+.vector-match-query {
+  align-content: center;
+  min-height: 11rem;
+}
+.vector-match-query .tag { color: var(--muted); }
+.vector-match-query strong { font: 700 clamp(1rem, 1.8vw, 1.3rem)/1.25 var(--display); }
+.vector-match-query code { font: 500 clamp(.8rem, 1.45vw, 1rem)/1.5 var(--mono); }
+.vector-match-connector { display: block; width: 100%; height: 11rem; overflow: visible; }
+.vector-match-link { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.vector-match-end { fill: var(--accent); }
+.vector-match-mobile { display: none; }
+.vector-match-table-wrap { min-width: 0; padding: .55rem; }
+.vector-match-table { font-size: .85rem; }
+.vector-match-table th:first-child { width: 6.25rem; }
+.vector-match-table code { font-size: clamp(.7rem, 1.2vw, .9rem); white-space: nowrap; }
+.slide[data-motion] .vector-match-link[data-active-step] { animation: reveal-callout 300ms ease-out both; }
+.slide[data-motion] .vector-match-end[data-active-step] { animation: reveal-callout 300ms 180ms ease-out both; }
+
 .cosine-board { --cosine-accent: #bd4c32; }
 .cosine-layout {
   display: grid;
@@ -181,7 +206,7 @@
 }
 .normalization-line[data-active-step] { border-left-color: var(--peach); }
 .normalization-line code { font-size: clamp(.74rem, 1.25vw, .98rem); overflow-wrap: anywhere; }
-.normalization-line .math-label { color: var(--mint); font: 500 .68rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.normalization-line .math-label { color: var(--mint); font: 500 .68rem var(--mono); }
 .normalization-line .math-continuation { padding-left: .5rem; color: #d4e0d7; }
 .normalization-result strong { margin-top: .15rem; color: var(--peach); font: 500 clamp(.8rem, 1.35vw, 1rem) var(--mono); }
 #normalize-a-vector h2 { margin-bottom: .8rem; }
@@ -210,6 +235,14 @@
   .cosine-layout { grid-template-columns: minmax(0, 1fr); }
   .cosine-plot { max-height: 18rem; }
   #embed-a-query [data-unrevealed] { display: none; }
+  .vector-match-layout { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .vector-match-query { min-height: auto; }
+  .vector-match-connector { width: 2.2rem; height: 2.3rem; justify-self: center; }
+  .vector-match-desktop { display: none; }
+  .vector-match-mobile { display: inline; }
+  .vector-match-table-wrap { padding: .35rem; }
+  .vector-match-table th:first-child { width: 6rem; }
+  .vector-match-table code { font-size: .72rem; }
   .database-table th:first-child { width: 3.5rem; }
   .database-table th:last-child { width: auto; }
   .database-table td:last-child { display: none; }

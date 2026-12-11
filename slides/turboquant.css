@@ -101,8 +101,6 @@
   margin-bottom: .1rem;
   color: var(--muted);
   font: 500 .65rem var(--mono);
-  letter-spacing: .04em;
-  text-transform: uppercase;
 }
 .turbo-variance-row {
   display: grid;

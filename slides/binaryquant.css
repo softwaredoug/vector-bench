@@ -58,8 +58,6 @@
 .binary-hash-row > span {
   color: var(--muted);
   font: 500 .73rem/1.4 var(--mono);
-  letter-spacing: .06em;
-  text-transform: uppercase;
 }
 .binary-vector code { color: var(--ink); font: 500 clamp(.8rem, 1.15vw, 1rem)/1.5 var(--mono); overflow-wrap: anywhere; }
 .binary-tests { list-style: none; display: grid; gap: .45rem; margin: 0; padding: 0; }

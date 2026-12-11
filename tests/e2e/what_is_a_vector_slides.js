@@ -7,6 +7,12 @@ async (page) => {
   await page.reload();
   const link = page.getByRole("link", { name: "WTF is a vector?" });
   check(await link.isVisible(), "Link the primer from the workshop index");
+  check(await page.locator('.sections a[href="hnsw_filtered.html"]').count() === 0,
+    "Keep the filtered graph implementation out of the slide index");
+  check(await page.locator('.sections a[href="pylucene.html"]').count() === 0,
+    "Keep the Lucene KNN implementation out of the slide index");
+  check(await page.locator('.sections a[href="acorn.html"]').count() === 1,
+    "Keep ACORN in Part 2");
   await link.click();
   await page.waitForURL("**/what-is-a-vector.html#vectors-in-space");
   await page.goto(`http://localhost:8000/slides/what-is-a-vector.html?e2e=${Date.now()}#vectors-in-space`);
@@ -53,7 +59,7 @@ async (page) => {
   await page.getByRole("button", { name: "Previous animation step" }).click();
   check(await extra.count() === 0, "Rewind to three dimensions");
 
-  check(await page.locator(".slide").count() === 13, "Add query embedding, database scan, normalization, and NumPy code slides");
+  check(await page.locator(".slide").count() === 14, "Add query embedding, eyeball comparison, database scan, normalization, and NumPy code slides");
   await page.getByRole("button", { name: "Next slide" }).click();
   check(new URL(page.url()).hash === "#embed-a-query", "Show a query coming in");
   const query = page.locator("#embed-a-query");
@@ -76,28 +82,25 @@ async (page) => {
   check(await model.isVisible() && await vector.isHidden(), "Rewind from the output to the model");
 
   await page.getByRole("button", { name: "Next slide" }).click();
-  check(new URL(page.url()).hash === "#scan-the-database", "Show the full database scan");
-  const scan = page.locator("#scan-the-database");
-  check(await scan.getByRole("heading", { name: "Not reasonable to brute force" }).isVisible(),
-    "Warn that a full database scan does not scale");
-  check(await scan.locator(".database-notes").count() === 0, "Leave out the redundant scanning footer");
-  check(await scan.getByText("Millions of vectors", { exact: true }).isVisible(), "Imply a very large database");
-  check(await scan.locator(".database-ellipsis").isVisible(), "Omit the millions of middle rows");
-  const read = (node) => node.getAttribute("data-read");
-  const expected = ["Paris", "London", "Stockholm", "Millions of vectors", "Paris museums"];
-  const activeRead = () => scan.locator("[data-active-step][data-read]");
-  check(await read(activeRead()) === expected[0], "Start at the first row");
-  for (const name of expected.slice(1)) {
-    await forward.click();
-    check(await read(activeRead()) === name, `Scan the ${name} row`);
-  }
+  check(new URL(page.url()).hash === "#eyeball-a-match", "Show a visual query-to-passage comparison as slide four");
+  const eyeball = page.locator("#eyeball-a-match");
+  check(await eyeball.getByRole("heading", { name: "Which passage looks closest?" }).isVisible(),
+    "Ask which passage looks closest without naming a similarity formula");
+  check((await eyeball.locator(".vector-match-query").innerText()).includes("[0.72, −0.19, 0.64]"),
+    "Reuse the query vector from the previous slide");
+  check(await eyeball.locator(".vector-match-table tbody tr").count() === 3,
+    "Show a small table of passage vectors");
+  check(await eyeball.locator(".vector-match-link:visible").count() === 0,
+    "Start with no visual link between the query and passages");
   await forward.click();
-  check(await scan.getByText("Check every row", { exact: true }).isVisible(), "Finish the linear scan");
-  check(await scan.getByText("Keep the closest match", { exact: true }).isVisible(), "Return the best match");
+  check(await eyeball.locator(".vector-match-link:visible").count() === 1,
+    "Reveal a dotted line to the closest-looking passage");
+  check(await eyeball.locator(".vector-match-paris[data-active-step]").isVisible(),
+    "Highlight the Paris passage row");
 
-  check(await page.locator(".slide").count() === 13, "Follow search with 1D, normalization, and 2D NumPy examples");
+  check(await page.locator(".slide").count() === 14, "Follow search with vector, normalization, and NumPy examples");
   await page.getByRole("button", { name: "Next slide" }).click();
-  check(new URL(page.url()).hash === "#represent-a-vector", "Introduce a 1D NumPy array");
+  check(new URL(page.url()).hash === "#represent-a-vector", "Continue from the visual match to a 1D NumPy array");
   const oneD = page.locator("#represent-a-vector");
   const vectorCode = await oneD.locator("pre code").innerText();
   check(vectorCode.includes("np.array([0.72, -0.19, 0.64])"), "Create a NumPy vector");
@@ -197,4 +200,24 @@ async (page) => {
   check(allCode.includes("scores = vectors @ query"), "Compute one dot product per corpus vector");
   check(allCode.includes("scores.shape") && allCode.includes("(N,)"),
     "Show one similarity score for each vector row");
+
+  await page.getByRole("button", { name: "Next slide" }).click();
+  check(new URL(page.url()).hash === "#scan-the-database", "Move the brute-force scan slide to the end");
+  const scan = page.locator("#scan-the-database");
+  check(await scan.getByRole("heading", { name: "Not reasonable to brute force" }).isVisible(),
+    "Warn that a full database scan does not scale");
+  check(await scan.locator(".database-notes").count() === 0, "Leave out the redundant scanning footer");
+  check(await scan.getByText("Millions of vectors", { exact: true }).isVisible(), "Imply a very large database");
+  check(await scan.locator(".database-ellipsis").isVisible(), "Omit the millions of middle rows");
+  const read = (node) => node.getAttribute("data-read");
+  const expected = ["Paris", "London", "Stockholm", "Millions of vectors", "Paris museums"];
+  const activeRead = () => scan.locator("[data-active-step][data-read]");
+  check(await read(activeRead()) === expected[0], "Start at the first row");
+  for (const name of expected.slice(1)) {
+    await forward.click();
+    check(await read(activeRead()) === name, `Scan the ${name} row`);
+  }
+  await forward.click();
+  check(await scan.getByText("Check every row", { exact: true }).isVisible(), "Finish the linear scan");
+  check(await scan.getByText("Keep the closest match", { exact: true }).isVisible(), "Return the best match");
 }

@@ -12,8 +12,6 @@
   margin: 0 0 .45rem;
   color: var(--muted);
   font: 500 .72rem/1.4 var(--mono);
-  letter-spacing: .05em;
-  text-transform: uppercase;
 }
 .pq-centroid-list { display: grid; gap: .25rem; }
 .pq-codebook-entry {

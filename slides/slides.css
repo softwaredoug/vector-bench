@@ -71,8 +71,6 @@ figure, p { margin: 0; }
 .cover { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: clamp(1.5rem, 5vw, 4.5rem); }
 .eyebrow, .board-label, .tag {
   font: 500 .73rem/1.4 var(--mono);
-  letter-spacing: .09em;
-  text-transform: uppercase;
 }
 .eyebrow { color: var(--muted); display: flex; align-items: center; gap: .55rem; }
 .dot { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 .25rem #e96b4924; }
