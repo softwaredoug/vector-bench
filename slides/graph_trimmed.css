@@ -1,0 +1,206 @@
+.ram-card {
+  padding: .85rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--sage-line);
+  border-radius: .75rem;
+}
+.ram-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .5rem;
+  font-weight: 700;
+}
+.ram-title small { color: var(--muted); font: .7rem var(--mono); }
+.ram-meter {
+  --budget: 74%;
+  position: relative;
+  isolation: isolate;
+  height: clamp(7.5rem, 25vh, 13rem);
+  margin: 1.4rem 0 .55rem;
+}
+.ram-track, .ram-state {
+  position: absolute;
+  bottom: 0;
+  left: 17%;
+  width: 1.7rem;
+  border-radius: .35rem .35rem 0 0;
+}
+.ram-track { height: var(--budget); background: var(--sage); }
+.ram-state { height: var(--level); background: #668c77; z-index: 1; }
+.ram-panic { background: var(--accent); }
+.ram-face {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -66%);
+  font-size: 2rem;
+  line-height: 1;
+}
+.ram-panic .ram-face span { display: block; }
+.ram-panic .ram-face::after {
+  content: "✷";
+  position: absolute;
+  top: -.25em;
+  left: 100%;
+  color: var(--accent);
+  font: 1.125rem var(--mono);
+}
+.ram-budget {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--budget);
+  transform: translateY(100%);
+  padding-top: .25rem;
+  border-top: 1px dashed #879388;
+  color: var(--muted);
+  text-align: right;
+  font: .7rem var(--mono);
+}
+.ram-readings { display: grid; }
+.ram-reading {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .4rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--sage-line);
+  color: var(--muted);
+  font-size: .82rem;
+}
+.ram-reading strong { color: var(--ink); font: 500 .9rem var(--mono); }
+.ram-reading b { color: var(--accent); }
+
+.brute-insert-plot .graph-edges path { opacity: .27; }
+.brute-pulse, .brute-best circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+}
+.brute-pulse { opacity: 0; }
+.brute-checked { fill: var(--accent); opacity: .74; }
+.brute-best text {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  paint-order: stroke;
+  font: 500 14px var(--mono);
+}
+.brute-counter { margin-top: .35rem; color: var(--muted); font: 500 1rem var(--mono); }
+.brute-counter strong { color: var(--ink); font-size: clamp(1.75rem, 3vw, 2.5rem); }
+.brute-meter {
+  height: .4rem;
+  margin: .45rem 0 .7rem;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: var(--sage);
+}
+.brute-meter::before {
+  display: block;
+  width: var(--scanned);
+  height: 100%;
+  background: var(--accent);
+  content: "";
+}
+
+.insert-plot .pca-cloud { display: none; }
+.insert-nodes circle { fill: #47745f; stroke: var(--paper); stroke-width: 1.5; }
+.insert-nodes text, .insert-vector text {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  paint-order: stroke;
+  font: 500 14px var(--mono);
+}
+.insert-vector { color: var(--accent); }
+.insert-steps .insert-vector { transform: translate(var(--x), var(--y)); }
+.insert-vector path { fill: var(--paper); stroke: currentColor; stroke-width: 2; }
+.insert-vector.inserted path { fill: currentColor; }
+.insert-vector text { fill: currentColor; }
+.insert-search-edge, .insert-link {
+  fill: none;
+  stroke: #22664f;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+.insert-link { stroke: var(--accent); stroke-width: 3.5; }
+.insert-highlight { fill: none; stroke: #668c77; stroke-width: 1.6; }
+.insert-highlight-new { stroke: #22664f; stroke-width: 2.4; }
+.insert-stage .insert-selected { border-color: var(--accent); color: var(--accent); }
+.insert-stage .insert-selected .frontier-position { color: inherit; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .slide[data-motion] .brute-cursor[data-active-step][data-reveal] {
+    animation: var(--scan-motion) var(--scan-duration) steps(1, end) both;
+  }
+  .slide[data-motion] .brute-burst[data-active-step] .brute-pulse {
+    animation: brute-pulse 230ms var(--flash-delay) ease-out both;
+  }
+  .slide[data-motion] .brute-burst[data-active-step] .brute-checked {
+    animation: brute-check 230ms var(--flash-delay) ease-out both;
+  }
+  .slide[data-motion] .brute-burst[data-active-step] .brute-best {
+    animation: brute-reveal 0s var(--scan-duration) both;
+  }
+  .slide[data-motion][data-paused] .brute-cursor[data-active-step],
+  .slide[data-motion][data-paused] .brute-burst[data-active-step] > * { animation-play-state: paused; }
+  @keyframes brute-pulse {
+    0%, 100% { opacity: 0; }
+    22% { opacity: .72; }
+  }
+  @keyframes brute-check {
+    0% { opacity: 0; }
+    35% { opacity: 1; }
+    100% { opacity: .74; }
+  }
+  @keyframes brute-reveal { from { opacity: 0; } to { opacity: 1; } }
+  .slide[data-motion] .ram-state[data-active-step] {
+    animation: ram-rise 620ms cubic-bezier(.2, .85, .3, 1) both;
+  }
+  .slide[data-motion] .ram-panic[data-active-step] .ram-face span {
+    animation: ram-shiver 440ms 490ms ease-out both;
+  }
+  .slide[data-motion] .ram-panic[data-active-step] .ram-face::after {
+    animation: reveal-callout 220ms 580ms ease-out both;
+  }
+  .slide[data-motion][data-paused] .ram-panic[data-active-step] .ram-face span,
+  .slide[data-motion][data-paused] .ram-panic[data-active-step] .ram-face::after {
+    animation-play-state: paused;
+  }
+  .slide[data-motion] .insert-steps [data-active-step] :is(.insert-search-edge, .insert-link) {
+    animation: pca-draw 520ms ease-out both;
+  }
+  .slide[data-motion] .insert-steps [data-active-step] .insert-vector {
+    animation: insert-travel 460ms ease-in-out both;
+  }
+  .slide[data-motion] .insert-steps [data-active-step] .inserted path {
+    animation: insert-settle 460ms step-end both;
+  }
+  .slide[data-motion] .insert-steps [data-active-step] .insert-link {
+    animation-delay: 460ms;
+  }
+  .slide[data-motion] .insert-stage[data-active-step] :is(.frontier-added, .insert-selected) {
+    animation: reveal-callout 260ms ease-out both;
+  }
+  .slide[data-motion][data-paused] [data-active-step] :is(.insert-vector, .inserted path, .insert-search-edge, .insert-link, .insert-selected) {
+    animation-play-state: paused;
+  }
+  @keyframes insert-travel {
+    from { transform: translate(var(--from-x), var(--from-y)); }
+    to { transform: translate(var(--x), var(--y)); }
+  }
+  @keyframes insert-settle {
+    from { fill: var(--paper); }
+    to { fill: currentColor; }
+  }
+  @keyframes ram-rise {
+    from { height: var(--previous); }
+    to { height: var(--level); }
+  }
+  @keyframes ram-shiver {
+    25%, 75% { transform: translateX(-.12rem) rotate(-13deg); }
+    50% { transform: translateX(.12rem) rotate(13deg); }
+  }
+}

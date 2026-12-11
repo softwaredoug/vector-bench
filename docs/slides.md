@@ -96,6 +96,25 @@ An index page navigating to the sections with an intro
 
 https://maven.com/softwaredoug/vectordb
 
+# Section 0 - WTF is a vector?
+
+- [WTF is a vector?](../slides/what-is-a-vector.html#vectors-in-space): plot
+  “What is Paris?” and six passages in 3D. Highlight the Paris cluster and
+  contrast it with the more distant anatomy passages.
+- [The same points, as numbers](../slides/what-is-a-vector.html#read-the-embeddings):
+  show the exact three coordinates from the plot in a table. Reveal ellipses
+  for additional dimensions, then rename `x, y, z` as `d₁, d₂, d₃` to show the
+  full vector notation. MiniLM uses 384 dimensions; some models use thousands.
+- [Embed a query](../slides/what-is-a-vector.html#embed-a-query): turn “What is
+  the capital of Paris?” into a vector in the same dimensions as the passages.
+- [Scan the database](../slides/what-is-a-vector.html#scan-the-database):
+  compare the query vector to rows one by one. Show only a few example rows
+  with an ellipsis for the millions in between.
+- [A vector is a 1D array](../slides/what-is-a-vector.html#represent-a-vector):
+  create one with `np.array` and show its shape.
+- [Indexed vectors make a matrix](../slides/what-is-a-vector.html#index-vectors-in-a-matrix):
+  stack the passage embeddings into a 2D NumPy array, one vector per row.
+
 # Section 1 - Getting oriented
 
 Follow one small city corpus through preparation and benchmark startup. The
@@ -156,7 +175,7 @@ Show just the `VectorIndex` scaffold from `exps/naive_search.py`, with blank `in
 # Part 1 - Quantizations + Dimensionality Reduction
 
 These technique decks are separate pages named after their corresponding
-`exps/` scripts. PCA, binary quantization, TurboQuant, and product quantization
+`exps/` scripts. PCA, binary quantization, product quantization, and TurboQuant
 have visualization and annotated code slides; the remaining links are placeholders.
 
 
@@ -220,6 +239,47 @@ have visualization and annotated code slides; the remaining links are placeholde
 - XOR each document signature with the query, count differing bits, and rank
   by smallest Hamming distance.
 
+## [Product Quantization](../slides/productquant.html) (`productquant`)
+
+### [Group nearby vectors](../slides/productquant.html#pq-find-clusters)
+
+- Reuse the oblong 3D vector cloud, color nearby vectors as clusters, and reveal
+  a codebook containing one centroid per cluster.
+
+### [Replace a vector with one code](../slides/productquant.html#pq-assign-codes)
+
+- Link example vectors to their nearest codebook centroids.
+
+### [Encode the first three coordinates](../slides/productquant.html#pq-first-subvector)
+
+- Start with one 6D vector and slice dimensions 0–2.
+- Reveal codebook A, then replace those three values with code A₁ while leaving
+  dimensions 3–5 intact.
+
+### [Encode the remaining coordinates](../slides/productquant.html#pq-second-subvector)
+
+- Keep A₁, slice dimensions 3–5, and reveal codebook B.
+- Replace the final three values with B₂; the compact representation is `[A₁, B₂]`.
+
+### [Train a codebook for each slice](../slides/productquant.html#pq-train-codebooks)
+
+- Reshape training vectors into equal-sized subvectors and fit an independent
+  K-means codebook for each subspace.
+
+### [Encode each document](../slides/productquant.html#pq-encode-documents)
+
+- Predict the nearest centroid ID in each codebook and store one integer code
+  per subvector.
+
+### [Build query-to-centroid lookups](../slides/productquant.html#pq-query-lookup)
+
+- Split the query the same way and dot it with every centroid in each codebook.
+
+### [Score and rank documents](../slides/productquant.html#pq-rank-documents)
+
+- Use each stored code to select a lookup score, sum across subvectors, and
+  return the highest-scoring document IDs.
+
 ## [TurboQuant](../slides/turboquant.html) (`turboquant`)
 
 ### [Find the high-variance coordinate](../slides/turboquant.html#turbo-before-table)
@@ -263,47 +323,6 @@ have visualization and annotated code slides; the remaining links are placeholde
 - Apply the saved rotation and mean, build the matching query signature, then
   rank documents by XOR/popcount Hamming distance.
 
-## [Product Quantization](../slides/productquant.html) (`productquant`)
-
-### [Group nearby vectors](../slides/productquant.html#pq-find-clusters)
-
-- Reuse the oblong 3D vector cloud, color nearby vectors as clusters, and reveal
-  a codebook containing one centroid per cluster.
-
-### [Replace a vector with one code](../slides/productquant.html#pq-assign-codes)
-
-- Link example vectors to their nearest centroid and show each assigned code.
-
-### [Encode the first three coordinates](../slides/productquant.html#pq-first-subvector)
-
-- Start with one 6D vector and slice dimensions 0–2.
-- Reveal codebook A, then replace those three values with code A₁ while leaving
-  dimensions 3–5 intact.
-
-### [Encode the remaining coordinates](../slides/productquant.html#pq-second-subvector)
-
-- Keep A₁, slice dimensions 3–5, and reveal codebook B.
-- Replace the final three values with B₂; the compact representation is `[A₁, B₂]`.
-
-### [Train a codebook for each slice](../slides/productquant.html#pq-train-codebooks)
-
-- Reshape training vectors into equal-sized subvectors.
-- Fit an independent K-means codebook for each subspace.
-
-### [Encode each document](../slides/productquant.html#pq-encode-documents)
-
-- Predict the nearest centroid ID in each codebook and store one integer code
-  per subvector.
-
-### [Build query-to-centroid lookups](../slides/productquant.html#pq-query-lookup)
-
-- Split the query the same way and dot it with every centroid in each codebook.
-
-### [Score and rank documents](../slides/productquant.html#pq-rank-documents)
-
-- Use each stored code to select a lookup score, sum across subvectors, and
-  return the highest-scoring document IDs.
-
 ## [Scalar int8 quantization](../slides/int8quant.html) (`int8quant`)
 
 Show floating-point coordinates scaled and rounded into signed 8-bit values;
@@ -325,49 +344,132 @@ First reduce the vector with PCA, then apply centered binary and
 random-projection encoding. Contrast the compact representation with the
 information discarded at each stage.
 
-# Part 2 - Vector Retrieval Data Structures
+# Part 2 - HNSW, step by step
 
-These decks focus on reducing the number of documents scored for a query. Each
-is planned as a separate page named after its corresponding `exps/` script; the
-links in the index are not implemented decks yet.
+Build a graph-based retrieval strategy in four stages. Each step adds one idea
+to the previous one, ending with a two-layer HNSW-style search.
 
-## [Exact brute-force search](../slides/naive.html) (`naive`)
+## Step 1 · [Greedy proximity-graph walk](../slides/greedy_graph.html) (`greedy_graph`)
 
-Use a full corpus scan as the baseline: score every vector, rank the results,
-and establish the recall and latency reference point.
+- [Turn the cloud into a graph](../slides/greedy_graph.html#build-the-graph):
+  reuse the oblong 3D cloud. Reveal batches of reciprocal links from each
+  arriving vector to its two closest earlier vectors until the graph is connected.
+- [Take the best next hop](../slides/greedy_graph.html#walk-the-graph):
+  replay one random entry for “What is Paris?” Score only the current node's
+  neighbors, highlight the winner, and keep a trail of improving hops. This
+  run reaches the best match and stops when no neighbor scores higher.
+- Follow with annotated [construction](../slides/greedy_graph.html#index-with-a-graph)
+  and [search](../slides/greedy_graph.html#query-with-a-graph) sketches.
+  The implementation uses up to ten earlier neighbors by dot product rather than
+  two by distance, and ranks distinct endpoints from many random starts.
+
+## Step 2 · [Graph beam search](../slides/graph_bfs.html) (`graph_bfs`)
+
+Start with [a greedy wrong turn](../slides/graph_bfs.html#greedy-wrong-turn).
+Replay the same entry and first hop from the medulla passage to the Thames for
+“What is Paris?”. This time, greedy takes the Seine branch and gets stuck at
+Rouen. Reveal the branch that started with a lower score but would have led to
+Paris.
+
+On [Keep an exploration frontier](../slides/graph_bfs.html#explore-the-frontier),
+put the queue on the left and replay the fork on the same graph. Expand the
+front of the queue and append up to two highest-scoring unseen neighbors to the
+back. The Seine branch can run dry without losing the path to Paris. This is a
+FIFO teaching sketch; `beam_search()` in the experiment uses a bounded heap.
+
+Follow the diagrams with annotated code:
+
+- [Seed a bounded frontier](../slides/graph_bfs.html#seed-the-beam): score the
+  starting nodes, keep up to `ef`, and mark them seen.
+- [Expand, score, and prune](../slides/graph_bfs.html#expand-the-beam): collect
+  unseen neighbors from the retained nodes, keep the best scores in the heap,
+  and stop when there are no new candidates.
+- [Use the beam to build and search](../slides/graph_bfs.html#use-the-beam): find
+  links for an arriving document or return `top_k` matches for a query.
+
+## Step 3 · [Degree-limited proximity graph](../slides/graph_trimmed.html) (`graph_trimmed`)
+
+Open with [All those links take RAM](../slides/graph_trimmed.html#links-eat-ram).
+Replay the greedy graph build on the left. On the right, count both stored
+neighbor IDs for each edge and send an increasingly panicked emoji past an
+illustrative RAM budget.
+
+Before the graph-search insertion, show [Brute force checks every node](../slides/graph_trimmed.html#brute-force-insertion).
+Move the arriving vector's marker all over the dense graph as it compares
+against each existing vector. Count all `N` comparisons before landing on
+the nearest neighbor.
+
+Then show [Insertion is a search](../slides/graph_trimmed.html#insertion-is-a-search).
+Use “Paris museums” as the query on the partially built graph. Starting at
+Thames, move the query marker through the graph as the frontier expands. Only
+after the search ends, place the new node and connect it to the top `M`
+candidates (three in the diagram).
+
+Follow the diagrams with two annotated sketches of what changes from Step 2:
+
+- [Same search, fewer links](../slides/graph_trimmed.html#connect-with-a-cap):
+  reuse beam search, then cap both the new node and the existing nodes it links
+  to. Distinguish search width `ef` from stored degree `M`.
+- [Which links survive?](../slides/graph_trimmed.html#trim-neighbor-lists):
+  score overfull lists from each node’s point of view and keep its top `M`.
+  Show why the resulting links can be one-way and why a useful bridge can be lost.
+
+## Step 4 · [Two-layer HNSW-style graph search](../slides/hnsw.html) (`hnsw`)
+
+Open with [Add a shortcut layer](../slides/hnsw.html#add-a-shortcut-layer).
+Start with the greedy graph already drawn. Lift a small subset of the same
+nodes into an upper layer, then reveal links that skip base-layer hops.
+
+On [Interstate first, local roads last](../slides/hnsw.html#interstate-and-surface-roads),
+start with a connected map of Western US interstates and major cities. Drive
+a little car down I-5 from Seattle to Portland, then zoom into the Pearl
+District and use surface streets to reach Powell’s Books. The interstate is
+the upper graph; neighborhood streets are the base graph.
+
+Show the HNSW insertion pattern in two steps:
+
+- [Walk the upper graph](../slides/hnsw.html#walk-the-upper-graph): use “Paris
+  museums” as the query and follow improving probes with a one-node frontier.
+  The best probe, Louvre, gives the entry point below.
+- [Start lower, closer to the answer](../slides/hnsw.html#insert-from-a-better-entry):
+  seed the wider base frontier at Louvre, refine the search, then attach the
+  new node to the top `M` neighbors.
+- [This node gets promoted](../slides/hnsw.html#promote-a-new-node): keep those
+  base links in place. Show a sample draw under the experiment’s 10% threshold,
+  then lift a copy into the upper graph and connect it to Louvre.
+- [Search high, finish low](../slides/hnsw.html#search-both-layers): use the
+  completed graph to answer “What is Montmartre?” Greedy search reaches the
+  promoted “Paris museums” probe, then base-layer beam search finds Montmartre,
+  which is not in the upper graph.
+
+This handoff is the general HNSW insertion pattern. The two-layer teaching
+experiment uses the upper-to-base handoff at query time; its base insertion
+starts at a fixed node, and a random subset of inserts also join the probe graph.
+
+# Part 3 - Cluster-based vector search
+
+Use learned centroids to organize vectors, route queries to promising groups,
+or represent vectors compactly.
 
 ## [Inverted-file clustering / IVF](../slides/ivf.html) (`ivf`)
 
-Partition vectors around centroids, route a query to a cluster, and scan only
-that selected partition. Show the speed/recall trade-off as more clusters are
-searched.
+Partition vectors around centroids, route a query to selected clusters, and
+scan only those partitions. Show the speed/recall trade-off as more clusters
+are searched.
 
-## [Greedy proximity-graph walk](../slides/greedy_graph.html) (`greedy_graph`)
+## Additional retrieval references
 
-Start from a graph node and repeatedly move to a closer neighbor until the walk
-stops improving; illustrate how the entry point can affect the result.
+### [Exact brute-force search](../slides/naive.html) (`naive`)
 
-## [Graph beam search](../slides/graph_bfs.html) (`graph_bfs`)
+Score the full corpus as a baseline, rank the results, and establish the recall
+and latency reference point.
 
-Keep a bounded candidate frontier while expanding graph neighbors, contrasting
-broader exploration with a single greedy walk.
-
-## [Degree-limited proximity graph](../slides/graph_trimmed.html) (`graph_trimmed`)
-
-Build neighbor links, trim each node to a fixed degree, and show the trade-off
-between graph memory and navigability.
-
-## [HNSW-style graph search](../slides/hnsw.html) (`hnsw`)
-
-Use a small navigable set of entry points to choose a starting region, then
-beam-search the proximity graph for the final neighbors.
-
-## [Filtered graph search / ACORN-style](../slides/hnsw_filtered.html) (`hnsw_filtered`)
+### [Filtered graph search / ACORN-style](../slides/hnsw_filtered.html) (`hnsw_filtered`)
 
 Apply a metadata filter during graph traversal and show why visiting
 neighbor-of-neighbor candidates can help find enough matching results.
 
-## [Lucene KNN](../slides/pylucene.html) (`pylucene`)
+### [Lucene KNN](../slides/pylucene.html) (`pylucene`)
 
 Follow vectors into a Lucene KNN index and query it through the library API;
 use it as a comparison with the hand-built retrieval structures.

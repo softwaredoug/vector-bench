@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph Beam Search · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="pca.css">
+  <link rel="stylesheet" href="greedy_graph.css">
+  <script src="vector-space.js" defer></script>
+  <script src="greedy_graph.js" defer></script>
+  <script src="deck.js" defer></script>
+</head>
+<body class="deck">
+  <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="pca-point" cx="34%" cy="29%" r="68%">
+        <stop offset="0" stop-color="#a2c6b2"/><stop offset=".45" stop-color="#568f78"/><stop offset="1" stop-color="#255a49"/>
+      </radialGradient>
+      <path id="callout-loop" d="M14 2 C96 1 201 3 283 2 C294 2 298 5 298 11 L298 89 C298 95 293 98 281 98 C198 97 102 99 15 98 C6 98 2 95 2 89 L2 11 C2 5 6 2 14 2Z" vector-effect="non-scaling-stroke"/>
+    </defs>
+  </svg>
+  <main aria-label="Graph beam search">
+    <section class="slide" id="greedy-wrong-turn" aria-labelledby="wrong-turn-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">01 / 05</span></p>
+        <h1 id="wrong-turn-title">Greedy takes <em>a wrong turn</em></h1>
+        <figure class="board">
+          <figcaption class="board-label">Query · “What is Paris?” <span>3D demo · shorter distance scores higher</span></figcaption>
+          <div class="pca-layout graph-layout">
+            <svg class="pca-plot graph-plot graph-walk" data-wrong-turn viewBox="0 0 536 370" role="img" aria-labelledby="wrong-turn-plot-title">
+              <title id="wrong-turn-plot-title">Greedy search starts at the medulla passage and follows the Thames, then takes the Seine branch and gets stuck at Rouen</title>
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="graph-edges"></g>
+              <g class="pca-cloud"></g><g class="pca-wire pca-wire-front"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+              <g class="graph-trail"></g><g class="graph-choices"></g><g class="graph-query"></g>
+            </svg>
+            <div class="graph-scoreboard graph-scoreboard-aliases"></div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="explore-the-frontier" aria-labelledby="frontier-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">02 / 05</span></p>
+        <h2 id="frontier-title">Keep an <em>exploration frontier</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">Query · “What is Paris?” <span>Expand the front · append up to 2</span></figcaption>
+          <div class="pca-layout graph-layout frontier-layout">
+            <div class="graph-scoreboard"></div>
+            <svg class="pca-plot graph-plot graph-walk" data-frontier viewBox="0 0 536 370" role="img" aria-labelledby="frontier-plot-title">
+              <title id="frontier-plot-title">A queue keeps both branches from the Thames, allowing search to reach Paris even after exploring Rouen</title>
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="graph-edges"></g>
+              <g class="pca-cloud"></g><g class="pca-wire pca-wire-front"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+              <g class="graph-choices"></g><g class="graph-query"></g>
+            </svg>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="seed-the-beam" aria-labelledby="beam-seed-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">03 / 05</span></p>
+        <h2 id="beam-seed-title">Seed a <em>bounded frontier</em></h2>
+        <figure class="code-callouts">
+          <figcaption>beam_search · exps/graph_bfs.py · sketch</figcaption>
+          <pre class="callout-signature"><code>def beam_search(query, vectors, adjacencies, ef, starts):</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>    starts = starts[starts &lt; len(vectors)]
+    scores = vectors[starts] @ query</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Score the supplied entry points against the query">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Score possible starts</strong><p>Start from the supplied graph nodes, not a full scan.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>    top = np.argsort(scores)[-ef:]
+    seeds = starts[top]
+    frontier = MaxHeap(
+        max_size=ef, heap=list(zip(scores[top], seeds))
+    )</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Seed a heap that holds at most ef candidates">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Keep the best ef starts</strong><p>Unlike the diagram’s queue, this heap is capped by score. <code>ef</code> limits the whole frontier, not the number added per step.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>    seen = set(seeds)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Mark the starting nodes as seen">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Remember seen nodes</strong><p>Two-way links can lead right back to where you started.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="expand-the-beam" aria-labelledby="beam-expand-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">04 / 05</span></p>
+        <h2 id="beam-expand-title">Expand, score, <em>and prune</em></h2>
+        <figure class="code-callouts">
+          <figcaption>beam_search · exps/graph_bfs.py · expansion loop</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>while True:
+    new = []
+    for _, node in frontier.items():
+        linked = adjacencies[node]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Look at neighbors of every retained candidate">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Look beyond one node</strong><p>Each round considers links from every retained candidate, not just the best one.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>        scores = vectors[linked] @ query
+        for neighbor, score in zip(linked, scores):
+            if neighbor not in seen:
+                seen.add(neighbor)
+                new.append((score, neighbor))</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Score linked vectors and collect each new candidate once">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Score unseen neighbors</strong><p>Compare with the query; collect a node only once, even if several links lead to it.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>    if not new:
+        return frontier
+    for candidate in new:
+        frontier.pushpop(candidate)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Drop the lowest score when the heap is full; stop when there are no unseen neighbors">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Keep the strongest candidates</strong><p>When full, drop the lowest score, which may be the new arrival. Stop when a round finds nothing new.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="use-the-beam" aria-labelledby="beam-use-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">05 / 05</span></p>
+        <h2 id="beam-use-title">Use the beam to <em>build and search</em></h2>
+        <figure class="code-callouts">
+          <figcaption>GraphIndex.index and GraphIndex.query · exps/graph_bfs.py · sketches</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>links = beam_search(
+    vector, vectors, graph, ef_build, [0]
+)
+for _, neighbor in links:
+    if neighbor != new_node:
+        link_both_ways(graph, new_node, neighbor)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Use a beam to find neighbors for a new document vector">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Find links during indexing</strong><p>Search with the new document’s vector; link the returned neighbors both ways.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>matches = beam_search(
+    query, vectors, graph, DEFAULT_EF_SEARCH, [42]
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Search the graph with the query vector">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Find matches at query time</strong><p>Search with the query vector. A wider beam can explore more paths but costs more work.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>top = matches.sorted[:top_k]
+return [
+    (rank, doc_ids[node], score)
+    for rank, (score, node) in enumerate(top)
+]</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Rank retained candidates and return only top k document IDs">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Return the top documents</strong><p><code>ef</code> is how many candidates can be kept; <code>top_k</code> is how many answers are requested.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <div class="animation-controls" role="group" aria-label="Slide animation" aria-describedby="animation-step" hidden>
+    <p class="visually-hidden" id="animation-step" data-event-label role="status"></p>
+    <button type="button" data-event-back aria-label="Previous animation step" title="Previous animation step (←)">←</button>
+    <button type="button" data-event-toggle aria-label="Play animation">▶</button>
+    <button type="button" data-event-forward aria-label="Next animation step" title="Next animation step (→)">→</button>
+  </div>
+  <nav class="deck-nav" aria-label="Slide navigation">
+    <div class="deck-home">
+      <a class="text-link" href="index.html">↖ Index</a>
+      <span class="nav-count" data-count></span>
+    </div>
+    <select aria-label="Jump to slide" data-jump hidden></select>
+    <div class="deck-buttons">
+      <button type="button" data-prev aria-label="Previous slide" title="Previous slide (Page Up)" hidden>↑</button>
+      <button type="button" data-next aria-label="Next slide" title="Next slide (Page Down)" hidden>↓</button>
+      <button type="button" data-fullscreen aria-label="Enter full screen" title="Enter full screen (F)" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+      </button>
+    </div>
+  </nav>
+</body>
+</html>

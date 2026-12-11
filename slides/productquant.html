@@ -20,7 +20,7 @@
   <main aria-label="Product quantization">
     <section class="slide" id="pq-find-clusters" aria-labelledby="pq-clusters-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">01 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">01 / 08</span></p>
         <h1 id="pq-clusters-title">Group nearby <em>vectors</em></h1>
         <figure class="board pca-board pq-board">
           <figcaption class="board-label">The same oblong 3D vector space <span>One codebook · three example clusters</span></figcaption>
@@ -64,7 +64,7 @@
 
     <section class="slide" id="pq-assign-codes" aria-labelledby="pq-codes-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">02 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">02 / 08</span></p>
         <h2 id="pq-codes-title">Replace a vector with <em>one code</em></h2>
         <figure class="board pca-board pq-board">
           <figcaption class="board-label">Nearest centroid wins <span>Full-vector quantization · 3D example</span></figcaption>
@@ -107,7 +107,7 @@
 
     <section class="slide" id="pq-first-subvector" aria-labelledby="pq-first-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">03 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">03 / 08</span></p>
         <h2 id="pq-first-title">Six dimensions · two <em>codebooks</em></h2>
         <figure class="board pq-subvector-board">
           <figcaption class="board-label">Slide A · Encode the first three coordinates <span>Three values → one code</span></figcaption>
@@ -158,7 +158,7 @@
 
     <section class="slide" id="pq-second-subvector" aria-labelledby="pq-second-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">04 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">04 / 08</span></p>
         <h2 id="pq-second-title">Repeat for the <em>next three</em></h2>
         <figure class="board pq-subvector-board">
           <figcaption class="board-label">Slide B · Encode the remaining coordinates <span>Two codes · one vector</span></figcaption>
@@ -204,7 +204,7 @@
     </section>
     <section class="slide" id="pq-train-codebooks" aria-labelledby="pq-train-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">05 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">05 / 08</span></p>
         <h2 id="pq-train-title">Train a codebook for <em>each slice</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.index · exps/productquant.py · excerpt</figcaption>
@@ -260,7 +260,7 @@ for idx, vector in enumerate(vectors[:num_samples]):
 
     <section class="slide" id="pq-encode-documents" aria-labelledby="pq-encode-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">06 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">06 / 08</span></p>
         <h2 id="pq-encode-title">Encode vectors with <em>centroid IDs</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.index · per-document encoding</figcaption>
@@ -316,7 +316,7 @@ fit_to_centroids = np.array(
 
     <section class="slide" id="pq-query-lookup" aria-labelledby="pq-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">07 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">07 / 08</span></p>
         <h2 id="pq-query-title">Score every centroid for the <em>query</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.query · lookup table</figcaption>
@@ -361,7 +361,7 @@ for dim in range(self.dimensions):
 
     <section class="slide" id="pq-rank-documents" aria-labelledby="pq-rank-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 1 / Product Quantization <span class="folio">08 / 08</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Cluster-based Search <span class="folio">08 / 08</span></p>
         <h2 id="pq-rank-title">Add the lookup scores and <em>rank</em></h2>
         <figure class="code-callouts">
           <figcaption>ProductQuantIndex.query · document scoring</figcaption>

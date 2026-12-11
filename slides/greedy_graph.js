@@ -1,0 +1,249 @@
+document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
+  const buildMode = walk.dataset.buildGraph;
+  const buildOnly = buildMode !== undefined;
+  const showFrontier = walk.hasAttribute("data-frontier");
+  const wrongTurn = walk.hasAttribute("data-wrong-turn");
+  const counterexample = wrongTurn || showFrontier;
+  const build = buildOnly ? walk : counterexample ? null : document.querySelector("#build-the-graph .graph-plot");
+  const { add, pathThrough, project, toWorld } = walk.vectorSpace;
+  const points = [...walk.vectorSpace.points];
+  // Replay one seeded insertion order and entry point that illustrate the happy path.
+  let seed = 42;
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32;
+  for (let i = points.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [points[i], points[j]] = [points[j], points[i]];
+  }
+  const entry = Math.floor(random() * points.length);
+  const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+  const neighbors = points.map(() => []);
+  const buildEdges = build?.querySelector(".graph-edges");
+  const walkEdges = buildOnly ? null : walk.querySelector(".graph-edges");
+  const batches = buildEdges && buildMode !== "static" && [1, 2, 3].map((step) => add(buildEdges, "g", {
+    "data-step": step, "data-reveal": step, "data-unrevealed": "",
+  }));
+  const id = (i) => i + 1;
+  const thames = 0, seine = 34, rouen = 120, france = 8, paris = 49;
+  const aliases = {
+    [thames]: "Thames", [seine]: "Seine", [rouen]: "Rouen", [france]: "France", [paris]: "Paris",
+  };
+  // Illustrative passages for the four nodes visited by this seeded walk.
+  const passages = {
+    6: "The medulla oblongata…",
+    1: "The river Thames…",
+    9: "A city in France…",
+    50: "Paris is the capital…",
+    35: "The river Seine…",
+    121: "Rouen, on the Seine…",
+  };
+  function edge(parent, from, to, attrs = {}) {
+    return add(parent, "path", {
+      d: pathThrough([points[from], points[to]]), pathLength: 1, ...attrs,
+    });
+  }
+  function link(i, j) {
+    neighbors[i].push(j);
+    neighbors[j].push(i);
+    if (batches) {
+      edge(batches[Math.floor(3 * i / points.length)], i, j, {
+        "data-from": id(i), "data-to": id(j), style: `--edge-delay: ${i % 12 * 30}ms`,
+      });
+    } else if (buildEdges) {
+      edge(buildEdges, i, j);
+    }
+    if (walkEdges) edge(walkEdges, i, j);
+  }
+  // In the counterexample, these nodes form a pocket with only one way in or out.
+  const pocket = new Set(counterexample ? [seine, rouen] : []);
+  for (const [i, point] of points.entries()) {
+    if (pocket.has(i)) continue;
+    const earlier = points.slice(0, i).map((p, j) => ({ j, distance: distance(p, point) }));
+    const closest = earlier.filter(({ j }) => !pocket.has(j)).sort((a, b) => a.distance - b.distance);
+    for (const { j } of closest.slice(0, 2)) link(i, j);
+  }
+  if (counterexample) {
+    link(seine, thames);
+    link(rouen, seine);
+  }
+  if (buildMode === "ram") {
+    let entries = 0;
+    walk.closest(".slide").querySelectorAll("[data-ram-entries]").forEach((label, step) => {
+      if (step > 0) entries += 2 * batches[step - 1].childElementCount;
+      label.textContent = entries;
+    });
+  }
+  if (buildOnly) return;
+
+  const query = toWorld([2.95, -.18, .1]);
+  const scores = points.map((point) => 1 / (1 + distance(point, query)));
+  const [qx, qy] = project(query);
+  const queryGroup = walk.querySelector(".graph-query");
+  add(queryGroup, "path", { d: `M${qx},${qy - 7} l7,7 -7,7 -7,-7 Z` });
+  add(queryGroup, "text", { x: qx + 13, y: qy + 4 }).textContent = "Query";
+
+  const trail = walk.querySelector(".graph-trail");
+  const choices = walk.querySelector(".graph-choices");
+  const scoreboard = walk.closest(".slide").querySelector(".graph-scoreboard");
+  function html(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function stepAttrs(step, expire = false) {
+    return {
+      "data-step": step, "data-reveal": step, ...(step ? { "data-unrevealed": "" } : {}),
+      ...(expire ? { "data-until": step + 1 } : {}),
+    };
+  }
+  function mark(parent, i, type, label, offset, anchor = "start") {
+    const [x, y] = project(points[i]);
+    add(parent, "circle", { class: type, cx: x, cy: y, r: label ? 6 : 3 });
+    if (label) add(parent, "text", {
+      class: type, x: x + (anchor === "end" ? -9 : 9), y: y + offset,
+      "text-anchor": anchor,
+    }).textContent = label;
+  }
+  const format = (i) => scores[i].toFixed(3);
+  if (showFrontier) {
+    renderFrontier();
+    return;
+  }
+  let current = entry;
+  for (let step = 0; ; step++) {
+    const name = (i) => (wrongTurn && step > 0 ? aliases[i] : undefined) ?? `V${id(i)}`;
+    const ranked = [...neighbors[current]].sort((a, b) => scores[b] - scores[a]);
+    const best = ranked[0];
+    const improves = scores[best] > scores[current];
+    const layer = add(choices, "g", stepAttrs(step, improves || !wrongTurn));
+    for (const candidate of ranked) {
+      if (candidate === best && improves) continue;
+      edge(layer, current, candidate, { class: "graph-candidate" });
+      mark(layer, candidate, "graph-candidate");
+    }
+    if (improves) {
+      edge(layer, current, best, { class: "graph-next" });
+      mark(layer, best, "graph-next", name(best), 15);
+      edge(trail, current, best, { class: "graph-hop", ...stepAttrs(step + 1) });
+    }
+    const passage = passages[id(current)] ?? name(current);
+    const highInPlot = wrongTurn && pocket.has(current);
+    mark(layer, current, "graph-current", passage,
+      highInPlot ? 16 : -9, highInPlot || !improves ? "end" : "start");
+
+    const panel = html(scoreboard, "div", "graph-stage");
+    for (const [key, value] of Object.entries(stepAttrs(step, true))) panel.setAttribute(key, value);
+    const heading = step === 0 ? "Random entry" : improves ? `Hop ${step}` : "No better neighbor";
+    const outcome = wrongTurn ? "Wrong result: Rouen" : "Best match in this example";
+    panel.dataset.event = `${heading}: ${passage} scores ${format(current)}. ` +
+      (improves ? `Best neighbor: ${name(best)}, ${format(best)}.` : outcome);
+    html(panel, "p", "graph-stage-heading", heading);
+    const currentRow = html(panel, "p", "graph-score-current");
+    currentRow.dataset.currentScore = scores[current];
+    html(currentRow, "span", "", passage);
+    html(currentRow, "strong", "", format(current));
+    html(panel, "p", "graph-score-label", "Linked neighbors · query score");
+    const list = html(panel, "ol", "graph-score-list");
+    for (const candidate of ranked) {
+      const row = html(list, "li", candidate === best && improves ? "graph-winner" : "");
+      row.dataset.neighborScore = scores[candidate];
+      html(row, "span", "", name(candidate));
+      html(row, "span", "graph-score-bar").style.setProperty("--score", `${scores[candidate] * 100}%`);
+      html(row, "strong", "", format(candidate));
+    }
+    html(panel, "p", "graph-decision", improves ? `Next → ${name(best)}` : outcome);
+    if (!improves) {
+      if (wrongTurn) {
+        const attrs = stepAttrs(step + 1);
+        const missed = add(choices, "g", { class: "graph-missed", ...attrs });
+        edge(missed, thames, france);
+        edge(missed, france, paris);
+        mark(missed, thames, "graph-alternate", "Thames", 16, "end");
+        mark(missed, france, "graph-alternate", "A city in France…", 16);
+        mark(missed, paris, "graph-alternate", "Paris", 9);
+
+        const recap = html(scoreboard, "div", "graph-stage");
+        for (const [key, value] of Object.entries(attrs)) recap.setAttribute(key, value);
+        recap.dataset.event = "The lower-scoring branch from the Thames led to Paris, a better match than Rouen.";
+        html(recap, "p", "graph-stage-heading", "The branch greedy skipped");
+        const comparison = html(recap, "div", "graph-comparison");
+        for (const [node, text] of [[rouen, "Returned · Rouen"], [paris, "Better match · Paris"]]) {
+          const result = html(comparison, "p", "graph-score-current");
+          if (node === paris) result.dataset.missedScore = scores[paris];
+          html(result, "span", "", text);
+          html(result, "strong", "", format(node));
+        }
+      }
+      break;
+    }
+    current = best;
+  }
+
+  function renderFrontier() {
+    const landmarks = {
+      86: { label: "Lyon" },
+      99: { label: "Montmartre", offset: 12, anchor: "end" },
+      87: { label: "Louvre", offset: -9, anchor: "end" },
+    };
+    const label = (i) => landmarks[id(i)]?.label ?? aliases[i];
+    const name = (i) => label(i) ?? `V${id(i)}`;
+    const limit = 2;
+    const queue = [thames];
+    const seen = new Set(queue);
+    const discovered = [];
+
+    function showStep(step, expanded, added) {
+      const attrs = stepAttrs(step, true);
+      const layer = add(choices, "g", { class: "frontier-layer", ...attrs });
+      for (const [from, to] of discovered) {
+        const status = added.includes(to) ? "frontier-new-link" : "frontier-known-link";
+        edge(layer, from, to, { class: status });
+      }
+      for (const candidate of queue) {
+        const status = added.includes(candidate) ? "frontier-new-node" : "frontier-waiting-node";
+        const high = pocket.has(candidate);
+        const { offset = high ? 16 : 15, anchor = high ? "end" : "start" } = landmarks[id(candidate)] ?? {};
+        mark(layer, candidate, status, label(candidate), offset, anchor);
+      }
+      if (expanded !== undefined) {
+        const high = pocket.has(expanded);
+        mark(layer, expanded, "graph-current", name(expanded), high ? 16 : -9, high ? "end" : "start");
+      }
+
+      const panel = html(scoreboard, "div", "graph-stage frontier-stage");
+      for (const [key, value] of Object.entries(attrs)) panel.setAttribute(key, value);
+      const heading = expanded === undefined ? "Seed with Thames" : `Explore ${name(expanded)}`;
+      const next = html(panel, "p", "graph-stage-heading", heading);
+      if (expanded !== undefined) next.dataset.expanded = name(expanded);
+      html(panel, "p", "graph-score-label", "Frontier · front to back");
+      const list = html(panel, "ol", "frontier-queue");
+      for (const [position, node] of queue.entries()) {
+        const isNew = added.includes(node);
+        const row = html(list, "li", isNew ? "frontier-added" : "");
+        html(row, "b", "", name(node));
+        html(row, "span", "frontier-position", isNew ? "New" : position === 0 ? "Next" : "");
+        html(row, "strong", "", format(node));
+      }
+      const outcome = expanded === paris ? "Best match: Paris" : expanded === undefined
+        ? "Start with one candidate" : added.length ? `Append ${added.length} to the back` : "No new neighbors";
+      html(panel, "p", "graph-decision", outcome);
+      panel.dataset.event = `${heading}. ${outcome}. Frontier: ${queue.map(name).join(", ")}.`;
+    }
+
+    showStep(0, undefined, []);
+    for (let step = 1; queue.length; step++) {
+      const expanded = queue.shift();
+      const added = neighbors[expanded].filter((node) => !seen.has(node))
+        .sort((a, b) => scores[b] - scores[a]).slice(0, limit);
+      for (const node of added) {
+        seen.add(node);
+        queue.push(node);
+        discovered.push([expanded, node]);
+      }
+      showStep(step, expanded, added);
+      // This storyboard stops when it reaches the intended match.
+      if (expanded === paris) break;
+    }
+  }
+});

@@ -1,0 +1,158 @@
+.hnsw-plot { max-height: min(56vh, 32rem); }
+.hnsw-base .graph-edges path { opacity: .54; }
+.hnsw-layer-label { fill: var(--muted); font: 500 14px var(--mono); }
+.hnsw-upper-label { fill: var(--accent); }
+.hnsw-guides { color: #7d8e82; }
+.hnsw-guides line { stroke: currentColor; stroke-dasharray: 3 5; opacity: .62; }
+.hnsw-guides circle { fill: var(--paper); stroke: var(--accent); stroke-width: 1.8; }
+.hnsw-probes circle { fill: var(--accent); stroke: var(--paper); stroke-width: 1.5; }
+.hnsw-shortcuts path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.hnsw-insertion .hnsw-probes text, .hnsw-lift text {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  paint-order: stroke;
+  font: 500 14px var(--mono);
+}
+.hnsw-insertion .hnsw-shortcuts path { opacity: .48; }
+.hnsw-upper-marker { transform: translate(var(--x), var(--y)); }
+.hnsw-upper-hop, .hnsw-handoff-line {
+  fill: none;
+  stroke: #22664f;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.hnsw-handoff-line { stroke-width: 2.5; }
+.hnsw-promotion-guide { stroke: var(--accent); stroke-dasharray: 3 5; opacity: .48; }
+.hnsw-lift path { fill: var(--accent); stroke: var(--paper); stroke-width: 1.5; }
+.hnsw-promoted-link { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.hnsw-draw { color: var(--accent); font: 500 .9rem var(--mono); white-space: nowrap; }
+.hnsw-query-marker { color: #22664f; transform: translate(var(--x), var(--y)); }
+.hnsw-query-marker path { fill: var(--paper); stroke: currentColor; stroke-width: 2; }
+.hnsw-query-marker text {
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  paint-order: stroke;
+  font: 500 14px var(--mono);
+}
+.hnsw-query-ring, .hnsw-query-local { fill: none; stroke: #22664f; stroke-width: 2.5; }
+.hnsw-query-local { stroke-linecap: round; }
+.frontier-queue .hnsw-query-hit { color: #22664f; border-color: #22664f; }
+
+.roadmap { display: block; width: 100%; max-height: min(51vh, 29rem); }
+.roadmap-states path { fill: #dce8db; stroke: #8da69a; stroke-width: 1.3; stroke-linejoin: round; }
+.roadmap-cities circle { fill: #47745f; }
+.roadmap-network {
+  fill: none;
+  stroke: #668c77;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.roadmap-highway-labels {
+  fill: #47745f;
+  stroke: var(--paper);
+  stroke-width: 2.5;
+  paint-order: stroke;
+  font: 500 9px var(--mono);
+}
+.roadmap-cities text, .roadmap-water-label, .roadmap-street {
+  fill: var(--muted);
+  stroke: var(--paper);
+  stroke-width: 3;
+  paint-order: stroke;
+  font: 500 12px var(--mono);
+}
+.roadmap-water-label { fill: #68857d; }
+.roadmap-neighborhood-bg { fill: #eaf0e8; stroke: #bbcfc1; }
+.roadmap-river { fill: none; stroke: #c9dbd5; stroke-width: 10; opacity: .63; }
+.roadmap-city rect { fill: #dce8db; stroke: #bbcfc1; }
+.roadmap-city path { fill: none; stroke: #fdfbf2; stroke-width: 4; stroke-linecap: round; }
+.roadmap-road, .roadmap-leg {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.roadmap-road { stroke: #9aa9a0; stroke-width: 6; }
+.roadmap-interstate { stroke: var(--accent); stroke-width: 6; }
+.roadmap-local { stroke: #22664f; stroke-width: 5; }
+.roadmap-shield path { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+.roadmap-shield text { fill: var(--accent); font: 500 12px var(--mono); }
+.roadmap-junctions circle { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+.roadmap-destination circle { fill: #22664f; stroke: var(--paper); stroke-width: 2; }
+.roadmap-junctions text, .roadmap-destination text {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  paint-order: stroke;
+  font: 700 15px var(--display);
+}
+.roadmap-junctions .roadmap-secondary { fill: var(--muted); font: 500 11px var(--mono); }
+.roadmap-destination text { fill: #22664f; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .slide[data-motion] .hnsw-probes[data-active-step] { animation: reveal-callout 280ms ease-out both; }
+  .slide[data-motion] .hnsw-shortcuts[data-active-step] path {
+    animation: pca-draw 380ms var(--shortcut-delay) ease-out both;
+  }
+  .slide[data-motion][data-paused] .hnsw-shortcuts[data-active-step] path { animation-play-state: paused; }
+  .slide[data-motion] .hnsw-upper-steps [data-active-step] .hnsw-upper-marker {
+    animation: insert-travel 460ms ease-in-out both;
+  }
+  .slide[data-motion] .hnsw-upper-steps [data-active-step] :is(.hnsw-upper-hop-new, .hnsw-handoff-line) {
+    animation: pca-draw 460ms ease-out both;
+  }
+  .slide[data-motion][data-paused] .hnsw-upper-steps [data-active-step] :is(.hnsw-upper-marker, .hnsw-upper-hop-new, .hnsw-handoff-line) {
+    animation-play-state: paused;
+  }
+  .slide[data-motion] .hnsw-elevated[data-active-step] .hnsw-lift { animation: hnsw-lift 600ms ease-out both; }
+  .slide[data-motion] .hnsw-elevated[data-active-step] .hnsw-promoted-link {
+    animation: pca-draw 340ms 600ms ease-out both;
+  }
+  .slide[data-motion][data-paused] .hnsw-elevated[data-active-step] :is(.hnsw-lift, .hnsw-promoted-link) {
+    animation-play-state: paused;
+  }
+  .slide[data-motion] .hnsw-query-steps [data-active-step] .hnsw-query-marker {
+    animation: insert-travel 460ms ease-in-out both;
+  }
+  .slide[data-motion] .hnsw-query-steps [data-active-step] :is(.hnsw-upper-hop-new, .hnsw-query-new-link) {
+    animation: pca-draw 460ms ease-out both;
+  }
+  .slide[data-motion][data-paused] .hnsw-query-steps [data-active-step]
+    :is(.hnsw-query-marker, .hnsw-upper-hop-new, .hnsw-query-new-link) {
+    animation-play-state: paused;
+  }
+  .slide[data-motion] .roadmap-leg[data-active-step] { animation: pca-draw 760ms ease-out both; }
+  .slide[data-motion] .roadmap-car[data-drive][data-active-step] { animation: var(--roadmap-drive) 760ms ease-out both; }
+  .slide[data-motion] .roadmap-region[data-active-step] {
+    transform-box: view-box;
+    transform-origin: 151px 83px; /* Portland at the regional scale */
+    animation: roadmap-zoom 620ms ease-in-out both;
+  }
+  .slide[data-motion] .roadmap-neighborhood[data-active-step] {
+    transform-box: view-box;
+    transform-origin: 146px 150px; /* the local exit */
+    animation: roadmap-closeup 440ms 180ms ease-out both;
+  }
+  .slide[data-motion] :is(.roadmap-local, .roadmap-neighborhood .roadmap-car)[data-active-step] {
+    animation-duration: 620ms;
+    animation-delay: 620ms;
+  }
+  .slide[data-motion] .roadmap-destination[data-active-step] { animation: reveal-callout 220ms 1240ms ease-out both; }
+  @keyframes roadmap-zoom {
+    from { visibility: visible; transform: none; opacity: 1; }
+    65% { opacity: .8; }
+    to { visibility: hidden; transform: translate(-5px, 67px) scale(5); opacity: 0; }
+  }
+  @keyframes roadmap-closeup {
+    from { opacity: 0; transform: scale(.8); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes hnsw-lift { from { transform: translateY(var(--lift)); } to { transform: none; } }
+}

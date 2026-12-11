@@ -105,6 +105,7 @@ h1 em, h2 em { font-style: normal; }
   text-decoration: none;
 }
 .section-link:hover { border-color: var(--accent); }
+.section-link + .section-link { margin-top: .65rem; }
 .section-link strong { display: block; font-size: 1.25rem; }
 .section-link small { display: block; color: var(--muted); margin-top: .2rem; }
 .section-number, .section-arrow { color: var(--accent); font: 500 1rem var(--mono); }
