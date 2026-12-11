@@ -14,7 +14,7 @@ creditLink.href = "http://softwaredoug.com";
 creditLink.target = "_blank";
 creditLink.rel = "noopener noreferrer";
 creditLink.textContent = "Doug Turnbull";
-credit.append(creditLink);
+credit.append(creditLink, " (authored with help from GPT-6 Luna + Sol)");
 document.body.append(credit);
 
 function eventIndex({ dataset }) {
