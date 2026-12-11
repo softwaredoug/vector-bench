@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K-means · Toolbelt · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="pca.css">
+  <link rel="stylesheet" href="ivf.css">
+  <script src="vector-space.js" defer></script>
+  <script src="kmeans.js" defer></script>
+  <script src="deck.js?v=shared-bottom-navigation" defer></script>
+</head>
+<body class="deck ivf-deck">
+  <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="callout-loop" d="M14 2 C96 1 201 3 283 2 C294 2 298 5 298 11 L298 89 C298 95 293 98 281 98 C198 97 102 99 15 98 C6 98 2 95 2 89 L2 11 C2 5 6 2 14 2Z" vector-effect="non-scaling-stroke"/>
+      <radialGradient id="pca-point" cx="34%" cy="29%" r="68%">
+        <stop offset="0" stop-color="#a2c6b2"/>
+        <stop offset=".45" stop-color="#568f78"/>
+        <stop offset="1" stop-color="#255a49"/>
+      </radialGradient>
+    </defs>
+  </svg>
+  <main aria-label="Toolbelt: k-means clustering">
+    <section class="slide" id="vector-cloud" aria-labelledby="kmeans-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Toolbelt · K-means <span class="folio">01 / 05</span></p>
+        <h1 id="kmeans-title">Cluster the <em>vector cloud</em></h1>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">A shared vector space <span>Same watermelon-shaped 3D cloud used in IVF</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot kmeans-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud"></g>
+              <g class="pca-wire pca-wire-front"></g><g class="kmeans-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <ol class="ivf-steps">
+              <li data-step="0" data-event="Start with the shared three-dimensional watermelon-shaped vector cloud">
+                <strong>Each dot is a vector</strong>
+                <p>The coordinates are illustrative; the cloud matches the 3D vector space used in the IVF slides.</p>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="choose-centroids" aria-labelledby="seeds-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Toolbelt · K-means <span class="folio">02 / 05</span></p>
+        <h2 id="seeds-title">Choose <em>K</em> starting centers</h2>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">Same vector cloud <span>K = 3 · initial seeds</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot kmeans-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud"></g>
+              <g class="pca-wire pca-wire-front"></g><g class="kmeans-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <ol class="ivf-steps">
+              <li data-step="0" data-event="Choose the number of clusters: K equals three">
+                <strong>Set K = 3</strong>
+                <p>K is how many groups the algorithm should form.</p>
+              </li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="Place three starting centroids in the cloud">
+                <strong>Seed three centroids</strong>
+                <p>They are initial guesses. K-means++ is a common seeding method.</p>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="assign-and-update" aria-labelledby="update-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Toolbelt · K-means <span class="folio">03 / 05</span></p>
+        <h2 id="update-title">Assign, then <em>move the centers</em></h2>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">One k-means iteration <span>Nearest centroid → cluster mean</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot kmeans-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud" hidden></g>
+              <g class="pca-wire pca-wire-front"></g><g class="kmeans-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <ol class="ivf-steps">
+              <li data-step="0" data-event="Assign every vector to its nearest centroid; the colors show membership">
+                <strong>1 · Assign</strong>
+                <p>Each vector joins its nearest center.</p>
+              </li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="Move each centroid to the mean of its assigned vectors">
+                <strong>2 · Recompute</strong>
+                <p>Move each center to the mean of its assigned vectors. Dashed trails show the move.</p>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="repeat-until-stable" aria-labelledby="stable-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Toolbelt · K-means <span class="folio">04 / 05</span></p>
+        <h2 id="stable-title">Repeat until assignments <em>settle</em></h2>
+        <figure class="board ivf-board">
+          <figcaption class="board-label">Final partition <span>Reassign → recalculate → check again</span></figcaption>
+          <div class="ivf-layout">
+            <svg class="pca-plot ivf-plot kmeans-plot" viewBox="0 0 536 350" aria-hidden="true">
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="pca-cloud" hidden></g>
+              <g class="pca-wire pca-wire-front"></g><g class="kmeans-frames"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+            </svg>
+            <ol class="ivf-steps">
+              <li data-step="0" data-event="Reassign the vectors and check whether cluster memberships changed">
+                <strong>Stop when stable</strong>
+                <p>Repeat assignment and recomputation until memberships stop changing.</p>
+              </li>
+              <li data-step="1" data-reveal="1" data-unrevealed data-event="Explain that K-means partitions the cloud rather than discovering labeled truth">
+                <strong>A useful partition, not ground truth</strong>
+                <p>This continuous cloud is divided into K groups. Results depend on K and the initial seeds.</p>
+              </li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="kmeans-python" aria-labelledby="python-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 1 / Toolbelt · K-means <span class="folio">05 / 05</span></p>
+        <h2 id="python-title">Compute K-means in <em>Python</em></h2>
+        <figure class="code-callouts">
+          <figcaption>scikit-learn · simplified from <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py">exps/ivf.py</a></figcaption>
+          <pre class="callout-signature"><code>from sklearn.cluster import KMeans</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>kmeans = KMeans(
+    n_clusters=3,
+    n_init=10,
+    random_state=42,
+)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Configure three clusters and repeat initialization to reduce sensitivity to a single seed">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Choose K and initialize</strong><p>Input shape is <code>(n_vectors, n_dimensions)</code>. Ask for three centers; <code>n_init=10</code> tries multiple starts, and a fixed random state makes the example repeatable.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>kmeans.fit(vectors)</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Fit on all vectors, repeating nearest-centroid assignments and mean updates">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Learn the centroids</strong><p><code>fit</code> repeats assign-to-nearest and recompute-the-mean on this matrix of vector rows.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>labels = kmeans.predict(vectors)
+centroids = kmeans.cluster_centers_</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Get one nearest-centroid label per vector and read the learned centroid coordinates">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Get labels and centers</strong><p>Each vector gets a cluster ID. In IVF, those IDs can organize vectors into partitions.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

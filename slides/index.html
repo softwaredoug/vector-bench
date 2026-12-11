@@ -45,12 +45,13 @@
         <span><strong><a href="getting-oriented.html">Getting oriented</a></strong><small>Corpus embeddings → exact top‑k → index startup · <a href="https://github.com/softwaredoug/vector-bench/blob/main/vector_bench/prepare.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#prepare">Running it</a></small></span>
         <span class="section-arrow" aria-hidden="true">→</span>
       </div>
-      <div class="section-link">
-        <span class="section-number">02</span>
-        <span><strong><a href="covariance.html">Toolbelt: covariance</a></strong><small>Spot dimensions that move together, measure their overlap, and decide what to compress</small></span>
-        <span class="section-arrow" aria-hidden="true">→</span>
-      </div>
-      <h3>Part 1 · Quantizations + Dimensionality Reduction</h3>
+      <h3>Part 1 · Toolbelt</h3>
+      <p>Build a foundation in the math and ideas we’ll use to implement vector databases.</p>
+      <ul>
+        <li><a href="covariance.html">Covariance</a> — measure how dimensions move together and spot possible redundancy</li>
+        <li><a href="kmeans.html">K-means</a> — group vectors around centroids, then refine the groups</li>
+      </ul>
+      <h3>Part 2 · Quantization + Dimensionality Reduction</h3>
       <p>Explore how smaller or approximate vector representations trade memory and speed for retrieval quality.</p>
       <ul>
         <li><a href="pca.html">PCA</a> — project vectors onto their principal components · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/pca.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#pca">Running it</a></li>
@@ -58,7 +59,7 @@
         <li><a href="productquant.html">Product Quantization</a> — encode subvectors with learned centroid IDs · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/productquant.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#productquant">Running it</a></li>
         <li><a href="turboquant.html">TurboQuant</a> — rotate vectors to balance variance, then encode them as compact binary signatures for Hamming-distance search · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/turboquant.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#turboquant">Running it</a></li>
       </ul>
-      <h3>Part 2 · Graph-based vector search</h3>
+      <h3>Part 3 · Graph-based vector search</h3>
       <p>Build up navigable graph search, then see what changes when results need to satisfy a filter.</p>
       <ul>
         <li><a href="greedy_graph.html">1. Using a graph</a> — link similar vectors and follow the best next hop · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/greedy_graph.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#greedy-graph">Running it</a></li>
@@ -67,7 +68,7 @@
         <li><a href="hnsw.html">4. HNSW</a> — use a sparse upper graph to route into the base graph · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#hnsw">Running it</a></li>
         <li><a href="acorn.html">5. Add hybrid search</a> — combine vector similarity with a metadata filter · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/hnsw_filtered.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#acorn">Running it</a></li>
       </ul>
-      <h3>Part 3 · Cluster-based vector search</h3>
+      <h3>Addendum · IVF</h3>
       <p>Use learned centroids to organize vectors, route queries, or represent documents compactly.</p>
       <ul>
         <li><a href="ivf.html">Inverted-file (IVF) clustering</a> — route a query to selected vector clusters · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/ivf.py" target="_blank" rel="noopener noreferrer">Code</a> · <a href="running.html#ivf">Running it</a></li>
