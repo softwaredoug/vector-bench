@@ -18,36 +18,46 @@
       <div class="page">
         <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 09</span></p>
         <h1 id="setup-title">Set up the <em>codebase</em></h1>
-        <figure class="board setup-board">
-          <figcaption class="board-label">Clone · Install · Verify <span>Python 3.11+</span></figcaption>
-          <div class="setup-layout">
-            <div class="setup-code" aria-label="Annotated setup commands">
-              <pre tabindex="0"><code><span class="setup-comment"># Clone the workshop repository</span>
-<span data-step="0">git clone https://github.com/softwaredoug/vector-bench.git</span>
-<span class="setup-blank"> </span>
-<span data-step="1">cd vector-bench</span>
-<span class="setup-blank"> </span>
-<span data-step="2">uv sync</span>
-<span class="setup-blank"> </span>
-<span data-step="3">uv run prepare --help</span></code></pre>
+        <figure class="code-callouts setup-code-callouts">
+          <figcaption>Shell setup · Python 3.11+</figcaption>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>git clone https://github.com/softwaredoug/vector-bench.git</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
             </div>
-            <div class="setup-explanation">
-              <article class="setup-callout" data-step="0" data-event="Clone the workshop repository">
-                <span class="tag">1 · Clone</span>
-                <p>Download a local copy of the codebase.</p>
-              </article>
-              <article class="setup-callout" data-step="1" data-event="Change to the repository directory">
-                <span class="tag">2 · Enter the project</span>
-                <p>Run the remaining commands from the repository root.</p>
-              </article>
-              <article class="setup-callout" data-step="2" data-event="Install the project environment and dependencies">
-                <span class="tag">3 · Install with uv</span>
-                <p>Creates <code>.venv</code> and installs project and development dependencies from <code>uv.lock</code>. Python 3.11 or newer is required.</p>
-              </article>
-              <article class="setup-callout" data-step="3" data-event="Verify the prepare command is installed">
-                <span class="tag">4 · Verify</span>
-                <p>Confirms the CLI is available. Use <code>uv run</code> for project commands.</p>
-              </article>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Clone the workshop repository">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Clone the repository</strong><p>Download a local copy of the codebase.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>cd vector-bench</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-event="Change to the repository directory">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Enter the project</strong><p>Run the remaining commands from the repository root.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>uv sync</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-event="Install the project environment and dependencies">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Install with uv</strong><p>Creates <code>.venv</code> and installs project and development dependencies from <code>uv.lock</code>. Python 3.11 or newer is required.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>uv run prepare --help</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="3" data-reveal="3"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="3" data-reveal="3" data-event="Verify the prepare command is installed">
+              <span class="callout-number" aria-hidden="true">4</span>
+              <div><strong>Verify</strong><p>Confirms the CLI is available. Use <code>uv run</code> for project commands.</p></div>
             </div>
           </div>
         </figure>

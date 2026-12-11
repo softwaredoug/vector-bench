@@ -15,9 +15,11 @@ async (page) => {
     && setupText.includes("uv sync")
     && setupText.includes("Python 3.11+"),
   "Show clone, install, and Python version requirements");
-  check(await setup.locator(".setup-callout").count() === 4
-    && setupText.includes("Creates .venv"),
-  "Annotate the setup commands with their effects");
+  const installAnnotation = await setup.locator(".callout-note").nth(2).textContent();
+  check(await setup.locator(".code-callout").count() === 4
+    && await setup.locator(".callout-outline").count() === 4
+    && installAnnotation.includes("Creates .venv"),
+  "Use the deck's existing annotated-code pattern for setup commands");
 
   await page.goto(url("join-community"));
   const community = page.locator("#join-community");
