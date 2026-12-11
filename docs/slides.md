@@ -44,7 +44,11 @@ Below will describe sections (which should be individual HTML pages) and slides
 
 ## Navigation
 
-A slide navigation appears on the very bottom.
+A single back/forward navigation appears on the very bottom. Back steps to the
+previous animation tick, or the previous slide when already at its first tick.
+Forward steps to the next animation tick, then advances to the next slide after
+the final tick. Navigating to a slide anchor and refreshing both reset that
+slide's animation to its first tick.
 
 https://relevancefactory.com/let-s-build-a-search-relevance-factory-dec-2026/
 
@@ -55,11 +59,8 @@ the URL bar to that anchor.
 
 Animations have clear, discrete step by step actions that convey something important to the domain.
 
-Put the animation controls at the bottom right, as in the reference deck.
-
-Animation controls should be subtle and unobtrusive. Literally just play / pause / fwd  / back. Barely visible, but accessible for anyone that wants to stop and explore.
-
-All animations should default start as paused, and assume we will hit fwd / back on animation. Unless told otherwise they should not autoplay.
+Animations advance only when the bottom forward control is used. They do not
+autoplay and there is no separate play control.
 
 
 ## Concrete examples

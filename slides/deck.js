@@ -21,39 +21,41 @@ function eventIndex({ dataset }) {
   return Number(dataset.reveal ?? dataset.step.split(" ")[0]);
 }
 
-const jump = document.querySelector("[data-jump]");
-const count = document.querySelector("[data-count]");
-const previous = document.querySelector("[data-prev]");
-const next = document.querySelector("[data-next]");
-const fullscreen = document.querySelector("[data-fullscreen]");
-const controls = document.querySelector(".animation-controls");
-const label = document.querySelector("[data-event-label]");
-const back = document.querySelector("[data-event-back]");
-const toggle = document.querySelector("[data-event-toggle]");
-const forward = document.querySelector("[data-event-forward]");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const stageDuration = 2300;
-let current = -1;
-let step, timer, deadline, remaining;
-let playing = false;
-let finished = false;
-
-function syncControls() {
-  const { events } = slides[current];
-  controls.hidden = events.length < 2;
-  label.textContent = `${step + 1}/${events.length} · ${events[step]}`;
-  back.disabled = step === 0;
-  forward.disabled = step === events.length - 1;
-  const action = playing ? "Pause animation" : finished ? "Replay animation" : "Play animation";
-  toggle.textContent = playing ? "Ⅱ" : "▶";
-  toggle.setAttribute("aria-label", action);
-  toggle.title = action;
+function createNavigation() {
+  const navigation = document.createElement("nav");
+  navigation.className = "deck-nav";
+  navigation.setAttribute("aria-label", "Slide navigation");
+  navigation.innerHTML = `
+    <div class="deck-home">
+      <a class="text-link" href="index.html">↖ Index</a>
+      <span class="nav-count" data-count></span>
+    </div>
+    <select aria-label="Jump to slide" data-jump></select>
+    <div class="deck-buttons">
+      <button type="button" data-prev aria-label="Back" title="Back (←)">←</button>
+      <button type="button" data-next aria-label="Forward" title="Forward (→)">→</button>
+      <button type="button" data-fullscreen aria-label="Enter full screen" title="Enter full screen (F)" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+      </button>
+    </div>
+  `;
+  document.body.append(navigation);
+  return navigation;
 }
 
-function show(index, animate) {
+const navigation = createNavigation();
+const jump = navigation.querySelector("[data-jump]");
+const count = navigation.querySelector("[data-count]");
+const previous = navigation.querySelector("[data-prev]");
+const next = navigation.querySelector("[data-next]");
+const fullscreen = navigation.querySelector("[data-fullscreen]");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let current = -1;
+let step = 0;
+
+function show(index, animate = false) {
   const { element, targets } = slides[current];
   step = index;
-  remaining = stageDuration;
   element.setAttribute("data-storyboard", "");
   element.removeAttribute("data-motion");
   for (const target of targets) {
@@ -66,31 +68,7 @@ function show(index, animate) {
     void element.offsetWidth;
     element.setAttribute("data-motion", "");
   }
-  syncControls();
-}
-
-function schedule() {
-  deadline = performance.now() + remaining;
-  timer = setTimeout(() => {
-    if (step === slides[current].events.length - 1) {
-      playing = false;
-      finished = true;
-      syncControls();
-    } else {
-      show(step + 1, true);
-      schedule();
-    }
-  }, remaining);
-}
-
-function restart(autoplay) {
-  clearTimeout(timer);
-  const { element } = slides[current];
-  playing = autoplay;
-  finished = false;
-  element.removeAttribute("data-paused");
-  show(0, autoplay);
-  if (autoplay) schedule();
+  syncNavigation();
 }
 
 function activate(index) {
@@ -100,11 +78,9 @@ function activate(index) {
   const { element } = slides[index];
   jump.value = element.id;
   count.textContent = `${index + 1} / ${slides.length}`;
-  previous.disabled = index === 0;
-  next.disabled = index === slides.length - 1;
   const anchor = `#${element.id}`;
   if (location.hash !== anchor) history.replaceState(history.state, "", anchor);
-  restart(false);
+  show(0);
 }
 
 function go(index) {
@@ -113,37 +89,36 @@ function go(index) {
   activate(index);
 }
 
-function moveStep(direction) {
-  const target = step + direction;
-  if (target < 0 || target >= slides[current].events.length) return;
-  clearTimeout(timer);
-  playing = false;
-  finished = target === slides[current].events.length - 1;
-  slides[current].element.removeAttribute("data-paused");
-  show(target, direction > 0);
+function syncNavigation() {
+  const lastStep = Math.max(slides[current].events.length - 1, 0);
+  const atFirstStep = step === 0;
+  const atLastStep = step >= lastStep;
+  previous.disabled = current === 0 && atFirstStep;
+  next.disabled = current === slides.length - 1 && atLastStep;
+  const backAction = atFirstStep ? "Previous slide" : "Previous animation step";
+  const forwardAction = atLastStep ? "Next slide" : "Next animation step";
+  previous.setAttribute("aria-label", backAction);
+  previous.title = `${backAction} (←)`;
+  next.setAttribute("aria-label", forwardAction);
+  next.title = `${forwardAction} (→)`;
 }
 
-toggle.addEventListener("click", () => {
-  const { element } = slides[current];
-  if (playing) {
-    clearTimeout(timer);
-    remaining = Math.max(0, deadline - performance.now());
-    playing = false;
-    element.setAttribute("data-paused", "");
-  } else if (finished) {
-    restart(true);
-    return;
-  } else {
-    playing = true;
-    element.removeAttribute("data-paused");
-    schedule();
+function forwardStep() {
+  const lastStep = Math.max(slides[current].events.length - 1, 0);
+  if (step < lastStep) show(step + 1, true);
+  else go(current + 1);
+}
+
+function backStep() {
+  if (step > 0) show(step - 1);
+  else if (current > 0) {
+    go(current - 1);
+    show(Math.max(slides[current].events.length - 1, 0));
   }
-  syncControls();
-});
-back.addEventListener("click", () => moveStep(-1));
-forward.addEventListener("click", () => moveStep(1));
-previous.addEventListener("click", () => go(current - 1));
-next.addEventListener("click", () => go(current + 1));
+}
+
+previous.addEventListener("click", backStep);
+next.addEventListener("click", forwardStep);
 jump.addEventListener("change", () => go(jump.selectedIndex));
 
 function toggleFullscreen() {
@@ -170,10 +145,10 @@ document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
       || event.target.closest("select, pre")) return;
   const action = {
-    ArrowLeft: () => moveStep(-1),
-    ArrowRight: () => moveStep(1),
-    PageUp: () => go(current - 1),
-    PageDown: () => go(current + 1),
+    ArrowLeft: backStep,
+    ArrowRight: forwardStep,
+    PageUp: backStep,
+    PageDown: forwardStep,
     f: toggleFullscreen,
   }[event.key];
   if (!action) return;
@@ -197,7 +172,6 @@ slides.forEach(({ element }, index) => {
   const title = document.getElementById(element.getAttribute("aria-labelledby")).textContent;
   jump.add(new Option(`${index + 1}. ${title}`, element.id));
 });
-for (const control of [jump, previous, next]) control.hidden = false;
 go(Math.max(0, indexFromHash()));
 window.addEventListener("scroll", followScroll, { passive: true });
 window.addEventListener("resize", followScroll);

@@ -386,30 +386,6 @@ html:has(.deck) { scroll-snap-type: y proximity; scroll-padding-bottom: var(--na
   border-top: 1px solid var(--line);
   font-size: .875rem;
 }
-.animation-controls {
-  position: fixed;
-  right: var(--deck-inset);
-  bottom: calc(var(--nav-height) + clamp(.6rem, 2vh, 1.125rem));
-  z-index: 2;
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--muted);
-}
-.animation-controls button {
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  font: .9rem var(--mono);
-}
-.animation-controls button:not(:disabled):hover,
-.animation-controls button:focus-visible { color: var(--ink); background: #e6e9df; }
-.animation-controls button:focus-visible { outline-offset: -2px; }
 .deck-home, .deck-buttons { display: flex; align-items: center; gap: .45rem; min-width: 0; }
 .deck-home .text-link { text-decoration: none; }
 .deck-home .text-link:hover { text-decoration: underline; }
@@ -438,9 +414,9 @@ html:has(.deck) { scroll-snap-type: y proximity; scroll-padding-bottom: var(--na
   font-size: 1rem;
 }
 .deck-nav button svg { width: 1rem; height: 1rem; }
-:is(.deck-nav, .animation-controls) button:not(:disabled) { cursor: pointer; }
+.deck-nav button:not(:disabled) { cursor: pointer; }
 .deck-nav button:not(:disabled):hover { color: var(--ink); background: var(--sage); }
-:is(.deck-nav, .animation-controls) button:disabled { opacity: .5; }
+.deck-nav button:disabled { opacity: .5; }
 .nav-count { color: var(--muted); font: .72rem var(--mono); white-space: nowrap; }
 .nav-count:not(:empty) { border-left: 1px solid var(--line); padding-left: .55rem; margin-left: .2rem; }
 
