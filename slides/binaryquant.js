@@ -90,3 +90,32 @@ document.querySelectorAll(".pca-plot").forEach((plot) => {
     document.querySelectorAll(".binary-bit-slot")[index].querySelector("b").textContent = bit;
   });
 });
+
+const comparison = document.querySelector("#binary-compare-index");
+if (comparison) {
+  const space = document.querySelector("#binary-hash .pca-plot").vectorSpace;
+  const normals = hyperplanes.map((plane) => normalize(space.toWorld(plane.localNormal)));
+  const hash = (vector) => normals.map((normal) => (space.dot(normal, vector) >= 0 ? "1" : "0")).join("");
+  const query = [.7333, -.1935, .6518];
+  const passages = [
+    { name: "Paris", vector: [.7284, -.2054, .6537] },
+    { name: "London", vector: [.1678, .9017, .3984] },
+    { name: "Stockholm", vector: [-.1748, .944, .2797] },
+  ];
+  const queryHash = hash(query);
+  comparison.querySelector("[data-binary-query-hash]").textContent = queryHash.split("").join(" ");
+
+  const ranked = passages.map((passage, order) => {
+    const signature = hash(passage.vector);
+    const sharedBits = [...signature].filter((bit, index) => bit === queryHash[index]).length;
+    return { ...passage, order, signature, sharedBits };
+  }).sort((a, b) => b.sharedBits - a.sharedBits || a.order - b.order);
+
+  const rows = comparison.querySelector(".binary-hash-table tbody");
+  for (const passage of ranked) {
+    const row = rows.querySelector(`[data-passage="${passage.name}"]`);
+    row.querySelector("[data-binary-hash]").textContent = passage.signature.split("").join(" ");
+    row.querySelector("[data-shared-bits]").textContent = `${passage.sharedBits}/${queryHash.length}`;
+    rows.append(row);
+  }
+}
