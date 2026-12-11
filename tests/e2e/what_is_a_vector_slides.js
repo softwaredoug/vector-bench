@@ -7,6 +7,10 @@ async (page) => {
   await page.reload();
   const link = page.getByRole("link", { name: "WTF is a vector?" });
   check(await link.isVisible(), "Link the primer from the workshop index");
+  const indexCredit = page.locator(".site-credit");
+  check(await indexCredit.isVisible(), "Show the copyright footer on the slide index");
+  check(await indexCredit.getByRole("link", { name: "Doug Turnbull" }).getAttribute("href")
+    === "http://softwaredoug.com", "Link the footer credit to softwaredoug.com");
   check(await page.locator('.sections a[href="hnsw_filtered.html"]').count() === 0,
     "Keep the filtered graph implementation out of the slide index");
   check(await page.locator('.sections a[href="pylucene.html"]').count() === 0,
@@ -16,6 +20,10 @@ async (page) => {
   await link.click();
   await page.waitForURL("**/what-is-a-vector.html#vectors-in-space");
   await page.goto(`http://localhost:8000/slides/what-is-a-vector.html?e2e=${Date.now()}#vectors-in-space`);
+  const deckCredit = page.locator(".deck-credit");
+  check(await deckCredit.isVisible(), "Show the copyright footer throughout slide decks");
+  check(await deckCredit.getByRole("link", { name: "Doug Turnbull" }).getAttribute("href")
+    === "http://softwaredoug.com", "Link the slide footer credit to softwaredoug.com");
   const points = await page.locator(".vector-plot [data-vector-id]").evaluateAll((nodes) =>
     Object.fromEntries(nodes.map((node) => [node.dataset.vectorId, node.dataset.coordinates.split(",").map(Number)])));
   check(Object.keys(points).length === 7, "Draw the query and six document vectors");

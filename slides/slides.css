@@ -69,6 +69,24 @@ figure, p { margin: 0; }
 }
 .index-page { padding-block: clamp(3rem, 12vh, 8rem); }
 .cover { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: clamp(1.5rem, 5vw, 4.5rem); }
+.cover-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .6rem; }
+.site-credit { color: var(--muted); font-size: .75rem; line-height: 1.4; }
+.site-credit a { color: inherit; text-underline-offset: .16em; }
+.deck-credit {
+  position: fixed;
+  z-index: 2;
+  left: var(--deck-inset);
+  bottom: calc(var(--nav-height) + .55rem);
+  padding: .15rem .4rem;
+  border-radius: .3rem;
+  background: rgb(242 240 232 / .88);
+  backdrop-filter: blur(8px);
+}
+.index-credit {
+  margin-top: clamp(2rem, 6vh, 4rem);
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+}
 .eyebrow, .board-label, .tag {
   font: 500 .73rem/1.4 var(--mono);
 }
@@ -117,6 +135,33 @@ h1 em, h2 em { font-style: normal; }
 }
 .overview { border-radius: 1.45rem; }
 .board-label { color: var(--muted); display: flex; justify-content: space-between; gap: .75rem; }
+.instructor-card {
+  display: grid;
+  grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.85rem, 2vw, 1.4rem);
+}
+.instructor-headshot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--sage-line);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+.instructor-bio { display: grid; gap: .55rem; }
+.instructor-bio .board-label { margin: 0; }
+.instructor-bio h2 {
+  margin: 0;
+  font: 750 clamp(1.35rem, 2.5vw, 1.9rem)/1.1 var(--display);
+  letter-spacing: -.045em;
+}
+.instructor-role { color: var(--accent); font-weight: 700; line-height: 1.35; }
+.instructor-bio > p:not(.board-label) { color: var(--muted); font-size: .92rem; line-height: 1.45; }
+.instructor-links { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .84rem; font-weight: 650; }
+.instructor-links a { text-underline-offset: .18em; }
+.instructor-links a:hover { color: var(--accent); }
 .overview-steps { list-style: none; margin: 1rem 0 0; padding: 0; }
 .overview-steps li {
   display: flex;
@@ -405,6 +450,7 @@ html:has(.deck) { scroll-snap-type: y proximity; scroll-padding-bottom: var(--na
   .deck-buttons { gap: .25rem; }
   .deck-nav button { width: 1.875rem; height: 1.875rem; }
   .cover { grid-template-columns: 1fr; }
+  .instructor-card { grid-template-columns: 5rem minmax(0, 1fr); align-items: start; }
   .code-callouts { --callout-columns: minmax(0, 1fr); }
   .code-callout { row-gap: .25rem; margin-bottom: .25rem; }
   .code-callout .callout-code { border-radius: .5rem; }

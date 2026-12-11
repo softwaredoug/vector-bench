@@ -6,6 +6,17 @@ const slides = [...document.querySelectorAll(".slide")].map((element) => ({
   targets: [...element.querySelectorAll("[data-step], [data-reveal]")],
 }));
 
+const credit = document.createElement("footer");
+credit.className = "site-credit deck-credit";
+credit.append("(C) ");
+const creditLink = document.createElement("a");
+creditLink.href = "http://softwaredoug.com";
+creditLink.target = "_blank";
+creditLink.rel = "noopener noreferrer";
+creditLink.textContent = "Doug Turnbull";
+credit.append(creditLink);
+document.body.append(credit);
+
 function eventIndex({ dataset }) {
   return Number(dataset.reveal ?? dataset.step.split(" ")[0]);
 }

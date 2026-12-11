@@ -13,16 +13,25 @@
         <p class="eyebrow"><span class="dot"></span> Workshop / Slide index</p>
         <h1>Build your own <em>vector database.</em></h1>
         <p class="lede">Build a vector search engine, then measure how fast it is and what it misses.</p>
-        <a class="text-link" href="https://maven.com/softwaredoug/vectordb">View the course ↗</a>
+        <div class="cover-links">
+          <a class="text-link" href="https://maven.com/softwaredoug/vectordb">View the course ↗</a>
+          <a class="text-link" href="https://github.com/softwaredoug/vector-bench" target="_blank" rel="noopener noreferrer">Run the code ↗</a>
+        </div>
       </div>
-      <div class="board overview">
-        <p class="board-label">The workshop loop</p>
-        <ol class="overview-steps">
-          <li><b>01</b> Prepare vectors <code>prepare</code></li>
-          <li><b>02</b> Build an index <code>your CLI</code></li>
-          <li><b>03</b> Measure search <code>recall · latency</code></li>
-        </ol>
-      </div>
+      <aside class="board overview instructor-card" aria-labelledby="instructor-name">
+        <img class="instructor-headshot" src="images/doug-turnbull.jpg" alt="Doug Turnbull">
+        <div class="instructor-bio">
+          <p class="board-label">Instructor</p>
+          <h2 id="instructor-name">Doug Turnbull</h2>
+          <p class="instructor-role">Led Search + ML at Reddit and Shopify</p>
+          <p>Search and retrieval practitioner since 2013. Co-author of <i>Relevant Search</i> and <i>AI Powered Search</i>, and creator of Quepid and SearchArray.</p>
+          <nav class="instructor-links" aria-label="Doug Turnbull links">
+            <a href="https://softwaredoug.com" target="_blank" rel="noopener noreferrer">Blog</a>
+            <a href="https://www.linkedin.com/in/softwaredoug/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://x.com/softwaredoug" target="_blank" rel="noopener noreferrer">Twitter</a>
+          </nav>
+        </div>
+      </aside>
     </header>
     <nav class="sections" aria-labelledby="sections-title">
       <h2 class="eyebrow" id="sections-title">Sections</h2>
@@ -63,6 +72,9 @@
         <li>Exact brute-force search — score the full corpus as a baseline · <a href="https://github.com/softwaredoug/vector-bench/blob/main/exps/naive.py" target="_blank" rel="noopener noreferrer">Code</a></li>
       </ul>
     </nav>
+    <footer class="site-credit index-credit">
+      (C) <a href="http://softwaredoug.com" target="_blank" rel="noopener noreferrer">Doug Turnbull</a>
+    </footer>
   </main>
 </body>
 </html>
