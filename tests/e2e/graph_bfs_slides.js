@@ -3,7 +3,7 @@ async (page) => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
-  const response = await page.goto("http://localhost:8000/slides/graph_bfs.html");
+  const response = await page.goto(`http://localhost:8000/slides/graph_bfs.html?e2e=${Date.now()}`);
   check(response.ok(), "The beam-search deck should load");
   const forward = page.getByRole("button", { name: "Next animation step" });
   const current = page.locator("[data-current-score]:visible");
@@ -12,7 +12,7 @@ async (page) => {
   const best = () => candidates.evaluateAll((rows) =>
     Math.max(...rows.map((row) => Number(row.dataset.neighborScore))));
 
-  check(await page.locator(".slide").count() === 5, "Follow both diagrams with three code slides");
+  check(await page.locator(".slide").count() === 7, "Follow the frontier diagrams with a hyperparameter slide and three code slides");
   check((await current.textContent()).includes("The medulla oblongata"), "Start where the happy path starts");
   const firstHop = await best();
   await forward.click();
@@ -68,11 +68,52 @@ async (page) => {
   check(await expanded() === "Paris", "Reach the right answer");
   check(await frontier.getByText("Best match: Paris").isVisible(), "Show the outcome");
   await checkQueue("Lyon", "Montmartre", "Louvre");
-  const allRows = await page.locator(".frontier-queue li b").allTextContents();
+  const allRows = await page.locator("#explore-the-frontier .frontier-queue li b").allTextContents();
   check(allRows.every((name) => !/^V\d+$/.test(name)), "Every queued node has a meaningful label");
 
   const nextSlide = page.getByRole("button", { name: "Next slide" });
   const back = page.getByRole("button", { name: "Previous animation step" });
+  await nextSlide.click();
+  check(new URL(page.url()).hash === "#traverse-from-medulla", "Show the broader traversal from the medulla");
+  const medulla = page.locator("#traverse-from-medulla");
+  const medullaStage = medulla.locator(".beam5-stage:visible");
+  check((await medullaStage.innerText()).includes("ef_search = 5"), "Limit the beam to five candidates");
+  check((await medullaStage.innerText()).includes("Medulla controls breathing"), "Seed with a passage snippet");
+  let largestFrontier = 0;
+  while (true) {
+    const rows = await medullaStage.locator(".frontier-queue li").evaluateAll((items) =>
+      items.map((row) => ({
+        passage: row.querySelector("b").textContent.trim(),
+        score: Number(row.querySelector("strong").textContent),
+      })));
+    check(rows.length <= 5, "Never show more candidates than ef_search");
+    largestFrontier = Math.max(largestFrontier, rows.length);
+    check(rows.every(({ passage }) => {
+      const words = passage.split(/\s+/).length;
+      return words >= 3 && words <= 4 && !/^V\d+$/.test(passage);
+    }), "Use short passage snippets instead of vector IDs");
+    check(rows.every((row, i) => i === 0 || rows[i - 1].score >= row.score),
+      "Keep the frontier sorted by query score");
+    if (await forward.isDisabled()) break;
+    await forward.click();
+  }
+  check(largestFrontier === 5, "Fill the bounded beam to five candidates");
+  check(await medullaStage.getByText("Done · all candidates in the top 5 are expanded").isVisible(),
+    "Expand the top-five winners until the beam is done");
+  await nextSlide.click();
+  check(new URL(page.url()).hash === "#search-frontier-size", "Introduce ef_search before showing the code");
+  const parameter = page.locator("#search-frontier-size");
+  check(await parameter.getByRole("heading", { name: "Tune the search frontier" }).isVisible(),
+    "Present the query-time frontier size as a hyperparameter");
+  check(await parameter.getByText("ef_search", { exact: true }).isVisible(),
+    "Name the search-time hyperparameter");
+  const definition = (await parameter.innerText()).toLowerCase();
+  check(definition.includes("candidates to maintain")
+    && definition.includes("beam search frontier at query time"),
+  "Define ef_search as the number of candidates the search frontier maintains");
+  const tradeoff = (await parameter.innerText()).toLowerCase();
+  check(tradeoff.includes("slower") && tradeoff.includes("more accurate"),
+  "Explain the speed and accuracy tradeoff");
   for (const [anchor, notes] of [
     ["seed-the-beam", ["Score possible starts", "Keep the best ef starts", "Remember seen nodes"]],
     ["expand-the-beam", ["Look beyond one node", "Score unseen neighbors", "Keep the strongest candidates"]],

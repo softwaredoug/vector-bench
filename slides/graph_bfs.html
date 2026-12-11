@@ -6,9 +6,10 @@
   <title>Graph Beam Search · Build Your Own Vector Database</title>
   <link rel="stylesheet" href="slides.css">
   <link rel="stylesheet" href="pca.css">
-  <link rel="stylesheet" href="greedy_graph.css">
+  <link rel="stylesheet" href="graph_bfs.css">
+  <link rel="stylesheet" href="greedy_graph.css?v=medulla-mobile">
   <script src="vector-space.js" defer></script>
-  <script src="greedy_graph.js" defer></script>
+  <script src="greedy_graph.js?v=beam5" defer></script>
   <script src="deck.js" defer></script>
 </head>
 <body class="deck">
@@ -23,7 +24,7 @@
   <main aria-label="Graph beam search">
     <section class="slide" id="greedy-wrong-turn" aria-labelledby="wrong-turn-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">01 / 05</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">01 / 07</span></p>
         <h1 id="wrong-turn-title">Greedy takes <em>a wrong turn</em></h1>
         <figure class="board">
           <figcaption class="board-label">Query · “What is Paris?” <span>3D demo · shorter distance scores higher</span></figcaption>
@@ -43,7 +44,7 @@
     </section>
     <section class="slide" id="explore-the-frontier" aria-labelledby="frontier-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">02 / 05</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">02 / 07</span></p>
         <h2 id="frontier-title">Keep an <em>exploration frontier</em></h2>
         <figure class="board">
           <figcaption class="board-label">Query · “What is Paris?” <span>Expand the front · append up to 2</span></figcaption>
@@ -61,9 +62,58 @@
         </figure>
       </div>
     </section>
+    <section class="slide" id="traverse-from-medulla" aria-labelledby="medulla-frontier-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">03 / 07</span></p>
+        <h2 id="medulla-frontier-title">Explore from the <em>medulla oblongata</em></h2>
+        <figure class="board">
+          <figcaption class="board-label">Query · “What is Paris?” <span><code>ef_search = 5</code> · expand top score · append up to 2 neighbors</span></figcaption>
+          <div class="pca-layout graph-layout frontier-layout">
+            <div class="graph-scoreboard"></div>
+            <svg class="pca-plot graph-plot graph-walk beam5-plot"
+                 data-frontier data-frontier-start="medulla" data-frontier-size="5"
+                 viewBox="0 0 536 370" role="img"
+                 aria-labelledby="medulla-frontier-plot-title">
+              <title id="medulla-frontier-plot-title">Start from the medulla oblongata, keep the five highest-scoring candidates, and expand the best unexpanded passage until the top-five beam is done</title>
+              <g class="pca-grid"></g><g class="pca-axes"></g>
+              <g class="pca-wire pca-wire-back"></g><g class="graph-edges"></g>
+              <g class="pca-cloud"></g><g class="pca-wire pca-wire-front"></g>
+              <circle class="pca-mean" cx="268" cy="151" r="0"></circle>
+              <g class="graph-choices"></g><g class="graph-query"></g>
+            </svg>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="search-frontier-size" aria-labelledby="search-frontier-size-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">04 / 07</span></p>
+        <h2 id="search-frontier-size-title">Tune the <em>search frontier</em></h2>
+        <figure class="board ef-search-board">
+          <figcaption class="board-label">A query-time hyperparameter <span>Set the beam size</span></figcaption>
+          <div class="ef-search-layout">
+            <div class="ef-search-definition">
+              <span class="tag">Hyperparameter</span>
+              <code class="ef-search-name">ef_search</code>
+              <p>How many candidates to maintain in the beam search frontier at query time.</p>
+              <div class="ef-search-example"><span>Example</span><code>ef_search = 64</code></div>
+            </div>
+            <div class="ef-search-tradeoff">
+              <span class="tag">Adjust for each query</span>
+              <div class="ef-search-scale">
+                <div><strong>Smaller</strong><span>Faster</span></div>
+                <span class="ef-search-arrow" aria-hidden="true">→</span>
+                <div class="ef-search-larger"><strong>Higher</strong><span>Slower, more accurate</span></div>
+              </div>
+              <p>A higher value keeps a wider frontier to explore.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
     <section class="slide" id="seed-the-beam" aria-labelledby="beam-seed-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">03 / 05</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">05 / 07</span></p>
         <h2 id="beam-seed-title">Seed a <em>bounded frontier</em></h2>
         <figure class="code-callouts">
           <figcaption>beam_search · exps/graph_bfs.py · sketch</figcaption>
@@ -109,7 +159,7 @@
 
     <section class="slide" id="expand-the-beam" aria-labelledby="beam-expand-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">04 / 05</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">06 / 07</span></p>
         <h2 id="beam-expand-title">Expand, score, <em>and prune</em></h2>
         <figure class="code-callouts">
           <figcaption>beam_search · exps/graph_bfs.py · expansion loop</figcaption>
@@ -159,7 +209,7 @@
 
     <section class="slide" id="use-the-beam" aria-labelledby="beam-use-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">05 / 05</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 2 / HNSW, step by step · Graph beam search <span class="folio">07 / 07</span></p>
         <h2 id="beam-use-title">Use the beam to <em>build and search</em></h2>
         <figure class="code-callouts">
           <figcaption>GraphIndex.index and GraphIndex.query · exps/graph_bfs.py · sketches</figcaption>

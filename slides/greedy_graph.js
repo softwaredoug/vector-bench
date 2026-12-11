@@ -3,7 +3,7 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
   const buildOnly = buildMode !== undefined;
   const showFrontier = walk.hasAttribute("data-frontier");
   const wrongTurn = walk.hasAttribute("data-wrong-turn");
-  const counterexample = wrongTurn || showFrontier;
+  const counterexample = wrongTurn || (showFrontier && walk.dataset.frontierStart !== "medulla");
   const build = buildOnly ? walk : counterexample ? null : document.querySelector("#build-the-graph .graph-plot");
   const { add, pathThrough, project, toWorld } = walk.vectorSpace;
   const points = [...walk.vectorSpace.points];
@@ -25,7 +25,8 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
   const id = (i) => i + 1;
   const thames = 0, seine = 34, rouen = 120, france = 8, paris = 49;
   const aliases = {
-    [thames]: "Thames", [seine]: "Seine", [rouen]: "Rouen", [france]: "France", [paris]: "Paris",
+    [thames]: "Thames", [seine]: "Seine", [rouen]: "Rouen", [france]: "France",
+    [paris]: "Paris", 5: "Medulla oblongata",
   };
   // Illustrative passages for the four nodes visited by this seeded walk.
   const passages = {
@@ -107,7 +108,8 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
   }
   const format = (i) => scores[i].toFixed(3);
   if (showFrontier) {
-    renderFrontier();
+    if (walk.dataset.filterSource) renderFilteredFrontier();
+    else renderFrontier();
     return;
   }
   let current = entry;
@@ -180,6 +182,96 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
     current = best;
   }
 
+  function renderFilteredFrontier() {
+    const filterSource = walk.dataset.filterSource;
+    const name = (node) => aliases[node] ?? `V${id(node)}`;
+    const sourceLabels = {
+      tourist: "Tourist info",
+      history: "Historical article",
+      news: "News article",
+    };
+    const limit = 2;
+    const collected = neighbors[thames].filter((node) => node !== thames)
+      .sort((a, b) => scores[b] - scores[a]).slice(0, limit);
+    const rejected = collected.filter((node) => walk.acornSources[node] !== filterSource);
+    const retained = collected.filter((node) => walk.acornSources[node] === filterSource);
+
+    function markSource(layer, node, type, withCross = false) {
+      const source = walk.acornSources[node];
+      mark(layer, node, `${type} acorn-source-${source}`, name(node), 15);
+      if (!withCross) return;
+      const [x, y] = project(points[node]);
+      add(layer, "path", {
+        class: "acorn-reject-x",
+        d: `M${x - 5},${y - 5} L${x + 5},${y + 5} M${x + 5},${y - 5} L${x - 5},${y + 5}`,
+      });
+    }
+
+    function sourceRow(parent, node, status) {
+      const source = walk.acornSources[node];
+      const row = html(parent, "li", status === "Discarded" ? "acorn-rejected-row" : "");
+      html(row, "b", "", name(node));
+      html(row, "span", `acorn-source-label acorn-source-${source}`, sourceLabels[source]);
+      html(row, "strong", "", status);
+    }
+
+    function showGraph(step, phase) {
+      const attrs = stepAttrs(step, true);
+      const layer = add(choices, "g", { class: "frontier-layer acorn-filter-layer", ...attrs });
+      if (phase !== "seed") {
+        for (const node of collected) {
+          edge(layer, thames, node, {
+            class: phase === "discard" ? "acorn-filter-rejected-link" : "frontier-new-link",
+          });
+        }
+      }
+      const entryName = name(thames);
+      mark(layer, thames, phase === "seed" ? "frontier-waiting-node" : "graph-current", entryName, -9);
+      if (phase !== "seed") {
+        for (const node of collected) {
+          markSource(layer, node, phase === "discard"
+            ? "frontier-new-node acorn-rejected-node"
+            : "frontier-new-node", phase === "discard");
+        }
+      }
+    }
+
+    function showPanel(step, phase) {
+      const attrs = stepAttrs(step, true);
+      const panel = html(scoreboard, "div", "graph-stage frontier-stage acorn-filter-stage");
+      for (const [key, value] of Object.entries(attrs)) panel.setAttribute(key, value);
+      const heading = phase === "seed" ? "Seed with Thames"
+        : phase === "collect" ? "Explore Thames" : `Apply source:${filterSource}`;
+      html(panel, "p", "graph-stage-heading", heading);
+      html(panel, "p", "graph-score-label", phase === "seed" ? "Frontier · front to back"
+        : phase === "collect" ? "Collected · before filter" : "Frontier · after filter");
+      const queue = html(panel, "ol", "frontier-queue acorn-filter-queue");
+      if (phase === "seed") {
+        sourceRow(queue, thames, "Next");
+      } else if (phase === "collect") {
+        collected.forEach((node) => sourceRow(queue, node, "Collected"));
+      } else {
+        if (retained.length) retained.forEach((node) => sourceRow(queue, node, "Kept"));
+        else html(queue, "li", "acorn-empty", "Empty · 0 eligible candidates");
+        html(panel, "p", "acorn-discard-label", "Discarded by filter");
+        const discarded = html(panel, "ul", "frontier-queue acorn-discard-list");
+        rejected.forEach((node) => sourceRow(discarded, node, "Discarded"));
+      }
+      const outcome = phase === "seed" ? "Start with one candidate."
+        : phase === "collect" ? `Collect ${collected.length} neighbors before filtering.`
+          : `Discard ${rejected.length} of ${collected.length} · no candidates left to expand.`;
+      html(panel, "p", "graph-decision", outcome);
+      panel.dataset.event = `${heading}. ${outcome}`;
+    }
+
+    showGraph(0, "seed");
+    showPanel(0, "seed");
+    showGraph(1, "collect");
+    showPanel(1, "collect");
+    showGraph(2, "discard");
+    showPanel(2, "discard");
+  }
+
   function renderFrontier() {
     const landmarks = {
       86: { label: "Lyon" },
@@ -188,8 +280,14 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
     };
     const label = (i) => landmarks[id(i)]?.label ?? aliases[i];
     const name = (i) => label(i) ?? `V${id(i)}`;
+    const beamLimit = Number(walk.dataset.frontierSize);
+    if (beamLimit > 0) {
+      renderBoundedFrontier(beamLimit);
+      return;
+    }
     const limit = 2;
-    const queue = [thames];
+    const start = walk.dataset.frontierStart === "medulla" ? 5 : thames;
+    const queue = [start];
     const seen = new Set(queue);
     const discovered = [];
 
@@ -213,7 +311,7 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
 
       const panel = html(scoreboard, "div", "graph-stage frontier-stage");
       for (const [key, value] of Object.entries(attrs)) panel.setAttribute(key, value);
-      const heading = expanded === undefined ? "Seed with Thames" : `Explore ${name(expanded)}`;
+      const heading = expanded === undefined ? `Seed with ${name(start)}` : `Explore ${name(expanded)}`;
       const next = html(panel, "p", "graph-stage-heading", heading);
       if (expanded !== undefined) next.dataset.expanded = name(expanded);
       html(panel, "p", "graph-score-label", "Frontier · front to back");
@@ -225,8 +323,10 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
         html(row, "span", "frontier-position", isNew ? "New" : position === 0 ? "Next" : "");
         html(row, "strong", "", format(node));
       }
-      const outcome = expanded === paris ? "Best match: Paris" : expanded === undefined
-        ? "Start with one candidate" : added.length ? `Append ${added.length} to the back` : "No new neighbors";
+      const outcome = expanded === undefined ? "Start with one candidate"
+        : expanded === paris && start === thames ? "Best match: Paris"
+          : expanded === paris ? `Best match: Paris · append ${added.length} to the back`
+            : added.length ? `Append ${added.length} to the back` : "No new neighbors";
       html(panel, "p", "graph-decision", outcome);
       panel.dataset.event = `${heading}. ${outcome}. Frontier: ${queue.map(name).join(", ")}.`;
     }
@@ -244,6 +344,116 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
       showStep(step, expanded, added);
       // This storyboard stops when it reaches the intended match.
       if (expanded === paris) break;
+    }
+
+    function renderBoundedFrontier(maxSize) {
+      const start = walk.dataset.frontierStart === "medulla" ? 5 : thames;
+      const passages = [
+        "Old streets meet river", "Visitors cross stone bridges", "Quiet gardens bloom nearby",
+        "Artists gather beside river", "Market stalls open daily", "Ancient walls shelter cafés",
+        "Museum rooms hold paintings", "Tourists follow narrow lanes", "Boats pass under bridges",
+        "Local guides share stories", "Historic towers frame skylines", "Bookshops line the river",
+        "Squares fill at noon", "Stone steps climb uphill", "Old maps reveal routes",
+        "Sculptures decorate public gardens", "Bakers open before dawn", "Riverside paths welcome cyclists",
+        "Bridge arches reflect sunlight", "Travelers pause for photos", "Cathedral bells mark noon",
+        "Gallery walls display portraits", "Ferries cross the river", "Historic homes face courtyards",
+        "Cafés spill onto sidewalks", "Avenue trees shade benches", "Local archives preserve letters",
+        "Evening lights outline bridges", "Public markets sell flowers", "Narrow alleys hide courtyards",
+        "Museum gardens open daily",
+      ];
+      const passageOverrides = {
+        [thames]: "Thames runs through London",
+        [france]: "Capital city in France",
+        [paris]: "Paris is the capital",
+        [seine]: "Seine flows beneath bridges",
+        [rouen]: "Rouen rests beside river",
+        3: "Narrow lanes reach river",
+        5: "Medulla controls breathing",
+        10: "Visitors browse museum rooms",
+        37: "Quiet gardens bloom nearby",
+        85: "Lyon welcomes Rhône-side visitors",
+        86: "Louvre displays famous art",
+        93: "Artists paint riverside scenes",
+        97: "Stone bridges frame skyline",
+        98: "Montmartre artists fill streets",
+        122: "Curators preserve ancient maps",
+        136: "Market stalls open daily",
+      };
+      const passage = (node) => passageOverrides[node] ?? passages[(node * 7) % passages.length];
+      const expansionLimit = 2;
+      const frontier = [{ node: start, score: scores[start], expanded: false }];
+      const seen = new Set([start]);
+      const discovered = [];
+
+      function showBeamStep(step, expanded, incoming, dropped) {
+        const attrs = stepAttrs(step, true);
+        const next = frontier.find((candidate) => !candidate.expanded)?.node;
+        const done = next === undefined;
+        const layer = add(choices, "g", { class: "frontier-layer beam5-layer", ...attrs });
+        for (const [from, to] of discovered) {
+          edge(layer, from, to, {
+            class: incoming.includes(to) ? "frontier-new-link" : "frontier-known-link",
+          });
+        }
+        for (const candidate of frontier) {
+          const type = candidate.expanded ? "graph-candidate"
+            : incoming.includes(candidate.node) ? "frontier-new-node" : "frontier-waiting-node";
+          mark(layer, candidate.node, type);
+        }
+        for (const node of dropped) mark(layer, node, "graph-candidate");
+        if (expanded !== undefined) {
+          mark(layer, expanded, "graph-current", passage(expanded), -9);
+        }
+
+        const panel = html(scoreboard, "div", "graph-stage frontier-stage beam5-stage");
+        for (const [key, value] of Object.entries(attrs)) panel.setAttribute(key, value);
+        const heading = expanded === undefined ? `Seed · ${passage(start)}` : `Expand · ${passage(expanded)}`;
+        const title = html(panel, "p", "graph-stage-heading", heading);
+        if (expanded !== undefined) title.dataset.expanded = passage(expanded);
+        html(panel, "p", "graph-score-label", `Top ${maxSize} · highest score first`);
+        const list = html(panel, "ol", "frontier-queue beam5-queue");
+        for (const candidate of frontier) {
+          const isNext = candidate.node === next;
+          const isNew = incoming.includes(candidate.node);
+          const rowClass = isNext ? "beam5-next" : candidate.expanded
+            ? "beam5-expanded" : isNew ? "frontier-added" : "";
+          const row = html(list, "li", rowClass);
+          html(row, "b", "", passage(candidate.node));
+          html(row, "span", "frontier-position", isNext ? "Next"
+            : candidate.expanded ? "Done" : isNew ? "New" : "");
+          html(row, "strong", "", format(candidate.node));
+        }
+        let outcome;
+        if (expanded === undefined) outcome = `Start with one candidate · ef_search = ${maxSize}`;
+        else if (done) outcome = `Done · all candidates in the top ${maxSize} are expanded`;
+        else {
+          outcome = `Append up to ${expansionLimit} · keep the top ${maxSize}`;
+          if (dropped.length) outcome += ` · drop ${dropped.length} below rank ${maxSize}`;
+        }
+        html(panel, "p", "graph-decision", outcome);
+        const discarded = dropped.length ? ` Dropped: ${dropped.map(passage).join("; ")}.` : "";
+        panel.dataset.event = `${heading}. ${outcome}.${discarded}`;
+      }
+
+      showBeamStep(0, undefined, [], []);
+      for (let step = 1; ; step++) {
+        frontier.sort((a, b) => b.score - a.score || a.node - b.node);
+        const winner = frontier.find((candidate) => !candidate.expanded);
+        if (!winner) break;
+        winner.expanded = true;
+        const added = neighbors[winner.node].filter((node) => !seen.has(node))
+          .sort((a, b) => scores[b] - scores[a]).slice(0, expansionLimit);
+        for (const node of added) {
+          seen.add(node);
+          discovered.push([winner.node, node]);
+        }
+        const ranked = [...frontier, ...added.map((node) => ({
+          node, score: scores[node], expanded: false,
+        }))].sort((a, b) => b.score - a.score || a.node - b.node);
+        const dropped = ranked.slice(maxSize).map((candidate) => candidate.node);
+        frontier.splice(0, frontier.length, ...ranked.slice(0, maxSize));
+        showBeamStep(step, winner.node, added, dropped);
+      }
     }
   }
 });

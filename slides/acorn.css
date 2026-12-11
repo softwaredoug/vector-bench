@@ -1,0 +1,95 @@
+.slide:has(#acorn-title), .slide:has(#acorn-filter-title) { --acorn-news: #8663a8; }
+.acorn-board {
+  --tourist: #568f78;
+  --history: #e0ad3e;
+  --news: var(--acorn-news);
+  padding-block: 1.1rem;
+}
+.acorn-layout {
+  grid-template-columns: minmax(0, 2.65fr) minmax(12rem, 1fr);
+}
+.acorn-graph { max-height: 43vh; }
+.acorn-filter-plot { max-height: 45vh; }
+.acorn-graph .pca-cloud circle {
+  stroke: #fdfbf2;
+  stroke-width: 1.2;
+}
+.acorn-filter-plot .pca-cloud circle {
+  stroke: #fdfbf2;
+  stroke-width: 1.2;
+}
+.acorn-graph .pca-cloud circle[data-source="tourist"] { fill: var(--tourist); }
+.acorn-graph .pca-cloud circle[data-source="history"] { fill: var(--history); }
+.acorn-graph .pca-cloud circle[data-source="news"] { fill: var(--news); }
+.acorn-filter-plot .pca-cloud circle[data-source="tourist"] { fill: var(--tourist); }
+.acorn-filter-plot .pca-cloud circle[data-source="history"] { fill: var(--history); }
+.acorn-filter-plot .pca-cloud circle[data-source="news"] { fill: var(--news); }
+.acorn-key {
+  align-self: center;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--sage-line);
+  border-radius: .8rem;
+  background: var(--card);
+}
+.acorn-key-title {
+  padding-bottom: .7rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 .75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.acorn-key ul { display: grid; gap: .9rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.acorn-key li { display: flex; align-items: center; gap: .7rem; font-size: .95rem; }
+.acorn-swatch { flex: none; width: .85rem; height: .85rem; border: 2px solid #fdfbf2; border-radius: 50%; box-shadow: 0 1px 3px rgb(32 55 51 / .3); }
+.acorn-swatch.tourist { background: var(--tourist); }
+.acorn-swatch.history { background: var(--history); }
+.acorn-swatch.news { background: var(--news); }
+.acorn-prompt {
+  margin-top: 1.2rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.45;
+}
+.acorn-prompt code {
+  display: inline-block;
+  margin-top: .2rem;
+  padding: .18rem .42rem;
+  border-radius: .3rem;
+  background: #eee8f2;
+  color: var(--news);
+  font-size: .82rem;
+}
+.acorn-filter-stage .acorn-filter-queue li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.acorn-source-label { display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .67rem; }
+.acorn-source-label::before { width: .48rem; height: .48rem; flex: none; border-radius: 50%; background: currentColor; content: ""; }
+.acorn-source-tourist { color: var(--tourist); }
+.acorn-source-history { color: #a67912; }
+.acorn-source-news { color: var(--news); }
+.acorn-filter-layer .acorn-source-tourist { color: var(--tourist); }
+.acorn-filter-layer .acorn-source-history { color: #c18b10; }
+.acorn-filter-layer .acorn-source-news { color: var(--news); }
+.acorn-filter-layer path.acorn-filter-rejected-link { fill: none; stroke: var(--orange); stroke-width: 3; stroke-dasharray: 4 3; }
+.acorn-filter-layer circle.acorn-rejected-node { opacity: .42; }
+.acorn-filter-layer .acorn-reject-x { fill: none; stroke: var(--orange); stroke-width: 3; stroke-linecap: round; }
+.acorn-discard-label { margin-top: .35rem; color: var(--accent); font-size: .76rem; font-weight: 700; }
+.acorn-discard-list { margin-top: .25rem; }
+.acorn-rejected-row { opacity: .75; text-decoration: line-through; text-decoration-color: var(--orange); }
+.acorn-empty { grid-column: 1 / -1; color: var(--muted); border-style: dashed !important; text-align: center; }
+.slide:has(#acorn-title) h1 em { color: var(--acorn-news); }
+.slide:has(#acorn-filter-title) h2 em { color: var(--acorn-news); }
+
+@media (max-width: 44rem) {
+  .acorn-layout { grid-template-columns: minmax(0, 1fr); }
+  .acorn-graph { max-height: min(38vh, 20rem); }
+  .acorn-filter-plot { max-height: min(38vh, 20rem); }
+  .acorn-filter-stage { padding: .65rem .8rem; }
+  .acorn-filter-stage .acorn-filter-queue li { gap: .35rem; }
+  .acorn-source-label { font-size: .6rem; }
+  .acorn-key { padding: .8rem 1rem; }
+  .acorn-key ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .7rem; }
+  .acorn-key li { align-items: flex-start; gap: .4rem; font-size: .78rem; }
+  .acorn-prompt { margin-top: .8rem; padding-top: .65rem; }
+}
