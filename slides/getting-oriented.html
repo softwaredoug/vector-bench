@@ -16,7 +16,7 @@
   <main aria-label="Getting oriented">
     <section class="slide" id="setup-codebase" aria-labelledby="setup-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 10</span></p>
         <h1 id="setup-title">Set up the <em>codebase</em></h1>
         <figure class="code-callouts setup-code-callouts">
           <figcaption>Shell setup · Python 3.11+</figcaption>
@@ -65,7 +65,7 @@
     </section>
     <section class="slide" id="join-community" aria-labelledby="community-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">02 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">02 / 10</span></p>
         <h2 id="community-title">Join the course <em>community</em></h2>
         <figure class="board community-board">
           <img src="slack.png" alt="Screenshot of the course Slack workspace in the build-your-own-vector-db channel">
@@ -81,7 +81,7 @@
     </section>
     <section class="slide" id="embed-the-corpus" aria-labelledby="embed-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">03 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">03 / 10</span></p>
         <h1 id="embed-title">Embed the <em>corpus</em></h1>
         <div class="terminal">
           <p class="board-label">Terminal · Prepare Doug’s blog dataset</p>
@@ -148,7 +148,7 @@
 
     <section class="slide" id="compute-ground-truth" aria-labelledby="truth-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">04 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">04 / 10</span></p>
         <h2 id="truth-title">Compute <em>ground truth</em></h2>
         <div class="terminal">
           <p class="board-label">Terminal · Same prepare run</p>
@@ -236,7 +236,7 @@
 
     <section class="slide" id="start-the-index" aria-labelledby="start-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">05 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">05 / 10</span></p>
         <h2 id="start-title">Build the <em>index</em></h2>
         <div class="terminal">
           <p class="board-label">Terminal · Run the baseline</p>
@@ -316,7 +316,7 @@
 
     <section class="slide" id="run-the-benchmark" aria-labelledby="benchmark-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">06 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">06 / 10</span></p>
         <h2 id="benchmark-title">Run the <em>benchmark</em></h2>
         <div class="terminal">
           <p class="board-label">Terminal · Same benchmark run</p>
@@ -385,9 +385,49 @@
         </figure>
       </div>
     </section>
+    <section class="slide" id="benchmark-summary" aria-labelledby="benchmark-summary-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">07 / 10</span></p>
+        <h2 id="benchmark-summary-title">Read the benchmark <em>summary</em></h2>
+        <figure class="code-callouts">
+          <figcaption>Periodic benchmark output · example</figcaption>
+          <pre class="callout-signature"><code>Summary: queries=50 q_latency=0.002768s q_recall=0.7544 qps=5.00</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>q_latency=0.002768s</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Read q latency as the average time for one query">
+              <span class="callout-number" aria-hidden="true">1</span>
+              <div><strong>Average query latency</strong><p>About 2.77 milliseconds per query.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>q_recall=0.7544</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Read q recall as average recall at the requested top k">
+              <span class="callout-number" aria-hidden="true">2</span>
+              <div><strong>Average recall@top_k</strong><p>About 75% of the exact top results were found, on average.</p></div>
+            </div>
+          </div>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>qps=5.00</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="2" data-reveal="2" data-unrevealed><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Read qps as completed queries per second">
+              <span class="callout-number" aria-hidden="true">3</span>
+              <div><strong>Throughput</strong><p>Five queries completed per second during this run.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
     <section class="slide" id="prefix-truncation" aria-labelledby="prefix-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">07 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">08 / 10</span></p>
         <h2 id="prefix-title">Meet <em>VectorIndex</em></h2>
         <div class="terminal" data-step="0" data-event="The VectorIndex scaffold">
           <p class="board-label">Prefix truncation · Python sketch</p>
@@ -404,7 +444,7 @@
 
     <section class="slide" id="index-with-truncation" aria-labelledby="prefix-index-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">08 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">09 / 10</span></p>
         <h2 id="prefix-index-title">Index the <em>vector prefixes</em></h2>
         <figure class="code-callouts">
           <figcaption>VectorIndex.index · Python sketch</figcaption>
@@ -450,7 +490,7 @@ def index(doc_ids, vectors, dimensions=100):</code></pre>
 
     <section class="slide" id="query-with-truncation" aria-labelledby="prefix-query-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">09 / 09</span></p>
+        <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">10 / 10</span></p>
         <h2 id="prefix-query-title">Search the <em>vector prefixes</em></h2>
         <figure class="code-callouts">
           <figcaption>VectorIndex.query · Python sketch</figcaption>
