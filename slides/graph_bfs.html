@@ -6,10 +6,10 @@
   <title>Graph Beam Search · Build Your Own Vector Database</title>
   <link rel="stylesheet" href="slides.css">
   <link rel="stylesheet" href="pca.css">
-  <link rel="stylesheet" href="graph_bfs.css">
+  <link rel="stylesheet" href="graph_bfs.css?v=queue-replacement">
   <link rel="stylesheet" href="greedy_graph.css?v=medulla-mobile">
   <script src="vector-space.js" defer></script>
-  <script src="greedy_graph.js?v=beam5" defer></script>
+  <script src="greedy_graph.js?v=queue-replacement" defer></script>
   <script src="deck.js?v=shared-bottom-navigation" defer></script>
 </head>
 <body class="deck">
@@ -65,13 +65,13 @@
     <section class="slide" id="traverse-from-medulla" aria-labelledby="medulla-frontier-title">
       <div class="page">
         <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Graph beam search <span class="folio">03 / 07</span></p>
-        <h2 id="medulla-frontier-title">Explore from the <em>medulla oblongata</em></h2>
+        <h2 id="medulla-frontier-title">Complete <em>exploration</em></h2>
         <figure class="board">
-          <figcaption class="board-label">Query · “What is Paris?” <span><code>ef_search = 5</code> · expand top score · append up to 2 neighbors</span></figcaption>
+          <figcaption class="board-label">Query · “What is Paris?” <span><code>ef_search = 5</code> · expand top score · keep the best five</span></figcaption>
           <div class="pca-layout graph-layout frontier-layout">
             <div class="graph-scoreboard"></div>
             <svg class="pca-plot graph-plot graph-walk beam5-plot"
-                 data-frontier data-frontier-start="medulla" data-frontier-size="5"
+                 data-frontier data-frontier-start="medulla" data-frontier-size="5" data-frontier-animate
                  viewBox="0 0 536 370" role="img"
                  aria-labelledby="medulla-frontier-plot-title">
               <title id="medulla-frontier-plot-title">Start from the medulla oblongata, keep the five highest-scoring candidates, and expand the best unexpanded passage until the top-five beam is done</title>

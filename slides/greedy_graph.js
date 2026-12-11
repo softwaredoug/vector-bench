@@ -358,6 +358,7 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
     function renderBoundedFrontier(maxSize) {
       const start = walk.dataset.frontierStart === "medulla" ? 5 : thames;
       const filterSource = walk.dataset.filterSource;
+      const animateQueue = walk.hasAttribute("data-frontier-animate");
       const sourceLabels = {
         tourist: "Tourist info",
         history: "Historical article",
@@ -408,7 +409,7 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
       const seen = new Set([start]);
       const discovered = [];
 
-      function showBeamStep(step, expanded, incoming, dropped) {
+      function showBeamStep(step, expanded, incoming, dropped, evicted = []) {
         const attrs = stepAttrs(step, true);
         const next = frontier.find((candidate) => !candidate.expanded)?.node;
         const done = next === undefined;
@@ -447,7 +448,8 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
           const isNext = candidate.node === next;
           const isNew = incoming.includes(candidate.node);
           const rowClass = [
-            isNext ? "beam5-next" : candidate.expanded ? "beam5-expanded" : isNew ? "frontier-added" : "",
+            isNext ? "beam5-next" : candidate.expanded ? "beam5-expanded" : isNew && !animateQueue ? "frontier-added" : "",
+            animateQueue && isNew ? "beam5-arrival" : "",
             filterSource && sourceFor(candidate.node) === filterSource ? "acorn-beam-match" : "",
           ].filter(Boolean).join(" ");
           const row = html(list, "li", rowClass);
@@ -464,6 +466,15 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
           html(row, "span", "frontier-position", isNext ? "Next"
             : candidate.expanded ? "Done" : isNew ? "New" : "");
           html(row, "strong", "", format(candidate.node));
+        }
+        if (animateQueue && evicted.length) {
+          html(panel, "p", "beam5-drop-label", "Dropped · lowest scores");
+          const departures = html(panel, "ul", "beam5-departures");
+          for (const { node } of evicted) {
+            const row = html(departures, "li", "beam5-departure");
+            html(row, "b", "", passage(node));
+            html(row, "strong", "", format(node));
+          }
         }
         if (filterSource && dropped.length) {
           const eviction = html(panel, "p", "beam5-drop");
@@ -491,8 +502,8 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
         else if (done && filterSource) outcome = `Done · ${matches.length} of ${frontier.length} match source:${filterSource}`;
         else if (done) outcome = `Done · all candidates in the top ${maxSize} are expanded`;
         else {
-          outcome = `Append up to ${expansionLimit} · keep the top ${maxSize}`;
-          if (dropped.length) outcome += ` · drop ${dropped.length} below rank ${maxSize}`;
+          outcome = `${animateQueue ? "Consider" : "Append"} up to ${expansionLimit} · keep the top ${maxSize}`;
+          if (dropped.length && !animateQueue) outcome += ` · drop ${dropped.length} below rank ${maxSize}`;
         }
         html(panel, "p", "graph-decision", outcome);
         const discarded = dropped.length ? ` Dropped: ${dropped.map(passage).join("; ")}.` : "";
@@ -515,8 +526,9 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
           node, score: scores[node], expanded: false,
         }))].sort((a, b) => b.score - a.score || a.node - b.node);
         const dropped = ranked.slice(maxSize).map((candidate) => candidate.node);
+        const evicted = animateQueue ? frontier.filter(({ node }) => dropped.includes(node)) : [];
         frontier.splice(0, frontier.length, ...ranked.slice(0, maxSize));
-        showBeamStep(step, winner.node, added, dropped);
+        showBeamStep(step, winner.node, added, dropped, evicted);
       }
     }
   }

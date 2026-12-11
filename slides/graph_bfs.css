@@ -2,3 +2,39 @@
 .beam5-stage .frontier-queue b { overflow-wrap: anywhere; }
 .beam5-stage .beam5-expanded { background: #e8ece4; color: var(--muted); }
 .beam5-stage .beam5-next { border-color: var(--accent); }
+.beam5-stage .beam5-arrival { box-shadow: inset 3px 0 #668c77; }
+.beam5-drop-label { color: var(--muted); font: 500 .69rem var(--mono); }
+.beam5-departures {
+  display: grid;
+  gap: .18rem;
+  margin: .2rem 0 .5rem;
+  padding: 0;
+  list-style: none;
+}
+.beam5-departure {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .2rem .5rem;
+  border: 1px dashed var(--sage-line);
+  border-radius: .35rem;
+  color: var(--muted);
+  font: 400 .72rem var(--mono);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slide[data-motion] .beam5-stage[data-active-step] .beam5-arrival {
+    animation: beam5-enter 300ms ease-out both;
+  }
+  .slide[data-motion] .beam5-stage[data-active-step] .beam5-departure {
+    animation: beam5-exit 340ms ease-out both;
+  }
+  .slide[data-motion] .beam5-stage[data-active-step]:has(.beam5-departure) .beam5-arrival {
+    animation-delay: 100ms;
+  }
+}
+@keyframes beam5-enter {
+  from { opacity: .35; transform: translateX(.6rem); }
+}
+@keyframes beam5-exit {
+  from { transform: translateY(-.3rem); background: var(--sage); }
+}

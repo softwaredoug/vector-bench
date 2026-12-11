@@ -388,6 +388,10 @@ front of the queue and append up to two highest-scoring unseen neighbors to the
 back. The Seine branch can run dry without losing the path to Paris. This is a
 FIFO teaching sketch; `beam_search()` in the experiment uses a bounded heap.
 
+On [Complete exploration](../slides/graph_bfs.html#traverse-from-medulla), keep
+the five highest-scoring candidates. Slide incoming candidates into their ranked
+spots and let displaced bottom rows slip below the queue with their scores.
+
 Follow the diagrams with annotated code:
 
 - [Seed a bounded frontier](../slides/graph_bfs.html#seed-the-beam): score the
