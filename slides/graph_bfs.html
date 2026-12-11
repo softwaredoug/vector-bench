@@ -124,9 +124,9 @@
     scores = vectors[starts] @ query</code></pre>
               <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
             </div>
-            <div class="callout-note" data-step="0" data-reveal="0" data-event="Score the supplied entry points against the query">
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Score random starting points against the query">
               <span class="callout-number" aria-hidden="true">1</span>
-              <div><strong>Score possible starts</strong><p>Start from the supplied graph nodes, not a full scan.</p></div>
+              <div><strong>Pick random starting points</strong></div>
             </div>
           </div>
           <div class="code-callout">
@@ -138,9 +138,9 @@
     )</code></pre>
               <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="1" data-reveal="1" data-unrevealed><use href="#callout-loop"/></svg>
             </div>
-            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Seed a heap that holds at most ef candidates">
+            <div class="callout-note" data-step="1" data-reveal="1" data-unrevealed data-event="Compute the best ef search starts">
               <span class="callout-number" aria-hidden="true">2</span>
-              <div><strong>Keep the best ef starts</strong><p>Unlike the diagram’s queue, this heap is capped by score. <code>ef</code> limits the whole frontier, not the number added per step.</p></div>
+              <div><strong>Compute best ef_search starts</strong></div>
             </div>
           </div>
           <div class="code-callout">
