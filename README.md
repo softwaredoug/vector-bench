@@ -12,6 +12,10 @@ From the repository root, run `python -m http.server 8000`, then open
 [localhost:8000/slides/](http://localhost:8000/slides/). No install or build step
 is needed for the slides.
 
+The published workshop is available at
+[softwaredoug.github.io/vector-bench/slides/](https://softwaredoug.github.io/vector-bench/slides/).
+GitHub Pages deploys it from `main` via the Pages workflow.
+
 ## The student's CLI
 
 The student CLI works as follows:
