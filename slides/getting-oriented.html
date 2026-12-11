@@ -18,24 +18,37 @@
       <div class="page">
         <p class="eyebrow"><span class="dot"></span> 01 / Getting oriented <span class="folio">01 / 09</span></p>
         <h1 id="setup-title">Set up the <em>codebase</em></h1>
-        <div class="terminal">
-          <p class="board-label">Terminal · Clone and install</p>
-          <pre tabindex="0"><code><span>git clone https://github.com/softwaredoug/vector-bench.git</span>
-<span>cd vector-bench</span>
-<span>uv sync</span>
-<span>uv run prepare --help</span></code></pre>
-        </div>
-        <figure class="board summary-board">
-          <figcaption class="board-label">Ready to work <span>Python 3.11+</span></figcaption>
-          <div class="summary-fields">
-            <article class="summary-field">
-              <strong>Python requirement</strong>
-              <p>The project supports Python 3.11 and newer.</p>
-            </article>
-            <article class="summary-field">
-              <strong>One install command</strong>
-              <p><code>uv sync</code> creates the project environment and installs dependencies from the lockfile, including development tools.</p>
-            </article>
+        <figure class="board setup-board">
+          <figcaption class="board-label">Clone · Install · Verify <span>Python 3.11+</span></figcaption>
+          <div class="setup-layout">
+            <div class="setup-code" aria-label="Annotated setup commands">
+              <pre tabindex="0"><code><span class="setup-comment"># Clone the workshop repository</span>
+<span data-step="0">git clone https://github.com/softwaredoug/vector-bench.git</span>
+<span class="setup-blank"> </span>
+<span data-step="1">cd vector-bench</span>
+<span class="setup-blank"> </span>
+<span data-step="2">uv sync</span>
+<span class="setup-blank"> </span>
+<span data-step="3">uv run prepare --help</span></code></pre>
+            </div>
+            <div class="setup-explanation">
+              <article class="setup-callout" data-step="0" data-event="Clone the workshop repository">
+                <span class="tag">1 · Clone</span>
+                <p>Download a local copy of the codebase.</p>
+              </article>
+              <article class="setup-callout" data-step="1" data-event="Change to the repository directory">
+                <span class="tag">2 · Enter the project</span>
+                <p>Run the remaining commands from the repository root.</p>
+              </article>
+              <article class="setup-callout" data-step="2" data-event="Install the project environment and dependencies">
+                <span class="tag">3 · Install with uv</span>
+                <p>Creates <code>.venv</code> and installs project and development dependencies from <code>uv.lock</code>. Python 3.11 or newer is required.</p>
+              </article>
+              <article class="setup-callout" data-step="3" data-event="Verify the prepare command is installed">
+                <span class="tag">4 · Verify</span>
+                <p>Confirms the CLI is available. Use <code>uv run</code> for project commands.</p>
+              </article>
+            </div>
           </div>
         </figure>
       </div>
@@ -47,7 +60,10 @@
         <figure class="board community-board">
           <img src="slack.png" alt="Screenshot of the course Slack workspace in the build-your-own-vector-db channel">
           <figcaption class="community-caption">
-            <p>This is the course community — <strong>everyone should join.</strong></p>
+            <div class="community-copy">
+              <p>This is the course community — <strong>everyone should join.</strong></p>
+              <p>DM me (Doug Turnbull) to join the private course channel.</p>
+            </div>
             <a class="community-link" href="https://join.slack.com/t/relevancy/shared_invite/zt-3yfvcl05y-NTqqXlPpKC6OscJYUw7~uA">Join the course Slack</a>
           </figcaption>
         </figure>

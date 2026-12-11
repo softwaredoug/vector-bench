@@ -15,11 +15,16 @@ async (page) => {
     && setupText.includes("uv sync")
     && setupText.includes("Python 3.11+"),
   "Show clone, install, and Python version requirements");
+  check(await setup.locator(".setup-callout").count() === 4
+    && setupText.includes("Creates .venv"),
+  "Annotate the setup commands with their effects");
 
   await page.goto(url("join-community"));
   const community = page.locator("#join-community");
   check(await community.getByRole("heading", { name: "Join the course community" }).isVisible(),
     "Invite everyone to the course community");
+  check((await community.innerText()).includes("DM me (Doug Turnbull) to join the private course channel."),
+    "Explain how to join the private course channel");
   check(await community.getByRole("link", { name: "Join the course Slack" })
     .getAttribute("href") === "https://join.slack.com/t/relevancy/shared_invite/zt-3yfvcl05y-NTqqXlPpKC6OscJYUw7~uA",
   "Link to the course Slack invite");
