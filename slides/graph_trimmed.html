@@ -164,7 +164,7 @@
 
     <section class="slide" id="trim-neighbor-lists" aria-labelledby="trim-neighbors-title">
       <div class="page">
-        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Degree-limited graphs <span class="folio">05 / 05</span></p>
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Degree-limited graphs <span class="folio">05 / 06</span></p>
         <h2 id="trim-neighbors-title">Which links <em>survive?</em></h2>
         <figure class="code-callouts">
           <figcaption>trim_adjacency · exps/graph_trimmed.py · sketch</figcaption>
@@ -199,6 +199,26 @@
             <div class="callout-note" data-step="2" data-reveal="2" data-unrevealed data-event="Keep only the M most similar neighbors and drop the others">
               <span class="callout-number" aria-hidden="true">3</span>
               <div><strong>Keep only the best M</strong><p>Fewer links save memory and reduce search work, but pruning can remove a useful bridge.</p></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="slide" id="trim-alternatives" aria-labelledby="trim-alternatives-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> Part 3 / Graph-based vector search · Degree-limited graphs <span class="folio">06 / 06</span></p>
+        <h2 id="trim-alternatives-title">Is “most similar” always <em>best?</em></h2>
+        <figure class="code-callouts">
+          <figcaption>trim_adjacency · neighbor scoring</figcaption>
+          <pre class="callout-signature"><code>def trim_adjacency(owner, vectors, links, M):</code></pre>
+          <div class="code-callout">
+            <div class="callout-code">
+              <pre><code>scores = vectors[links] @ owner</code></pre>
+              <svg class="callout-outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" data-step="0" data-reveal="0"><use href="#callout-loop"/></svg>
+            </div>
+            <div class="callout-note" data-step="0" data-reveal="0" data-event="Question whether selecting only the most similar neighbors is the best way to keep M links">
+              <span class="callout-number" aria-hidden="true">?</span>
+              <div><strong>What about other trimming approaches?</strong><p>Diverse connections? Pick similar neighbors that differ from existing connections?</p></div>
             </div>
           </div>
         </figure>
