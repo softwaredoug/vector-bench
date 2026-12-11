@@ -5,10 +5,22 @@ document.querySelectorAll(".acorn-graph, .acorn-filter-plot").forEach((plot) => 
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0);
   const { points, project } = plot.vectorSpace;
   const sourceByIndex = points.map(() => sources[random() % sources.length]);
-  // The first two nodes found from Thames are Seine and France. Keep them
-  // outside the news filter so this example demonstrates an empty frontier.
-  sourceByIndex[8] = "history";
-  sourceByIndex[34] = "tourist";
+  // Use the graph builder's seeded insertion order. Most of its final top-five
+  // candidates are not news, leaving just one match for the ACORN filter demo.
+  const graphOrder = points.map((_, index) => index);
+  let graphSeed = 42;
+  const graphRandom = () => (graphSeed = (Math.imul(1664525, graphSeed) + 1013904223) >>> 0) / 2 ** 32;
+  for (let i = graphOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(graphRandom() * (i + 1));
+    [graphOrder[i], graphOrder[j]] = [graphOrder[j], graphOrder[i]];
+  }
+  for (const [graphIndex, source] of [
+    [0, "history"], [5, "tourist"], [8, "history"], [10, "history"],
+    [49, "history"], [85, "news"], [86, "history"], [98, "news"],
+    [120, "tourist"], [136, "history"],
+  ]) {
+    sourceByIndex[graphOrder[graphIndex]] = source;
+  }
   plot.acornSources = sourceByIndex;
   const sourceByPosition = new Map(points.map((point, index) => {
     const [x, y] = project(point);

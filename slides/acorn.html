@@ -7,10 +7,10 @@
   <link rel="stylesheet" href="slides.css">
   <link rel="stylesheet" href="pca.css">
   <link rel="stylesheet" href="greedy_graph.css">
-  <link rel="stylesheet" href="acorn.css?v=3">
+  <link rel="stylesheet" href="acorn.css?v=4">
   <script src="vector-space.js" defer></script>
-  <script src="acorn.js?v=2" defer></script>
-  <script src="greedy_graph.js?v=acorn-filter-2" defer></script>
+  <script src="acorn.js?v=4" defer></script>
+  <script src="greedy_graph.js?v=acorn-beam5-filter-2" defer></script>
   <script src="deck.js" defer></script>
 </head>
 <body class="deck">
@@ -53,17 +53,18 @@
     <section class="slide" id="filter-empties-the-beam" aria-labelledby="acorn-filter-title">
       <div class="page">
         <p class="eyebrow"><span class="dot"></span> Part 2 / Graph-based vector search · ACORN <span class="folio">02 / 02</span></p>
-        <h2 id="acorn-filter-title">The news filter <em>empties the beam</em></h2>
+        <h2 id="acorn-filter-title">Most of the beam is <em>not news</em></h2>
         <figure class="board acorn-board">
-          <figcaption class="board-label">Query · “What is Paris?” <span>Expand the front · filter <code>source:news</code></span></figcaption>
+          <figcaption class="board-label">Query · “What is Paris?” <span><code>ef_search = 5</code> · most candidates fail <code>source:news</code></span></figcaption>
           <div class="pca-layout graph-layout frontier-layout acorn-frontier-layout">
             <div class="graph-scoreboard"></div>
             <svg class="pca-plot graph-plot graph-walk acorn-filter-plot"
-                 data-frontier data-filter-source="news"
+                 data-frontier data-frontier-start="medulla" data-frontier-size="5"
+                 data-filter-source="news"
                  viewBox="0 0 536 370" role="img"
                  aria-labelledby="acorn-filter-plot-title acorn-filter-plot-desc">
-              <title id="acorn-filter-plot-title">Beam search explores the Thames, collects two neighbors, then the source:news filter discards both</title>
-              <desc id="acorn-filter-plot-desc">Seine is a historical article and France is tourist information. Neither is news, so both are discarded and the frontier becomes empty before it can continue toward Paris.</desc>
+              <title id="acorn-filter-plot-title">A five-candidate beam fills with tourist and historical passages; the source:news filter makes most candidates ineligible</title>
+              <desc id="acorn-filter-plot-desc">The queue holds at most five semantically similar passages, sorted by query score. Each row shows its source. Four of the final five candidates are not news articles.</desc>
               <g class="pca-grid"></g><g class="pca-axes"></g>
               <g class="pca-wire pca-wire-back"></g><g class="graph-edges"></g>
               <g class="pca-cloud"></g><g class="pca-wire pca-wire-front"></g>

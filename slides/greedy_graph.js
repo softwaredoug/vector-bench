@@ -14,6 +14,10 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
     const j = Math.floor(random() * (i + 1));
     [points[i], points[j]] = [points[j], points[i]];
   }
+  if (walk.acornSources) {
+    const sourceIndex = new Map(walk.vectorSpace.points.map((point, index) => [point, index]));
+    walk.acornGraphSources = points.map((point) => walk.acornSources[sourceIndex.get(point)]);
+  }
   const entry = Math.floor(random() * points.length);
   const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
   const neighbors = points.map(() => []);
@@ -108,7 +112,7 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
   }
   const format = (i) => scores[i].toFixed(3);
   if (showFrontier) {
-    if (walk.dataset.filterSource) renderFilteredFrontier();
+    if (walk.dataset.filterSource && !Number(walk.dataset.frontierSize)) renderFilteredFrontier();
     else renderFrontier();
     return;
   }
@@ -348,6 +352,13 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
 
     function renderBoundedFrontier(maxSize) {
       const start = walk.dataset.frontierStart === "medulla" ? 5 : thames;
+      const filterSource = walk.dataset.filterSource;
+      const sourceLabels = {
+        tourist: "Tourist info",
+        history: "Historical article",
+        news: "News article",
+      };
+      const sourceFor = (node) => walk.acornGraphSources?.[node];
       const passages = [
         "Old streets meet river", "Visitors cross stone bridges", "Quiet gardens bloom nearby",
         "Artists gather beside river", "Market stalls open daily", "Ancient walls shelter cafés",
@@ -389,7 +400,9 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
         const attrs = stepAttrs(step, true);
         const next = frontier.find((candidate) => !candidate.expanded)?.node;
         const done = next === undefined;
-        const layer = add(choices, "g", { class: "frontier-layer beam5-layer", ...attrs });
+        const layer = add(choices, "g", {
+          class: `frontier-layer beam5-layer${filterSource ? " acorn-filter-layer" : ""}`, ...attrs,
+        });
         for (const [from, to] of discovered) {
           edge(layer, from, to, {
             class: incoming.includes(to) ? "frontier-new-link" : "frontier-known-link",
@@ -398,33 +411,58 @@ document.querySelectorAll(".graph-walk, [data-build-graph]").forEach((walk) => {
         for (const candidate of frontier) {
           const type = candidate.expanded ? "graph-candidate"
             : incoming.includes(candidate.node) ? "frontier-new-node" : "frontier-waiting-node";
-          mark(layer, candidate.node, type);
+          const sourceClass = filterSource ? ` acorn-source-${sourceFor(candidate.node)}` : "";
+          mark(layer, candidate.node, `${type}${sourceClass}`);
         }
-        for (const node of dropped) mark(layer, node, "graph-candidate");
         if (expanded !== undefined) {
           mark(layer, expanded, "graph-current", passage(expanded), -9);
         }
 
-        const panel = html(scoreboard, "div", "graph-stage frontier-stage beam5-stage");
+        const panel = html(scoreboard, "div",
+          `graph-stage frontier-stage beam5-stage${filterSource ? " acorn-beam-stage" : ""}`);
         for (const [key, value] of Object.entries(attrs)) panel.setAttribute(key, value);
         const heading = expanded === undefined ? `Seed · ${passage(start)}` : `Expand · ${passage(expanded)}`;
         const title = html(panel, "p", "graph-stage-heading", heading);
         if (expanded !== undefined) title.dataset.expanded = passage(expanded);
-        html(panel, "p", "graph-score-label", `Top ${maxSize} · highest score first`);
-        const list = html(panel, "ol", "frontier-queue beam5-queue");
+        html(panel, "p", "graph-score-label", filterSource
+          ? `Top ${maxSize} · score order · filter source:${filterSource}`
+          : `Top ${maxSize} · highest score first`);
+        const list = html(panel, "ol", `frontier-queue beam5-queue${filterSource ? " acorn-beam-queue" : ""}`);
         for (const candidate of frontier) {
           const isNext = candidate.node === next;
           const isNew = incoming.includes(candidate.node);
-          const rowClass = isNext ? "beam5-next" : candidate.expanded
-            ? "beam5-expanded" : isNew ? "frontier-added" : "";
+          const rowClass = [
+            isNext ? "beam5-next" : candidate.expanded ? "beam5-expanded" : isNew ? "frontier-added" : "",
+            filterSource && sourceFor(candidate.node) === filterSource ? "acorn-beam-match" : "",
+          ].filter(Boolean).join(" ");
           const row = html(list, "li", rowClass);
-          html(row, "b", "", passage(candidate.node));
+          if (filterSource) {
+            const document = html(row, "span", "acorn-beam-document");
+            html(document, "b", "", passage(candidate.node));
+            const source = sourceFor(candidate.node);
+            const matchLabel = source === filterSource ? " · matches" : "";
+            html(document, "span", `acorn-source-label acorn-source-${source}`,
+              `${sourceLabels[source]}${matchLabel}`);
+          } else {
+            html(row, "b", "", passage(candidate.node));
+          }
           html(row, "span", "frontier-position", isNext ? "Next"
             : candidate.expanded ? "Done" : isNew ? "New" : "");
           html(row, "strong", "", format(candidate.node));
         }
+        const matches = filterSource && done
+          ? frontier.filter((candidate) => sourceFor(candidate.node) === filterSource) : [];
+        if (filterSource && done) {
+          const results = html(panel, "div", "acorn-beam-result");
+          html(results, "p", "acorn-beam-result-count",
+            `Filter source:${filterSource} · ${matches.length} of ${frontier.length} eligible`);
+          matches.forEach((candidate) => {
+            html(results, "p", "acorn-beam-result-item", passage(candidate.node));
+          });
+        }
         let outcome;
         if (expanded === undefined) outcome = `Start with one candidate · ef_search = ${maxSize}`;
+        else if (done && filterSource) outcome = `Done · ${matches.length} of ${frontier.length} match source:${filterSource}`;
         else if (done) outcome = `Done · all candidates in the top ${maxSize} are expanded`;
         else {
           outcome = `Append up to ${expansionLimit} · keep the top ${maxSize}`;
