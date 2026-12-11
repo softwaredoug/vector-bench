@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Covariance · Toolbelt · Build Your Own Vector Database</title>
+  <link rel="stylesheet" href="slides.css">
+  <link rel="stylesheet" href="covariance.css">
+  <script src="deck.js?v=shared-bottom-navigation" defer></script>
+</head>
+<body class="deck">
+  <main aria-label="Toolbelt: covariance">
+    <section class="slide" id="dimensions-move-together" aria-labelledby="covariance-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">01 / 04</span></p>
+        <h1 id="covariance-title">When dimensions <em>move together</em></h1>
+        <figure class="board covariance-board">
+          <figcaption class="board-label">A tiny, centered toy dataset <span>Each row is one vector</span></figcaption>
+          <table class="corpus-table covariance-table">
+            <caption class="visually-hidden">Three dimensions for four sample vectors</caption>
+            <thead>
+              <tr><th scope="col">Sample</th><th scope="col" class="paired-dimension">Dimension 1</th><th scope="col" class="paired-dimension">Dimension 2</th><th scope="col">Dimension 3</th></tr>
+            </thead>
+            <tbody>
+              <tr data-step="0" data-event="Compare the first sample: dimensions 1 and 2 are both below their average">
+                <th scope="row">A</th><td class="paired-dimension">−2</td><td class="paired-dimension">−4</td><td>2</td>
+              </tr>
+              <tr data-step="0" data-event="Compare the second sample: both dimensions are still below average">
+                <th scope="row">B</th><td class="paired-dimension">−1</td><td class="paired-dimension">−2</td><td>−1</td>
+              </tr>
+              <tr data-step="0" data-event="Compare the third sample: dimensions 1 and 2 are both above average">
+                <th scope="row">C</th><td class="paired-dimension">1</td><td class="paired-dimension">2</td><td>1</td>
+              </tr>
+              <tr data-step="0" data-event="Compare the fourth sample: both dimensions are further above average">
+                <th scope="row">D</th><td class="paired-dimension">2</td><td class="paired-dimension">4</td><td>−2</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="covariance-observation" data-step="1" data-reveal="1" data-event="Notice dimensions 1 and 2 change in lockstep">
+            <span class="tag">Look across rows</span>
+            <p>Whenever Dimension 1 goes up, Dimension 2 goes up too. They appear to carry <strong>overlapping information</strong>.</p>
+          </div>
+          <p class="covariance-note" data-step="2" data-reveal="2" data-event="Set up a measure of how two dimensions vary together">That shared movement is what <em>covariance</em> measures. The values here are already centered: each dimension has mean zero.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="measure-the-overlap" aria-labelledby="measure-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">02 / 04</span></p>
+        <h2 id="measure-title">Turn co-movement into <em>a number</em></h2>
+        <figure class="board covariance-board">
+          <figcaption class="board-label">Covariance of Dimensions 1 and 2 <span>Population formula · divide by N</span></figcaption>
+          <p class="covariance-formula">cov(x, y) = average <span aria-label="of">(</span>x − mean(x)<span aria-label="times">)(</span>y − mean(y)<span aria-label="close">)</span></p>
+          <table class="corpus-table covariance-table calculation-table">
+            <thead>
+              <tr><th scope="col">Sample</th><th scope="col">x − mean(x)</th><th scope="col">y − mean(y)</th><th scope="col">Product</th></tr>
+            </thead>
+            <tbody>
+              <tr data-step="0" data-event="For sample A, multiply negative two by negative four to get positive eight"><th scope="row">A</th><td>−2</td><td>−4</td><td>8</td></tr>
+              <tr data-step="0" data-event="For sample B, multiply negative one by negative two to get positive two"><th scope="row">B</th><td>−1</td><td>−2</td><td>2</td></tr>
+              <tr data-step="0" data-event="For sample C, multiply one by two to get positive two"><th scope="row">C</th><td>1</td><td>2</td><td>2</td></tr>
+              <tr data-step="0" data-event="For sample D, multiply two by four to get positive eight"><th scope="row">D</th><td>2</td><td>4</td><td>8</td></tr>
+            </tbody>
+          </table>
+          <div class="covariance-result" data-step="1" data-reveal="1" data-event="Average the four products: twenty divided by four is five">
+            <span class="tag">Average the products</span>
+            <strong>(8 + 2 + 2 + 8) ÷ 4 = <em>5</em></strong>
+            <p>Positive covariance: the two dimensions tend to be on the same side of their means.</p>
+          </div>
+          <p class="covariance-note" data-step="2" data-reveal="2" data-event="Contrast with opposite or unrelated movement">Negative covariance means they tend to move in opposite directions; near-zero covariance means little <em>linear</em> co-movement.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="read-the-matrix" aria-labelledby="matrix-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">03 / 04</span></p>
+        <h2 id="matrix-title">A matrix shows <em>every pair</em></h2>
+        <figure class="board covariance-board">
+          <figcaption class="board-label">Covariance matrix <span>Same four toy vectors</span></figcaption>
+          <div class="matrix-layout">
+            <table class="covariance-matrix" aria-label="Covariance matrix for dimensions one, two, and three">
+              <thead><tr><th></th><th scope="col">D1</th><th scope="col">D2</th><th scope="col">D3</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">D1</th><td>2.5</td><td class="matrix-pair" data-step="0" data-event="Find five in the Dimension 1 and Dimension 2 cells">5</td><td>−1.5</td></tr>
+                <tr><th scope="row">D2</th><td class="matrix-pair" data-step="0" data-event="The mirrored matrix cell is also five">5</td><td>10</td><td>−3</td></tr>
+                <tr><th scope="row">D3</th><td>−1.5</td><td>−3</td><td>2.5</td></tr>
+              </tbody>
+            </table>
+            <div class="matrix-notes">
+              <p><strong>Off the diagonal:</strong> how two different dimensions vary together. D1 and D2 have a strong positive covariance.</p>
+              <p><strong>On the diagonal:</strong> each dimension’s variance—its covariance with itself.</p>
+              <p class="matrix-caution" data-step="1" data-reveal="1" data-event="Explain that covariance depends on the units and scale of each dimension">Covariance depends on scale. Correlation standardizes it: here, D1 and D2 have correlation <code>+1</code> because D2 is exactly <code>2 × D1</code>.</p>
+            </div>
+          </div>
+          <p class="covariance-note" data-step="2" data-reveal="2" data-event="Use pairwise statistics to locate candidate redundancy">In real embeddings the dimensions are not labeled concepts—but the matrix can still reveal pairs that carry similar statistical signal.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="reduce-with-evidence" aria-labelledby="reduce-title">
+      <div class="page">
+        <p class="eyebrow"><span class="dot"></span> 02 / Toolbelt · Covariance <span class="folio">04 / 04</span></p>
+        <h2 id="reduce-title">Redundancy can become a <em>compression win</em></h2>
+        <figure class="board covariance-board">
+          <figcaption class="board-label">From observation to an engineering choice <span>Smaller vectors · cheaper storage and scoring</span></figcaption>
+          <div class="reduction-flow">
+            <article class="reduction-card">
+              <span class="tag">Toy data</span>
+              <strong><code>D2 = 2 × D1</code></strong>
+              <p>Knowing D1 tells us D2 exactly. One coordinate is enough to represent their shared variation.</p>
+            </article>
+            <span class="reduction-arrow" aria-hidden="true">→</span>
+            <article class="reduction-card reduction-result" data-step="0" data-reveal="0" data-event="Keep one coordinate for the perfectly shared signal in this toy dataset">
+              <span class="tag">Candidate reduction</span>
+              <strong><code>[D1, D2, D3]</code> → fewer numbers</strong>
+              <p>For real data, learn a projection (for example, PCA) rather than blindly deleting a coordinate.</p>
+            </article>
+          </div>
+          <div class="quality-check" data-step="1" data-reveal="1" data-event="Benchmark the compressed index against the full-vector baseline">
+            <span class="quality-checkmark" aria-hidden="true">✓</span>
+            <p><strong>Keep the quality check:</strong> index the reduced vectors, then measure recall against the full-vector baseline. Less storage is useful only if retrieval still finds the right neighbors.</p>
+          </div>
+          <p class="covariance-note" data-step="2" data-reveal="2" data-event="Summarize covariance as a tool for finding possible redundancy, not proof of safe removal">Covariance is a clue—not proof that a dimension is safe to remove. Measure the trade-off on representative queries.</p>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
